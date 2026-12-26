@@ -48,52 +48,60 @@
         class="icon-btn"
         title="Ganti Arena Background"
         aria-label="Ganti Arena"
-      >🗺️</button>
+        data-icon="map"
+      ></button>
       <button
         id="btnDex"
         class="icon-btn"
         title="Info Unit (Dex)"
         aria-label="Info Unit"
+        data-icon="book"
         onclick="openDexModal()"
-      >📖</button>
+      ></button>
       <button
         id="btnGuide"
         class="icon-btn"
         title="Panduan Singkat"
         aria-label="Panduan"
+        data-icon="help"
         onclick="openGuideModal()"
-      >❓</button>
+      ></button>
       <button
         id="btnBgm"
         class="icon-btn"
         title="Musik Latar (BGM)"
         aria-label="Musik Latar"
-      >🎵</button>
+        data-icon="music"
+      ></button>
       <button
         id="btnMute"
         class="icon-btn"
         title="Suara"
         aria-label="Suara"
-      >🔊</button>
+        data-icon="sound"
+      ></button>
       <button
         id="btnSettings"
         class="icon-btn"
         title="Pengaturan Match"
         aria-label="Pengaturan"
-      >⚙️</button>
+        data-icon="gear"
+      ></button>
       <button
         id="btnReload"
         class="icon-btn"
         title="Muat Ulang (Reload)"
         aria-label="Reload"
+        data-icon="reload"
         onclick="window.location.reload()"
-      >🔄</button>
+      ></button>
       <button
         id="btnFullscreen"
         class="icon-btn"
         title="Fullscreen / Landscape"
         aria-label="Fullscreen"
-      >⛶</button>
+        data-icon="fullscreen"
+      ></button>
     </div>
 
     <div class="team-stat">
@@ -133,14 +141,14 @@
 
   <div class="controls">
     <div class="mode-row">
-      <button id="btnTower" class="mode-btn active" onclick="setMode('tower')">[T] TOWER</button>
-      <button id="btnWalker" class="mode-btn" onclick="setMode('walker')">[W] WALKER</button>
-      <button id="btnSell" class="mode-btn sell" onclick="setMode('sell')">[S] JUAL</button>
-      <button id="btnUltBomb" class="ult-btn ready-bomb" onclick="toggleBombMode()" title="Bom Baris (200 dmg 1 lane)">☄️ BOM</button>
+      <button id="btnTower" class="mode-btn active" onclick="setMode('tower')" data-icon="tower" data-label="TOWER">TOWER</button>
+      <button id="btnWalker" class="mode-btn" onclick="setMode('walker')" data-icon="walker" data-label="WALKER">WALKER</button>
+      <button id="btnSell" class="mode-btn sell" onclick="setMode('sell')" data-icon="sell" data-label="JUAL">JUAL</button>
+      <button id="btnUltBomb" class="ult-btn ready-bomb" onclick="toggleBombMode()" title="Bom Area 1×5 (130 dmg, 60% ke Tower)" data-icon="bomb" data-label="BOM">BOM</button>
       <span id="factionUltsWrap" class="faction-ults-wrap">
-        <button id="btnUltFaction" class="ult-btn" onclick="socket.emit('use_faction_ult')" title="Butuh 3+ unit faksi sama">✦ 3x</button>
+        <button id="btnUltFaction" class="ult-btn" onclick="socket.emit('use_faction_ult')" title="Butuh 3+ unit faksi sama" data-icon="star" data-label="3x">3x</button>
       </span>
-      <button id="btnUltLeg" class="ult-btn" onclick="toggleLegendaryUltMode()" title="Butuh ★ Legendary di arena">⚡ LEG</button>
+      <button id="btnUltLeg" class="ult-btn" onclick="toggleLegendaryUltMode()" title="Butuh ★ Legendary di arena" data-icon="bolt" data-label="LEG">LEG</button>
       <span class="hint" id="modeHint">Pilih mob, lalu tap sel di zona tim kamu.</span>
       <span class="cycle-pill" title="Siklus Pros/Cons: +25% / -15% damage">🌿&gt;🤖&gt;🧟&gt;🪖&gt;🌿</span>
       <span class="err-toast" id="errToast"></span>
@@ -454,6 +462,7 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/icons.js"></script>
   <script src="/js/state.js"></script>
   <script src="/js/audio.js"></script>
   <script src="/js/fx.js"></script>

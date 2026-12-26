@@ -849,9 +849,9 @@
       };
       bar.style.display = 'flex';
       if (deckMode === 'mix') {
-        bar.innerHTML = `<span class="faction-active-badge mix">🎲 Mix Mode</span>`;
+        bar.innerHTML = `<span class="faction-active-badge mix">${plIcon('star')}<span>Mix Mode</span></span>`;
       } else {
-        bar.innerHTML = `<span class="faction-active-badge faction-${myFaction}">${labels[myFaction] || myFaction}</span>`;
+        bar.innerHTML = `<span class="faction-active-badge faction-${myFaction}">${plIcon(myFaction)}<span>${myFaction.charAt(0).toUpperCase() + myFaction.slice(1)}</span></span>`;
       }
       const filterPills = document.getElementById('filterPills');
       if (filterPills) {

@@ -2341,3 +2341,21 @@
 .faction-active-badge.faction-human  { color: #79c0ff; background: rgba(88, 166, 255, 0.16); border-color: rgba(88, 166, 255, 0.55); }
 .faction-active-badge.faction-robot  { color: #7ce8ff; background: rgba(72, 224, 255, 0.16); border-color: rgba(72, 224, 255, 0.55); }
 .faction-active-badge.mix            { color: var(--gold); }
+
+/* === Custom Game SVG Icons (Pocket Legions cohesive theme) === */
+.pl-ico {
+  width: 15px;
+  height: 15px;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.icon-btn .pl-ico { width: 16px; height: 16px; }
+.mode-btn, .ult-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.mode-btn .pl-ico, .ult-btn .pl-ico { width: 13px; height: 13px; }
+.faction-active-badge .pl-ico { width: 14px; height: 14px; }

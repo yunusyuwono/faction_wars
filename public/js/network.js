@@ -353,7 +353,7 @@
       const u = myTeam ? state.ultStatus?.[myTeam] : null;
       if (u) {
         btnUltBombEl.classList.toggle('ready-bomb', u.bombCd <= 0);
-        btnUltBombEl.textContent = u.bombCd > 0 ? `☄️ ${Math.ceil(u.bombCd)}s` : '☄️ BOM';
+        btnUltBombEl.innerHTML = u.bombCd > 0 ? `${plIcon('bomb')}<span>${Math.ceil(u.bombCd)}s</span>` : `${plIcon('bomb')}<span>BOM</span>`;
 
         const fList = Array.isArray(u.readyFactions) ? u.readyFactions : (u.readyFaction ? [u.readyFaction] : []);
         const fWrap = document.getElementById('factionUltsWrap');

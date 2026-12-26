@@ -2,7 +2,11 @@
     let audioCtx = null;
     let isMuted = localStorage.getItem('fw_muted') === '1';
     const btnMuteEl = document.getElementById('btnMute');
-    btnMuteEl.textContent = isMuted ? '🔇' : '🔊';
+    const setMuteIcon = () => {
+      if (!btnMuteEl) return;
+      btnMuteEl.innerHTML = typeof plIcon === 'function' ? plIcon(isMuted ? 'soundOff' : 'sound') : (isMuted ? '🔇' : '🔊');
+    };
+    setMuteIcon();
 
     function ensureAudio() {
       if (isMuted) return null;
@@ -101,7 +105,11 @@
     const BGM_MELODY = [262, 330, 392, 523, 392, 330, 294, 349, 440, 587, 440, 349, 330, 392, 494, 659];
     const BGM_BASS   = [131, 131, 131, 131, 147, 147, 147, 147, 165, 165, 165, 165, 196, 196, 196, 196];
     const btnBgmEl = document.getElementById('btnBgm');
-    if (btnBgmEl) btnBgmEl.textContent = bgmEnabled ? '🎵' : '🔇';
+    const setBgmIcon = () => {
+      if (!btnBgmEl) return;
+      btnBgmEl.innerHTML = typeof plIcon === 'function' ? plIcon(bgmEnabled ? 'music' : 'musicOff') : (bgmEnabled ? '🎵' : '🔇');
+    };
+    setBgmIcon();
 
     function tickBgm() {
       if (!bgmEnabled || isMuted) return;
@@ -123,7 +131,7 @@
     function toggleBgm() {
       bgmEnabled = !bgmEnabled;
       localStorage.setItem('fw_bgm', bgmEnabled ? '1' : '0');
-      if (btnBgmEl) btnBgmEl.textContent = bgmEnabled ? '🎵' : '🔇';
+      if (btnBgmEl) setBgmIcon();
       if (bgmEnabled) {
         ensureAudio();
         startBgmLoop();
@@ -136,7 +144,7 @@
     btnMuteEl.addEventListener('click', () => {
       isMuted = !isMuted;
       localStorage.setItem('fw_muted', isMuted ? '1' : '0');
-      btnMuteEl.textContent = isMuted ? '🔇' : '🔊';
+      btnMuteEl.innerHTML = typeof plIcon === 'function' ? plIcon(isMuted ? 'soundOff' : 'sound') : (isMuted ? '🔇' : '🔊');
       if (!isMuted) playTone(520, 660, 0.08, 'sine', 0.04);
     });
 
