@@ -278,12 +278,110 @@
       ov.classList.add('show');
     }
 
+    const FACTION_PREVIEW_INFO = {
+      plant: {
+        name: '🌿 Plant',
+        strong: '🤖 Robot (+25% dmg)',
+        weak: '🪖 Human (-15% dmg)',
+        neutral: '🧟 Zombie, 🌿 Plant',
+        ultTitle: '🌿 Heal Area (3+ unit)',
+        ultDesc: 'Pulihkan +160 HP ke semua unit kawan di area 3×5 • CD 20s.',
+      },
+      zombie: {
+        name: '🧟 Zombie',
+        strong: '🪖 Human (+25% dmg)',
+        weak: '🤖 Robot (-15% dmg)',
+        neutral: '🌿 Plant, 🧟 Zombie',
+        ultTitle: '🧟 Plague Lane (3+ unit)',
+        ultDesc: '100 dmg + Poison 4.5s ke seluruh musuh di 1 lane • CD 20s.',
+      },
+      human: {
+        name: '🪖 Human',
+        strong: '🌿 Plant (+25% dmg)',
+        weak: '🧟 Zombie (-15% dmg)',
+        neutral: '🤖 Robot, 🪖 Human',
+        ultTitle: '🪖 Frenzy Rally (3+ unit)',
+        ultDesc: 'Buff kecepatan serang/gerak 5s ke tim + +60 HP di 1 lane • CD 20s.',
+      },
+      robot: {
+        name: '🤖 Robot',
+        strong: '🧟 Zombie (+25% dmg)',
+        weak: '🌿 Plant (-15% dmg)',
+        neutral: '🪖 Human, 🤖 Robot',
+        ultTitle: '🤖 EMP & Shield (3+ unit)',
+        ultDesc: '85 dmg + Stun 1.5s di area 3×5 + Markas kebal 3.5s • CD 20s.',
+      },
+    };
+
+    const MOB_STATUS_TAGS = {
+      zombie_spitter: '☠️ Poison',
+      zombie_plague_mage: '☠️ Poison',
+      plant_vine_whip: '🐌 Slow',
+      plant_druid_sage: '🐌 Slow',
+      zombie_soul_archer: '❄️ Freeze',
+      human_pyro_captain: '🔥 Burn',
+      human_mortar: '🔥 Burn',
+      robot_crusher: '💫 Stun',
+      robot_tesla_lord: '💫 Stun',
+      robot_omega: '💫 Stun',
+    };
+
     function renderPreMatchFactionCards() {
       const grid = document.getElementById('factionSelectGrid');
-      if (!grid) return;
-      grid.querySelectorAll('.faction-select-card').forEach((card) => {
-        card.classList.toggle('active', card.dataset.faction === preMatchFactionDraft);
-      });
+      if (grid) {
+        grid.querySelectorAll('.faction-select-card').forEach((card) => {
+          card.classList.toggle('active', card.dataset.faction === preMatchFactionDraft);
+        });
+      }
+      renderFactionPreviewPanel(preMatchFactionDraft || 'human');
+    }
+
+    function renderFactionPreviewPanel(faction) {
+      const panel = document.getElementById('factionPreviewPanel');
+      if (!panel) return;
+      const info = FACTION_PREVIEW_INFO[faction];
+      if (!info) {
+        panel.innerHTML = '';
+        return;
+      }
+      const list = mobs
+        .filter((m) => m.faction === faction)
+        .sort((a, b) => (a.rarity === 'legendary' ? 1 : 0) - (b.rarity === 'legendary' ? 1 : 0) || a.base_cost - b.base_cost);
+
+      const mobRows = list.map((m) => {
+        const sp = availableSprites[m.id];
+        const url = typeof sp === 'string' ? sp : sp?.idle;
+        const imgHtml = url
+          ? `<img src="${url}" alt="${m.name}" class="fp-mob-img" />`
+          : `<span style="font-size:20px;">${MOB_ICONS[m.id] || '⚔️'}</span>`;
+        const isLeg = m.rarity === 'legendary';
+        const rangeTxt = m.range_type === 'melee' ? `M ${m.min_range}-${m.max_range}` : `${m.range_type[0].toUpperCase()} 1-${m.max_range}`;
+        const spreadTxt = (m.lane_spread || 0) > 0 ? ` ↕${m.lane_spread * 2 + 1}L` : '';
+        const statusTxt = MOB_STATUS_TAGS[m.id] ? ` <span class="fp-tag">${MOB_STATUS_TAGS[m.id]}</span>` : '';
+        return `
+          <div class="fp-mob-card${isLeg ? ' legendary' : ''}">
+            ${imgHtml}
+            <div class="fp-mob-body">
+              <div class="fp-mob-name">${m.name}${isLeg ? ' <span style="color:var(--gold)">★</span>' : ''}${statusTxt}</div>
+              <div class="fp-mob-stats">💰${m.base_cost} • ❤️${m.base_hp} • ⚔️${m.base_damage} • ${rangeTxt}${spreadTxt} • ⏱${m.attack_cooldown}s</div>
+            </div>
+          </div>`;
+      }).join('');
+
+      panel.innerHTML = `
+        <div class="fp-summary">
+          <div class="fp-proscons">
+            <span class="fp-pro">✅ Kuat vs ${info.strong}</span>
+            <span class="fp-con">❌ Lemah vs ${info.weak}</span>
+            <span class="fp-neu">➖ Netral vs ${info.neutral}</span>
+          </div>
+          <div class="fp-ult">
+            <span class="fp-ult-title">${info.ultTitle}:</span> ${info.ultDesc}
+          </div>
+        </div>
+        <div class="fp-mobs-header">Daftar Mob ${info.name} (${list.length} unit)</div>
+        <div class="fp-mobs-grid">${mobRows}</div>
+      `;
     }
 
     function pickPreMatchFaction(faction) {
