@@ -17,7 +17,8 @@ const {
   CHEST_COLLECT_RADIUS,
   FACTION_ADV_MULT,
   FACTION_DIS_MULT,
-  RAID_BOSS_WAVES,
+  RAID_TOTAL_WAVES,
+  RAID_BOSS_CATALOG,
   mobMap,
 } = require('./constants');
 const { recordMatchResult } = require('./storage');
@@ -33,39 +34,87 @@ const {
 const { runAiTurn } = require('./ai');
 const { randomChestTimer, broadcastRoomState } = require('./room');
 
-function spawnRaidWave(room, waveCfg, roomEmit) {
-  const gs = room.gameState;
-  gs.raidWave = waveCfg.wave;
-  const bossMob = mobMap.get(waveCfg.fallbackMobId || waveCfg.bossMobId);
-  if (!bossMob) return;
-  const stats = computeUnitStats(bossMob, 'walker', 0);
-  const bossRow = 2;
-  gs.units.push({
+function spawnMiniBoss(room, mobId, label, hpMult, dmgMult, row) {
+  const m = mobMap.get(mobId);
+  if (!m) return;
+  const st = computeUnitStats(m, 'walker', 0);
+  room.gameState.units.push({
     id: room.nextUnitId++,
     team: 2,
-    ...stats,
-    mobId: waveCfg.bossMobId,
-    name: waveCfg.bossName,
-    maxHp: waveCfg.bossHp,
-    hp: waveCfg.bossHp,
-    damage: waveCfg.bossDmg,
-    maxRange: waveCfg.bossMobId === 'boss_robot_clockwork_leviathan' ? 8 : 3,
-    laneSpread: 2,
-    moveSpeed: 0.36,
-    bounty: 250 * waveCfg.wave,
+    ...st,
+    name: label || `★ ${m.name} (Mini-Boss)`,
+    maxHp: Math.round(st.maxHp * hpMult),
+    hp: Math.round(st.maxHp * hpMult),
+    damage: Math.round(st.damage * dmgMult),
+    bounty: Math.round(st.bounty * 2.5),
     isLegendary: true,
-    isBoss: true,
-    bossSpecialTimer: 6.0,
-    row: bossRow,
+    isMiniBoss: true,
+    row,
     col: COLS - 1,
     attackTimer: 0,
   });
+}
+
+function spawnRaidWave(room, waveNum, roomEmit) {
+  const gs = room.gameState;
+  const bossCfg = RAID_BOSS_CATALOG[room.matchSettings.raidBossId] || RAID_BOSS_CATALOG.boss_human_king_arthur;
+  gs.raidWave = waveNum;
+
+  if (waveNum === RAID_TOTAL_WAVES) {
+    // WAVE 10: FINAL RAID BOSS (12,000 - 16,000 HP!)
+    const bossMob = mobMap.get(bossCfg.fallbackMobId);
+    if (!bossMob) return;
+    const stats = computeUnitStats(bossMob, 'walker', 0);
+    gs.units.push({
+      id: room.nextUnitId++,
+      team: 2,
+      ...stats,
+      mobId: bossCfg.id,
+      name: `${bossCfg.name} (FINAL BOSS)`,
+      maxHp: bossCfg.maxHp,
+      hp: bossCfg.maxHp,
+      damage: bossCfg.damage,
+      maxRange: bossCfg.range,
+      laneSpread: 2,
+      moveSpeed: bossCfg.speed,
+      bounty: 1000,
+      isLegendary: true,
+      isBoss: true,
+      bossSpecialTimer: 5.5,
+      row: 2,
+      col: COLS - 1,
+      attackTimer: 0,
+    });
+    gs.raidWaveSpawnQueue = 8; // Escort minions during final boss fight
+    gs.raidMinionTimer = 2.5;
+    roomEmit(room, 'raid_boss_spawned', {
+      wave: waveNum,
+      totalWaves: RAID_TOTAL_WAVES,
+      name: `${bossCfg.name} (FINAL BOSS)`,
+      hp: bossCfg.maxHp,
+      mobId: bossCfg.id,
+    });
+    return;
+  }
+
+  // Waves 1-9: escalating faction mobs + Legendary Mini-Bosses on Waves 3, 6, 9!
+  gs.raidWaveSpawnQueue = 4 + waveNum * 2;
+  gs.raidMinionTimer = 0.6;
+  if (waveNum === 3) {
+    spawnMiniBoss(room, bossCfg.miniBosses[0], `★ Mini-Boss Lv.1: ${mobMap.get(bossCfg.miniBosses[0])?.name || 'Guard'}`, 1.7, 1.25, 2);
+  } else if (waveNum === 6) {
+    spawnMiniBoss(room, bossCfg.miniBosses[1], `★ Mini-Boss Lv.2: ${mobMap.get(bossCfg.miniBosses[1])?.name || 'Captain'}`, 2.2, 1.4, 1);
+  } else if (waveNum === 9) {
+    spawnMiniBoss(room, bossCfg.miniBosses[1], `★ Mini-Boss: ${mobMap.get(bossCfg.miniBosses[1])?.name || 'Champion'}`, 2.2, 1.4, 1);
+    spawnMiniBoss(room, bossCfg.miniBosses[2], `★ Mini-Boss: ${mobMap.get(bossCfg.miniBosses[2])?.name || 'Lord'}`, 2.1, 1.35, 3);
+  }
+  const tag = (waveNum === 3 || waveNum === 6 || waveNum === 9) ? ' (MINI-BOSS!)' : '';
   roomEmit(room, 'raid_boss_spawned', {
-    wave: waveCfg.wave,
-    totalWaves: RAID_BOSS_WAVES.length,
-    name: waveCfg.bossName,
-    hp: waveCfg.bossHp,
-    mobId: waveCfg.bossMobId,
+    wave: waveNum,
+    totalWaves: RAID_TOTAL_WAVES,
+    name: `WAVE ${waveNum}/${RAID_TOTAL_WAVES}${tag} — Pasukan ${bossCfg.faction.toUpperCase()}`,
+    hp: 0,
+    mobId: bossCfg.id,
   });
 }
 
@@ -151,36 +200,48 @@ function tickBossSpecials(room, roomEmit) {
 
 function tickRaidWaves(room, roomEmit) {
   const gs = room.gameState;
-  const aliveBoss = gs.units.some((u) => u.isBoss && u.hp > 0);
-  const nextWaveCfg = RAID_BOSS_WAVES[gs.raidWave];
+  const bossCfg = RAID_BOSS_CATALOG[room.matchSettings.raidBossId] || RAID_BOSS_CATALOG.boss_human_king_arthur;
+  const aliveEnemies = gs.units.filter((u) => u.team === 2 && u.hp > 0).length;
 
-  // Spawn next boss immediately 3.5s after previous boss dies (zero dead air!)
-  if (!aliveBoss && nextWaveCfg) {
-    gs.raidNextWaveTimer = (gs.raidNextWaveTimer ?? 1.0) - DT;
+  // Spawn queued mobs of current wave
+  if (gs.raidWaveSpawnQueue > 0) {
+    gs.raidMinionTimer -= DT;
+    if (gs.raidMinionTimer <= 0) {
+      gs.raidMinionTimer = Math.max(0.95, 2.2 - gs.raidWave * 0.12);
+      const pool = gs.raidWave <= 3
+        ? bossCfg.earlyMobs
+        : gs.raidWave <= 6
+          ? [...bossCfg.earlyMobs, ...bossCfg.midMobs]
+          : [...bossCfg.midMobs, ...bossCfg.lateMobs];
+      const mid = pool[Math.floor(Math.random() * pool.length)];
+      const m = mobMap.get(mid);
+      if (m) {
+        const stats = computeUnitStats(m, 'walker', 0);
+        const waveMult = 1 + (gs.raidWave - 1) * 0.12;
+        gs.units.push({
+          id: room.nextUnitId++,
+          team: 2,
+          ...stats,
+          maxHp: Math.round(stats.maxHp * waveMult),
+          hp: Math.round(stats.maxHp * waveMult),
+          damage: Math.round(stats.damage * (1 + (gs.raidWave - 1) * 0.08)),
+          row: Math.floor(Math.random() * ROWS),
+          col: COLS - 1,
+          attackTimer: 0,
+        });
+      }
+      gs.raidWaveSpawnQueue -= 1;
+    }
+  } else if (gs.raidWave < RAID_TOTAL_WAVES && aliveEnemies === 0) {
+    // Advance to next wave 2.5s after clearing the current wave!
+    gs.raidNextWaveTimer = (gs.raidNextWaveTimer ?? 2.5) - DT;
     if (gs.raidNextWaveTimer <= 0) {
-      spawnRaidWave(room, nextWaveCfg, roomEmit);
+      gs.raidNextWaveTimer = 2.5;
+      spawnRaidWave(room, gs.raidWave + 1, roomEmit);
     }
   }
-  const currentWaveCfg = RAID_BOSS_WAVES[Math.max(0, gs.raidWave - 1)];
-  if (!currentWaveCfg) return;
-  gs.raidMinionTimer -= DT;
-  if (gs.raidMinionTimer <= 0) {
-    gs.raidMinionTimer = currentWaveCfg.minionInterval;
-    const mid = currentWaveCfg.minions[Math.floor(Math.random() * currentWaveCfg.minions.length)];
-    const m = mobMap.get(mid);
-    if (m) {
-      const stats = computeUnitStats(m, 'walker', 0);
-      const r = Math.floor(Math.random() * ROWS);
-      gs.units.push({
-        id: room.nextUnitId++,
-        team: 2,
-        ...stats,
-        row: r,
-        col: COLS - 1,
-        attackTimer: 0,
-      });
-    }
-  }
+  // Keep right-side base shielded in Raid mode so players truly fight all 10 waves + Final Boss
+  gs.baseHp[2] = gs.baseMaxHp;
 }
 
 function tickRoom(io, room) {
@@ -419,12 +480,10 @@ function tickRoom(io, room) {
     if (u.hp <= 0) {
       if (u.isBoss) {
         gs.raidBossesDefeated = (gs.raidBossesDefeated || 0) + 1;
-        gs.raidNextWaveTimer = 3.5; // Next boss spawns in 3.5s!
-        // Share boss bounty with both co-op players!
-        const half = Math.round((u.bounty || 250) / 2);
+        const half = Math.round((u.bounty || 1000) / 2);
         gs.points[1] += half;
         gs.points[2] += half;
-        roomEmit(room, 'raid_boss_defeated', { name: u.name, defeated: gs.raidBossesDefeated, total: RAID_BOSS_WAVES.length });
+        roomEmit(room, 'raid_boss_defeated', { name: u.name, defeated: 1, total: 1 });
       }
       const killerTeam = u.team === 1 ? 2 : 1;
       gs.points[killerTeam] += u.bounty;
@@ -491,8 +550,8 @@ function tickRoom(io, room) {
   }
 
   if (isRaid) {
-    // End immediately when all 3 bosses are defeated OR when the Raid Castle (P2) is completely destroyed!
-    if (gs.raidBossesDefeated >= RAID_BOSS_WAVES.length || gs.baseHp[2] <= 0) {
+    // Win strictly when the Wave 10 Final Raid Boss is defeated!
+    if (gs.raidBossesDefeated >= 1) {
       gs.status = 'ended';
       gs.winner = 'raid_win';
       if (!gs.matchSaved) {

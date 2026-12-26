@@ -287,9 +287,9 @@
             document.getElementById('raidBossFill').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
             document.getElementById('raidBossHpText').textContent = `${boss.hp}/${boss.maxHp}`;
           } else {
-            document.getElementById('raidBossName').textContent = 'Menunggu Boss berikutnya...';
-            document.getElementById('raidBossFill').style.width = '0%';
-            document.getElementById('raidBossHpText').textContent = `${state.raidInfo.bossesDefeated}/${state.raidInfo.totalWaves} Kalah`;
+            document.getElementById('raidBossName').textContent = `${state.raidInfo.selectedBossName || 'Raid Boss'} — Wave ${Math.max(1, state.raidInfo.wave)}/10`;
+            document.getElementById('raidBossFill').style.width = `${Math.max(0, ((state.raidInfo.wave || 0) / state.raidInfo.totalWaves) * 100)}%`;
+            document.getElementById('raidBossHpText').textContent = `Boss di Wave 10`;
           }
         } else {
           bossBar.style.display = 'none';

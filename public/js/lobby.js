@@ -143,6 +143,7 @@ function lobbyStartGame() {
     ...draftSettings,
     gameMode: lobbySelectedMode === 'raid' ? 'raid' : 'pvp',
     aiLevel: lobbySelectedMode === 'pve' ? (draftSettings.aiLevel || 'normal') : null,
+    raidBossId: draftSettings.raidBossId || 'boss_human_king_arthur',
   };
   const chosenFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
   if (myTeam === 1) payload.p1Faction = chosenFaction;
@@ -236,6 +237,31 @@ function renderLobbyWaitUi() {
     }
   }
 
+  const bossField = document.getElementById('lwBossField');
+  const bossOpts = document.getElementById('lwBossOpts');
+  if (bossField && bossOpts) {
+    bossField.style.display = lobbySelectedMode === 'raid' ? 'block' : 'none';
+    bossOpts.innerHTML = '';
+    const activeBossId = draftSettings.raidBossId || 'boss_human_king_arthur';
+    for (const boss of [
+      { id: 'boss_human_king_arthur', label: '🛡️ Arthur (12k HP)' },
+      { id: 'boss_plant_worldtree_wyrm', label: '🌿 Yggdrasil (14k HP)' },
+      { id: 'boss_zombie_grave_behemoth', label: '☠️ Plague (13k HP)' },
+      { id: 'boss_robot_clockwork_leviathan', label: '⚙️ Chrono (16k HP)' },
+    ]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-btn' + (activeBossId === boss.id ? ' active' : '');
+      b.textContent = boss.label;
+      b.onclick = () => {
+        draftSettings.raidBossId = boss.id;
+        socket.emit('set_raid_boss', { raidBossId: boss.id });
+        renderLobbyWaitUi();
+      };
+      bossOpts.appendChild(b);
+    }
+  }
+
   const fOpts = document.getElementById('lwFactionOpts');
   if (fOpts) {
     const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
@@ -309,7 +335,7 @@ function renderLobbyWaitUi() {
 
   // Host (P1) controls settings & Start; Join Player (P2) reads settings & picks faction
   const isHost = myTeam !== 2;
-  for (const id of ['lwModeOpts', 'lwAiOpts', 'lwStarterOpts', 'lwHpOpts', 'lwDeckOpts']) {
+  for (const id of ['lwModeOpts', 'lwAiOpts', 'lwBossOpts', 'lwStarterOpts', 'lwHpOpts', 'lwDeckOpts']) {
     const el = document.getElementById(id);
     if (!el) continue;
     el.querySelectorAll('button').forEach((btn) => { btn.disabled = !isHost; });

@@ -105,12 +105,15 @@ test('option B ultimate nerf: bomb 1x5 130 dmg and leg 150 dmg with 60% to tower
 });
 
 test('coop boss raid waves and spark bot roster complete (36 mobs, 9 per faction)', () => {
-  const { mobs, RAID_BOSS_WAVES, COUNTDOWN_SECONDS } = require('../server/constants');
+  const { mobs, RAID_BOSS_WAVES, RAID_TOTAL_WAVES, RAID_BOSS_CATALOG, COUNTDOWN_SECONDS } = require('../server/constants');
   assert.equal(mobs.length, 36);
   for (const f of ['plant', 'zombie', 'human', 'robot']) {
     assert.equal(mobs.filter((m) => m.faction === f).length, 9, `${f} must have 9 mobs`);
   }
   assert.equal(COUNTDOWN_SECONDS, 3.0);
+  assert.equal(RAID_TOTAL_WAVES, 10);
   assert.equal(RAID_BOSS_WAVES.length, 4);
+  assert.ok(RAID_BOSS_CATALOG.boss_human_king_arthur.maxHp >= 12000);
+  assert.ok(RAID_BOSS_CATALOG.boss_robot_clockwork_leviathan.maxHp >= 16000);
   assert.ok(mobMap.get('robot_spark_bot'));
 });

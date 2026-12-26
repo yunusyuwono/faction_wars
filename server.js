@@ -13,6 +13,7 @@ const {
   FACTIONS,
   ARENA_THEMES,
   AI_LEVELS,
+  RAID_BOSS_CATALOG,
   DEFAULT_ROOM_CODE,
 } = require('./server/constants');
 const { getStatsSummary } = require('./server/storage');
@@ -247,9 +248,8 @@ io.on('connection', (socket) => {
     const room = getCurrentRoom(socket);
     if (!room) return;
     room.matchSettings.gameMode = payload.gameMode === 'raid' ? 'raid' : 'pvp';
-    if (room.players[1] && isP2Active(room) && room.gameState.status === 'waiting') {
-      resetRoomGame(io, room, { gameMode: room.matchSettings.gameMode });
-      return;
+    if (payload.raidBossId && RAID_BOSS_CATALOG[payload.raidBossId]) {
+      room.matchSettings.raidBossId = payload.raidBossId;
     }
     roomEmit(room, 'settings_updated', {
       starterPoints: room.matchSettings.starterPoints,
@@ -257,6 +257,23 @@ io.on('connection', (socket) => {
       aiLevel: room.matchSettings.aiLevel,
       deckMode: room.matchSettings.deckMode,
       gameMode: room.matchSettings.gameMode,
+      raidBossId: room.matchSettings.raidBossId,
+      factions: room.factions,
+    });
+    broadcastRoomState(io, room, []);
+  });
+
+  socket.on('set_raid_boss', (payload = {}) => {
+    const room = getCurrentRoom(socket);
+    if (!room || !payload.raidBossId || !RAID_BOSS_CATALOG[payload.raidBossId]) return;
+    room.matchSettings.raidBossId = payload.raidBossId;
+    roomEmit(room, 'settings_updated', {
+      starterPoints: room.matchSettings.starterPoints,
+      baseMaxHp: room.matchSettings.baseMaxHp,
+      aiLevel: room.matchSettings.aiLevel,
+      deckMode: room.matchSettings.deckMode,
+      gameMode: room.matchSettings.gameMode,
+      raidBossId: room.matchSettings.raidBossId,
       factions: room.factions,
     });
     broadcastRoomState(io, room, []);

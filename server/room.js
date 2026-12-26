@@ -12,6 +12,8 @@ const {
   DEFAULT_ROOM_CODE,
   ROOM_CHARS,
   COUNTDOWN_SECONDS,
+  RAID_TOTAL_WAVES,
+  RAID_BOSS_CATALOG,
   RAID_BOSS_WAVES,
   mobs,
   modeModifiers,
@@ -55,8 +57,9 @@ function createInitialState(settings) {
     overdrive: false,
     raidWave: 0,
     raidBossesDefeated: 0,
-    raidNextWaveTimer: 1.0,
-    raidMinionTimer: 2.5,
+    raidNextWaveTimer: 1.2,
+    raidWaveSpawnQueue: 0,
+    raidMinionTimer: 1.8,
     incomeTimer: PASSIVE_INCOME_INTERVAL,
     chestTimer: randomChestTimer(false),
     chests: [],
@@ -93,6 +96,7 @@ function getOrCreateRoom(code) {
       aiLevel: null,
       deckMode: 'faction', // 'faction' | 'mix'
       gameMode: 'pvp',     // 'pvp' | 'raid'
+      raidBossId: 'boss_human_king_arthur',
     };
     room = {
       code: clean,
@@ -146,16 +150,20 @@ function broadcastRoomState(io, room, shots = []) {
     },
   };
 
-  const activeBoss = gs.units.find((u) => u.isBoss && u.hp > 0) || null;
+  const activeBoss = gs.units.find((u) => (u.isBoss || u.isMiniBoss) && u.hp > 0) || null;
+  const selectedBoss = RAID_BOSS_CATALOG[room.matchSettings.raidBossId] || RAID_BOSS_CATALOG.boss_human_king_arthur;
   const raidInfo = room.matchSettings.gameMode === 'raid' ? {
     wave: gs.raidWave,
-    totalWaves: RAID_BOSS_WAVES.length,
+    totalWaves: RAID_TOTAL_WAVES,
     bossesDefeated: gs.raidBossesDefeated,
+    selectedBossId: selectedBoss.id,
+    selectedBossName: selectedBoss.name,
     boss: activeBoss ? {
       name: activeBoss.name,
       hp: Math.max(0, Math.round(activeBoss.hp)),
       maxHp: activeBoss.maxHp,
       mobId: activeBoss.mobId,
+      isMiniBoss: Boolean(activeBoss.isMiniBoss),
     } : null,
   } : null;
 
@@ -222,6 +230,9 @@ function resetRoomGame(io, room, newSettings) {
     if (newSettings.gameMode === 'pvp' || newSettings.gameMode === 'raid') {
       room.matchSettings.gameMode = newSettings.gameMode;
     }
+    if (newSettings.raidBossId && RAID_BOSS_CATALOG[newSettings.raidBossId]) {
+      room.matchSettings.raidBossId = newSettings.raidBossId;
+    }
     if (newSettings.p1Faction && FACTIONS.includes(newSettings.p1Faction)) {
       room.factions[1] = newSettings.p1Faction;
     }
@@ -244,6 +255,7 @@ function resetRoomGame(io, room, newSettings) {
     aiLevel: room.matchSettings.aiLevel,
     deckMode: room.matchSettings.deckMode,
     gameMode: room.matchSettings.gameMode,
+    raidBossId: room.matchSettings.raidBossId,
     factions: room.factions,
   });
   broadcastRoomState(io, room, []);

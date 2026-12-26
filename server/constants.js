@@ -114,52 +114,80 @@ const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const SPRITE_STATES = ['idle', 'walk', 'attack', 'hurt', 'dead', 'tower'];
 const COUNTDOWN_SECONDS = 3.0;
 
-const RAID_BOSS_WAVES = [
-  {
-    wave: 1,
-    delay: 1.0,
-    bossMobId: 'boss_human_king_arthur',
+const RAID_TOTAL_WAVES = 10;
+
+const RAID_BOSS_CATALOG = {
+  boss_human_king_arthur: {
+    id: 'boss_human_king_arthur',
+    faction: 'human',
     fallbackMobId: 'human_valkyrie',
-    bossName: 'Arthur the King (Human Boss)',
-    bossHp: 2600,
-    bossDmg: 68,
-    minions: ['human_riot', 'human_rifle', 'human_brawler'],
-    minionInterval: 3.8,
+    name: 'Arthur the King',
+    label: '🛡️ Arthur (Human)',
+    maxHp: 12000,
+    damage: 145,
+    range: 3,
+    speed: 0.34,
+    earlyMobs: ['human_brawler', 'human_riot'],
+    midMobs: ['human_rifle', 'human_archer', 'human_knight'],
+    lateMobs: ['human_mortar', 'human_knight', 'human_rifle'],
+    miniBosses: ['human_pyro_captain', 'human_valkyrie', 'human_star_sniper'],
   },
-  {
-    wave: 2,
-    delay: 45.0,
-    bossMobId: 'boss_plant_worldtree_wyrm',
+  boss_plant_worldtree_wyrm: {
+    id: 'boss_plant_worldtree_wyrm',
+    faction: 'plant',
     fallbackMobId: 'plant_elder_titan',
-    bossName: 'Yggdrasil Devourer (Plant Boss)',
-    bossHp: 3400,
-    bossDmg: 76,
-    minions: ['plant_sprout', 'plant_vine_whip', 'plant_pea'],
-    minionInterval: 3.4,
+    name: 'Yggdrasil Devourer',
+    label: '🌿 Yggdrasil (Plant)',
+    maxHp: 14000,
+    damage: 155,
+    range: 3,
+    speed: 0.32,
+    earlyMobs: ['plant_sprout', 'plant_vine_whip'],
+    midMobs: ['plant_pea', 'plant_thorn_dart', 'plant_chomper'],
+    lateMobs: ['plant_ironbark', 'plant_chomper', 'plant_thorn_dart'],
+    miniBosses: ['plant_druid_sage', 'plant_elder_titan', 'plant_solar_lotus'],
   },
-  {
-    wave: 3,
-    delay: 90.0,
-    bossMobId: 'boss_zombie_grave_behemoth',
+  boss_zombie_grave_behemoth: {
+    id: 'boss_zombie_grave_behemoth',
+    faction: 'zombie',
     fallbackMobId: 'zombie_dread_lord',
-    bossName: 'The Plague Sovereign (Zombie Boss)',
-    bossHp: 4400,
-    bossDmg: 88,
-    minions: ['zombie_crawler', 'zombie_shambler', 'zombie_spitter'],
-    minionInterval: 3.0,
+    name: 'The Plague Sovereign',
+    label: '☠️ Plague (Zombie)',
+    maxHp: 13000,
+    damage: 165,
+    range: 3,
+    speed: 0.35,
+    earlyMobs: ['zombie_crawler', 'zombie_shambler'],
+    midMobs: ['zombie_spitter', 'zombie_bone_lancer', 'zombie_butcher'],
+    lateMobs: ['zombie_brute_gun', 'zombie_butcher', 'zombie_spitter'],
+    miniBosses: ['zombie_plague_mage', 'zombie_dread_lord', 'zombie_soul_archer'],
   },
-  {
-    wave: 4,
-    delay: 135.0,
-    bossMobId: 'boss_robot_clockwork_leviathan',
+  boss_robot_clockwork_leviathan: {
+    id: 'boss_robot_clockwork_leviathan',
+    faction: 'robot',
     fallbackMobId: 'robot_omega',
-    bossName: 'Chrono Overlord MK-IX (Final Boss)',
-    bossHp: 5600,
-    bossDmg: 108,
-    minions: ['robot_spark_bot', 'robot_sawbot', 'robot_drone'],
-    minionInterval: 2.6,
+    name: 'Chrono Overlord MK-IX',
+    label: '⚙️ Chrono (Robot)',
+    maxHp: 16000,
+    damage: 190,
+    range: 7,
+    speed: 0.30,
+    earlyMobs: ['robot_spark_bot', 'robot_sawbot'],
+    midMobs: ['robot_brawler', 'robot_drone', 'robot_crusher'],
+    lateMobs: ['robot_sniper', 'robot_crusher', 'robot_drone'],
+    miniBosses: ['robot_tesla_lord', 'robot_omega', 'robot_ion_cannon'],
   },
-];
+};
+
+// Backwards-compatible array of bosses for sprite scanning
+const RAID_BOSS_WAVES = Object.values(RAID_BOSS_CATALOG).map((b, i) => ({
+  wave: i + 1,
+  bossMobId: b.id,
+  fallbackMobId: b.fallbackMobId,
+  bossName: b.name,
+  bossHp: b.maxHp,
+  bossDmg: b.damage,
+}));
 
 module.exports = {
   ROOT_DIR,
@@ -204,5 +232,7 @@ module.exports = {
   ROOM_CHARS,
   SPRITE_STATES,
   COUNTDOWN_SECONDS,
+  RAID_TOTAL_WAVES,
+  RAID_BOSS_CATALOG,
   RAID_BOSS_WAVES,
 };
