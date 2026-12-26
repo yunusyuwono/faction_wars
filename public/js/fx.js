@@ -235,7 +235,10 @@
         img.src = `/assets/projectiles/${s.mobId}/${useCrit ? 'crit_proj.png' : 'proj.png'}`;
         img.style.left = `${sx}%`;
         img.style.top = `${sy}%`;
-        img.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
+        img.style.transform =
+          dx < 0
+            ? `translate(-50%, -50%) scaleX(-1) rotate(${180 - deg}deg)`
+            : `translate(-50%, -50%) rotate(${deg}deg)`;
         if (useCrit) {
           img.style.width = 'clamp(34px, 5vw, 58px)';
           img.style.height = 'clamp(34px, 5vw, 58px)';

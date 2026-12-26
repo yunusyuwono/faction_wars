@@ -1597,8 +1597,12 @@
   color: var(--gold);
 }
 .deck.deck-compact-faction .mob-card {
-  min-width: 112px;
+  min-width: 124px;
   padding: 6px 8px;
+}
+.deck.deck-compact-faction .mob-cost {
+  font-size: 10px;
+  white-space: nowrap;
 }
 .cell.sell-zone {
   outline: 1.5px dashed rgba(248, 81, 73, 0.55);
