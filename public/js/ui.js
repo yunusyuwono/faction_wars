@@ -12,9 +12,46 @@
       window.history.replaceState({}, '', url.toString());
     }
 
+    let cachedLanBaseUrl = null;
+
+    async function getShareableRoomUrl() {
+      const host = window.location.hostname;
+      let base = window.location.origin;
+      if (host === 'localhost' || host === '127.0.0.1') {
+        if (!cachedLanBaseUrl) {
+          try {
+            const res = await fetch('/api/lan-info');
+            if (res.ok) {
+              const info = await res.json();
+              if (info?.baseUrl) cachedLanBaseUrl = info.baseUrl;
+            }
+          } catch {}
+        }
+        if (cachedLanBaseUrl) base = cachedLanBaseUrl;
+      }
+      const url = new URL(base + '/');
+      if (currentRoomCode && currentRoomCode !== 'MAIN') {
+        url.searchParams.set('room', currentRoomCode);
+      }
+      return url.toString();
+    }
+
+    async function refreshRoomShareUi() {
+      const urlEl = document.getElementById('roomShareUrl');
+      const qrEl = document.getElementById('roomQrImg');
+      const shareUrl = await getShareableRoomUrl();
+      if (urlEl) urlEl.textContent = shareUrl;
+      if (qrEl) {
+        qrEl.style.display = 'block';
+        qrEl.onerror = () => { qrEl.style.display = 'none'; };
+        qrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=6&data=${encodeURIComponent(shareUrl)}`;
+      }
+    }
+
     function openRoomModal() {
       currentRoomDisplayEl.textContent = currentRoomCode;
       roomOverlayEl.classList.add('show');
+      refreshRoomShareUi();
     }
 
     function closeRoomModal() {
@@ -23,8 +60,8 @@
 
     function createNewRoom() {
       socket.emit('create_room');
-      closeRoomModal();
       showErr('Membuat room baru...');
+      setTimeout(refreshRoomShareUi, 250);
     }
 
     function joinRoomByInput() {
@@ -36,12 +73,10 @@
     }
 
     async function copyRoomLink() {
-      const url = new URL(window.location.href);
-      url.searchParams.set('room', currentRoomCode);
-      const text = url.toString();
+      const text = await getShareableRoomUrl();
       try {
         await navigator.clipboard.writeText(text);
-        showErr('Link room disalin!');
+        showErr('Link room (LAN) disalin!');
       } catch {
         prompt('Salin link room ini:', text);
       }

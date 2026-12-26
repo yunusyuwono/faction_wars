@@ -61,6 +61,16 @@ app.get('/api/sprites/reload', (_req, res) => {
   });
 });
 
+app.get('/api/lan-info', (_req, res) => {
+  const ips = getLocalIPs();
+  const port = Number(process.env.PORT || 3000);
+  res.json({
+    ips,
+    port,
+    baseUrl: `http://${ips[0]}:${port}`,
+  });
+});
+
 // Global 20 Hz game loop across all active rooms
 setInterval(() => {
   const now = Date.now();
