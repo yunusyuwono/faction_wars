@@ -1,0 +1,13 @@
+{
+  "name": "faction-wars-lan",
+  "version": "1.0.0",
+  "description": "2-Player Real-Time LAN Defense 5x20 (Desktop & Mobile Landscape)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
