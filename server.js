@@ -303,26 +303,64 @@ function getActiveStatusList(u, gs) {
   return list;
 }
 
-function applyOnHitStatuses(attacker, target, isCrit) {
+function applyOnHitStatuses(room, attacker, target, isCrit) {
   if (!target.statuses) return;
   const id = attacker.mobId;
+  let newStatus = null;
   if (id === 'zombie_spitter' || id === 'zombie_plague_mage') {
     target.statuses.poison = Math.max(target.statuses.poison, 4.0);
+    newStatus = 'poison';
   }
   if (id === 'plant_vine_whip' || id === 'plant_druid_sage') {
     target.statuses.slow = Math.max(target.statuses.slow, 3.0);
+    newStatus = 'slow';
   }
   if (id === 'zombie_soul_archer') {
     target.statuses.frozen = Math.max(target.statuses.frozen, 2.5);
+    newStatus = 'frozen';
   }
   if (id === 'human_pyro_captain' || id === 'human_mortar') {
     target.statuses.burn = Math.max(target.statuses.burn, 3.5);
+    newStatus = 'burn';
   }
   if (
     (id === 'robot_crusher' || id === 'robot_tesla_lord' || id === 'robot_omega') &&
     (isCrit || Math.random() < 0.22)
   ) {
     target.statuses.stun = Math.max(target.statuses.stun, 1.2);
+    newStatus = 'stun';
+  }
+
+  // Elemental / Status Reaction Combos (Atlantica Online style!)
+  if (!newStatus || target.hp <= 0) return;
+  const st = target.statuses;
+  let reaction = null;
+  if (newStatus === 'burn' && st.poison > 0) {
+    st.poison = 0;
+    target.hp -= 65;
+    reaction = { name: 'TOXIC BLAST!', icon: '💥', bonus: 65, cls: 'crit' };
+  } else if (newStatus === 'burn' && st.frozen > 0) {
+    st.frozen = 0;
+    target.hp -= 55;
+    reaction = { name: 'MELT!', icon: '💧', bonus: 55, cls: 'emp' };
+  } else if (newStatus === 'stun' && st.slow > 0) {
+    st.slow = 0;
+    target.hp -= 45;
+    reaction = { name: 'CRUSH!', icon: '🔨', bonus: 45, cls: 'legendary' };
+  } else if (newStatus === 'frozen' && st.poison > 0) {
+    st.slow = Math.max(st.slow, 3.0);
+    target.hp -= 40;
+    reaction = { name: 'FROST BITE!', icon: '🧊', bonus: 40, cls: 'emp' };
+  }
+
+  if (reaction && room) {
+    roomEmit(room, 'reaction_fx', {
+      team: attacker.team,
+      row: target.row,
+      col: Number(target.col.toFixed(2)),
+      targetId: target.id,
+      ...reaction,
+    });
   }
 }
 
@@ -451,40 +489,56 @@ function triggerFactionUlt(room, team, f) {
   gs.ultCooldowns[team].faction = FACTION_ULT_COOLDOWN;
   const hitUnits = [];
   const healedUnits = [];
+  const rowsHit = [];
   let label = '';
+
   if (f === 'plant') {
-    for (const u of gs.units) {
-      if (u.team === team && u.hp > 0) {
-        const before = u.hp;
-        u.hp = Math.min(u.maxHp, u.hp + 180);
-        healedUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), heal: Math.round(u.hp - before) || 180 });
-      }
+    // Balanced: heal up to 4 lowest-HP allies (+160 HP) instead of whole army
+    const allies = gs.units
+      .filter((u) => u.team === team && u.hp > 0)
+      .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)
+      .slice(0, 4);
+    for (const u of allies) {
+      const before = u.hp;
+      u.hp = Math.min(u.maxHp, u.hp + 160);
+      healedUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), heal: Math.round(u.hp - before) || 160 });
     }
-    label = '🌿 HEAL BLOOM! (+180 HP semua kawan)';
+    label = `🌿 HEAL BLOOM! (+160 HP, ${allies.length} unit)`;
   } else if (f === 'zombie') {
+    // Balanced: target the single densest enemy lane (-100 HP + Poison)
+    const rowCounts = [0, 0, 0, 0, 0];
     for (const u of gs.units) {
-      if (u.team !== team && u.hp > 0) {
-        u.hp -= 110;
-        if (u.statuses) u.statuses.poison = Math.max(u.statuses.poison, 5.0);
-        hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 110 });
+      if (u.team !== team && u.hp > 0) rowCounts[u.row]++;
+    }
+    const targetRow = rowCounts.indexOf(Math.max(...rowCounts));
+    rowsHit.push(targetRow);
+    for (const u of gs.units) {
+      if (u.team !== team && u.row === targetRow && u.hp > 0) {
+        u.hp -= 100;
+        if (u.statuses) u.statuses.poison = Math.max(u.statuses.poison, 4.5);
+        hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 100 });
       }
     }
-    label = '🧟 PLAGUE WAVE! (-110 HP + Poison)';
+    label = `🧟 PLAGUE LANE! (Baris ${targetRow + 1}, -100 HP + Poison)`;
   } else if (f === 'human') {
-    gs.frenzyTimer[team] = 6.0;
-    label = '🪖 FRENZY RALLY! (Berserk 6 dtk)';
+    // Balanced: rally burst (5s frenzy + buff up to 4 closest frontline allies)
+    gs.frenzyTimer[team] = 5.0;
+    label = '🪖 FRENZY RALLY! (Buff 5 dtk)';
   } else if (f === 'robot') {
-    gs.shieldTimer[team] = 5.0;
-    for (const u of gs.units) {
-      if (u.team !== team && u.hp > 0) {
-        u.hp -= 90;
-        if (u.statuses) u.statuses.stun = Math.max(u.statuses.stun, 2.0);
-        hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 90 });
-      }
+    // Balanced: hit up to 4 closest enemy threats (-85 HP + Stun 1.5s) + Shield 3.5s
+    gs.shieldTimer[team] = 3.5;
+    const enemies = gs.units
+      .filter((u) => u.team !== team && u.hp > 0)
+      .sort((a, b) => (team === 1 ? a.col - b.col : b.col - a.col))
+      .slice(0, 4);
+    for (const u of enemies) {
+      u.hp -= 85;
+      if (u.statuses) u.statuses.stun = Math.max(u.statuses.stun, 1.5);
+      hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 85 });
     }
-    label = '🤖 EMP & SHIELD! (Stun 2 dtk + Kebal 5 dtk)';
+    label = `🤖 EMP & SHIELD! (${enemies.length} musuh stun + Kebal 3.5 dtk)`;
   }
-  roomEmit(room, 'ult_fx', { type: 'faction', faction: f, team, hitUnits, healedUnits, label });
+  roomEmit(room, 'ult_fx', { type: 'faction', faction: f, team, rows: rowsHit, hitUnits, healedUnits, label });
 }
 
 function triggerLegendaryUlt(room, team) {
@@ -768,7 +822,7 @@ function tickRoom(room) {
       const berserkMult = isBerserk ? 1.2 : 1.0;
       const finalDamage = Math.max(1, Math.round(u.damage * factionMult * berserkMult * (isCrit ? u.critMultiplier : 1.0)));
       target.hp -= finalDamage;
-      applyOnHitStatuses(u, target, isCrit);
+      applyOnHitStatuses(room, u, target, isCrit);
       u.attackTimer = u.attackCooldown;
       shots.push({
         team: u.team,

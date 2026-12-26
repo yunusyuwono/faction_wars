@@ -2759,6 +2759,14 @@
       showFloatingText(ev.row, ev.col, `×${ev.count} +${ev.bonus}`, 'legendary');
     });
 
+    socket.on('reaction_fx', (ev) => {
+      playTone(620, 980, 0.14, 'triangle', 0.06, 0);
+      playTone(300, 120, 0.2, 'sawtooth', 0.05, 0.05);
+      triggerUnitAnim(ev.targetId, 'hit-flash');
+      spawnBurst(ev.row, ev.col, ev.icon, 0);
+      showFloatingText(ev.row, ev.col, `${ev.icon}${ev.name} -${ev.bonus}`, ev.cls || 'crit');
+    });
+
     socket.on('ult_fx', (ev) => {
       shakeBoard(true);
       if (ev.type === 'bomb') {
@@ -2803,8 +2811,8 @@
           });
         } else if (ev.faction === 'zombie') {
           playTone(180, 90, 0.38, 'sawtooth', 0.08);
-          flashArena('rgba(137, 87, 229, 0.48)');
-          spawnRowFx(null, 'plague');
+          flashArena('rgba(137, 87, 229, 0.32)');
+          (ev.rows && ev.rows.length ? ev.rows : [null]).forEach((r) => spawnRowFx(r, 'plague'));
           (ev.hitUnits || []).forEach((h) => {
             spawnBurst(h.row, h.col, '☠️', 0);
             triggerUnitAnim(h.id, 'hit-flash');
