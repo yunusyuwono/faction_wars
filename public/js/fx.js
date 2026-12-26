@@ -138,7 +138,7 @@
     const CUSTOM_MELEE_VFX = new Set([
       'human_brawler', 'human_knight', 'human_valkyrie', 'human_riot',
       'plant_vine_whip', 'plant_chomper', 'plant_elder_titan', 'plant_sprout', 'plant_ironbark',
-      'robot_sawbot', 'robot_brawler', 'robot_crusher', 'robot_omega',
+      'robot_sawbot', 'robot_brawler', 'robot_crusher', 'robot_omega', 'robot_spark_bot',
       'zombie_crawler', 'zombie_shambler', 'zombie_butcher', 'zombie_dread_lord',
     ]);
 

@@ -92,8 +92,8 @@ function applyOnHitStatuses(room, attacker, target, isCrit, emitFn = null) {
     newStatus = 'burn';
   }
   if (
-    (id === 'robot_crusher' || id === 'robot_tesla_lord' || id === 'robot_omega') &&
-    (isCrit || Math.random() < 0.22)
+    (id === 'robot_crusher' || id === 'robot_tesla_lord' || id === 'robot_omega' || id === 'robot_spark_bot') &&
+    (isCrit || Math.random() < (id === 'robot_spark_bot' ? 0.14 : 0.22))
   ) {
     target.statuses.stun = Math.max(target.statuses.stun, 1.2);
     newStatus = 'stun';

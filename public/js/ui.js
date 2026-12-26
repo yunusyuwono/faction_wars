@@ -359,6 +359,7 @@
       robot_crusher: '💫 Stun',
       robot_tesla_lord: '💫 Stun',
       robot_omega: '💫 Stun',
+      robot_spark_bot: '💫 Stun (14%)',
     };
 
     function renderPreMatchFactionCards() {
@@ -610,6 +611,7 @@
       human_star_sniper: '🎯',
       robot_tesla_lord: '⚡',
       robot_ion_cannon: '💥',
+      robot_spark_bot: '⚡',
     };
 
     function showErr(msg) {
