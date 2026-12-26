@@ -847,7 +847,33 @@
       border-color: #f2cc60;
     }
 
-    /* Flying Attack Projectiles (fire, arrow, laser, acid, seed, solar, bullet) */
+    .flying-proj-img {
+      position: absolute;
+      width: clamp(22px, 3.2vw, 38px);
+      height: clamp(22px, 3.2vw, 38px);
+      object-fit: contain;
+      pointer-events: none;
+      z-index: 6;
+      filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.45));
+      transition: left 0.2s linear, top 0.2s linear;
+    }
+    .impact-vfx-img {
+      position: absolute;
+      width: clamp(26px, 3.8vw, 44px);
+      height: clamp(26px, 3.8vw, 44px);
+      object-fit: contain;
+      transform: translate(-50%, -50%) scale(0.5);
+      pointer-events: none;
+      z-index: 7;
+      animation: impactPop 0.28s ease-out forwards;
+    }
+    @keyframes impactPop {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.45); }
+      55% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
+    }
+
+    /* Flying Attack Projectiles (fallback emojis) */
     .flying-proj {
       position: absolute;
       transform: translate(-50%, -50%);
@@ -2697,15 +2723,59 @@
       robot_ion_cannon:   { icon: '🔷', cls: 'laser' },
     };
 
+    const CUSTOM_PROJECTILES = new Set([
+      'human_rifle', 'human_archer', 'human_mortar', 'human_pyro_captain', 'human_star_sniper',
+      'plant_pea', 'plant_thorn_dart', 'plant_druid_sage', 'plant_solar_lotus',
+      'zombie_spitter', 'zombie_brute_gun', 'zombie_bone_lancer', 'zombie_plague_mage', 'zombie_soul_archer',
+      'robot_drone', 'robot_sniper', 'robot_tesla_lord', 'robot_ion_cannon',
+    ]);
+
+    function spawnImpactVfx(row, col, mobId) {
+      if (!CUSTOM_PROJECTILES.has(mobId)) return;
+      const img = document.createElement('img');
+      img.className = 'impact-vfx-img';
+      img.src = `/assets/projectiles/${mobId}/impact.png`;
+      img.style.left = `${((col + 0.5) / cols) * 100}%`;
+      img.style.top = `${((row + 0.5) / rows) * 100}%`;
+      shotsLayerEl.appendChild(img);
+      setTimeout(() => img.remove(), 300);
+    }
+
     function spawnFlyingProjectile(s, targetRow) {
-      const spec = PROJ_MAP[s.mobId] || (s.faction === 'robot' ? { icon: '⚡', cls: 'laser' } : s.faction === 'plant' ? { icon: '🍃', cls: 'acid' } : { icon: '•', cls: '' });
-      const el = document.createElement('div');
-      el.className = `flying-proj ${spec.cls}`;
-      el.textContent = spec.icon;
       const sx = ((s.fromCol + 0.5) / cols) * 100;
       const sy = ((s.row + 0.5) / rows) * 100;
       const ex = ((s.toCol + 0.5) / cols) * 100;
       const ey = ((targetRow + 0.5) / rows) * 100;
+
+      if (CUSTOM_PROJECTILES.has(s.mobId)) {
+        const wrapW = shotsLayerEl.clientWidth || 800;
+        const wrapH = shotsLayerEl.clientHeight || 200;
+        const dx = ((s.toCol - s.fromCol) / cols) * wrapW;
+        const dy = ((targetRow - s.row) / rows) * wrapH;
+        const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+
+        const img = document.createElement('img');
+        img.className = 'flying-proj-img';
+        img.src = `/assets/projectiles/${s.mobId}/proj.png`;
+        img.style.left = `${sx}%`;
+        img.style.top = `${sy}%`;
+        img.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
+        shotsLayerEl.appendChild(img);
+        requestAnimationFrame(() => {
+          img.style.left = `${ex}%`;
+          img.style.top = `${ey}%`;
+        });
+        setTimeout(() => {
+          img.remove();
+          spawnImpactVfx(targetRow, s.toCol, s.mobId);
+        }, 210);
+        return;
+      }
+
+      const spec = PROJ_MAP[s.mobId] || (s.faction === 'robot' ? { icon: '⚡', cls: 'laser' } : s.faction === 'plant' ? { icon: '🍃', cls: 'acid' } : { icon: '•', cls: '' });
+      const el = document.createElement('div');
+      el.className = `flying-proj ${spec.cls}`;
+      el.textContent = spec.icon;
       el.style.left = `${sx}%`;
       el.style.top = `${sy}%`;
       if (s.team === 2) el.style.transform = 'translate(-50%, -50%) scaleX(-1)';
