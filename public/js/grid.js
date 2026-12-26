@@ -46,17 +46,17 @@
       if (!myTeam) return showErr('Kamu sedang mode Spectator.');
       if (selectedMode === 'bomb') {
         socket.emit('use_bomb', { row, col });
-        setMode('tower');
+        setMode(lastSpawnMode);
         return;
       }
       if (selectedMode === 'faction_ult' && activeUltFaction) {
         socket.emit('use_faction_ult', { faction: activeUltFaction, row, col });
-        setMode('tower');
+        setMode(lastSpawnMode);
         return;
       }
       if (selectedMode === 'legendary_ult') {
         socket.emit('use_legendary_ult', { row });
-        setMode('tower');
+        setMode(lastSpawnMode);
         return;
       }
       if (selectedMode === 'sell') {

@@ -92,9 +92,11 @@
     const btnUltLegEl = document.getElementById('btnUltLeg');
     let bannerTimer = null;
 
+    let lastSpawnMode = 'tower';
+
     function toggleBombMode() {
       if (selectedMode === 'bomb') {
-        setMode('tower');
+        setMode(lastSpawnMode);
       } else {
         setMode('bomb');
       }
@@ -103,7 +105,7 @@
     function toggleFactionUltMode(faction) {
       if (selectedMode === 'faction_ult' && activeUltFaction === faction) {
         activeUltFaction = null;
-        setMode('tower');
+        setMode(lastSpawnMode);
       } else {
         activeUltFaction = faction;
         setMode('faction_ult');
@@ -112,7 +114,7 @@
 
     function toggleLegendaryUltMode() {
       if (selectedMode === 'legendary_ult') {
-        setMode('tower');
+        setMode(lastSpawnMode);
       } else {
         setMode('legendary_ult');
       }
@@ -710,6 +712,9 @@
     });
 
     function setMode(mode) {
+      if (mode === 'tower' || mode === 'walker') {
+        lastSpawnMode = mode;
+      }
       selectedMode = mode;
       if (mode !== 'faction_ult') activeUltFaction = null;
       document.getElementById('btnTower').classList.toggle('active', mode === 'tower');
