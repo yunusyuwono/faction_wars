@@ -103,3 +103,14 @@ test('option B ultimate nerf: bomb 1x5 130 dmg and leg 150 dmg with 60% to tower
   assert.equal(room.gameState.units[3].hp, 150); // 300 - 150 (full lane)
   assert.equal(room.gameState.ultCooldowns[1].legendary, 40);
 });
+
+test('coop boss raid waves and spark bot roster complete (36 mobs, 9 per faction)', () => {
+  const { mobs, RAID_BOSS_WAVES, COUNTDOWN_SECONDS } = require('../server/constants');
+  assert.equal(mobs.length, 36);
+  for (const f of ['plant', 'zombie', 'human', 'robot']) {
+    assert.equal(mobs.filter((m) => m.faction === f).length, 9, `${f} must have 9 mobs`);
+  }
+  assert.equal(COUNTDOWN_SECONDS, 3.0);
+  assert.equal(RAID_BOSS_WAVES.length, 3);
+  assert.ok(mobMap.get('robot_spark_bot'));
+});

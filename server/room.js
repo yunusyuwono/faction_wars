@@ -11,6 +11,8 @@ const {
   CHEST_MAX_INTERVAL,
   DEFAULT_ROOM_CODE,
   ROOM_CHARS,
+  COUNTDOWN_SECONDS,
+  RAID_BOSS_WAVES,
   mobs,
   modeModifiers,
   assetManifest,
@@ -48,7 +50,12 @@ function createInitialState(settings) {
     winner: null,
     tick: 0,
     elapsed: 0,
+    countdownTimer: 0,
+    lastCountdownInt: 0,
     overdrive: false,
+    raidWave: 0,
+    raidBossesDefeated: 0,
+    raidMinionTimer: 2.5,
     incomeTimer: PASSIVE_INCOME_INTERVAL,
     chestTimer: randomChestTimer(false),
     chests: [],
@@ -84,6 +91,7 @@ function getOrCreateRoom(code) {
       baseMaxHp: 1000,
       aiLevel: null,
       deckMode: 'faction', // 'faction' | 'mix'
+      gameMode: 'pvp',     // 'pvp' | 'raid'
     };
     room = {
       code: clean,
@@ -103,7 +111,7 @@ function getOrCreateRoom(code) {
 }
 
 function isP2Active(room) {
-  return Boolean(room.players[2]) || Boolean(room.matchSettings.aiLevel);
+  return Boolean(room.players[2]) || Boolean(room.matchSettings.aiLevel) || room.matchSettings.gameMode === 'raid';
 }
 
 function broadcastRoomState(io, room, shots = []) {
@@ -137,12 +145,26 @@ function broadcastRoomState(io, room, shots = []) {
     },
   };
 
+  const activeBoss = gs.units.find((u) => u.isBoss && u.hp > 0) || null;
+  const raidInfo = room.matchSettings.gameMode === 'raid' ? {
+    wave: gs.raidWave,
+    totalWaves: RAID_BOSS_WAVES.length,
+    bossesDefeated: gs.raidBossesDefeated,
+    boss: activeBoss ? {
+      name: activeBoss.name,
+      hp: Math.max(0, Math.round(activeBoss.hp)),
+      maxHp: activeBoss.maxHp,
+      mobId: activeBoss.mobId,
+    } : null,
+  } : null;
+
   io.to(room.code).emit('state_update', {
     roomCode: room.code,
     status: gs.status,
     winner: gs.winner,
     tick: gs.tick,
     elapsed: Math.floor(gs.elapsed),
+    countdown: gs.status === 'countdown' ? Math.max(0, Math.ceil(gs.countdownTimer)) : 0,
     overdrive: gs.overdrive,
     baseMaxHp: gs.baseMaxHp,
     points: gs.points,
@@ -151,6 +173,8 @@ function broadcastRoomState(io, room, shots = []) {
     ultStatus,
     aiLevel: room.matchSettings.aiLevel,
     deckMode: room.matchSettings.deckMode,
+    gameMode: room.matchSettings.gameMode,
+    raidInfo,
     factions: room.factions,
     combo: { 1: gs.combo[1].count, 2: gs.combo[2].count },
     cooldowns: roundedCooldowns,
@@ -158,6 +182,7 @@ function broadcastRoomState(io, room, shots = []) {
       1: Boolean(room.players[1]),
       2: Boolean(room.players[2]),
     },
+    stats: gs.status === 'ended' ? gs.stats : undefined,
     units: gs.units.map((u) => ({
       id: u.id,
       team: u.team,
@@ -168,6 +193,7 @@ function broadcastRoomState(io, room, shots = []) {
       hp: Math.max(0, Math.round(u.hp)),
       maxHp: u.maxHp,
       moving: Boolean(u.isMoving),
+      isBoss: Boolean(u.isBoss),
       statuses: getActiveStatusList(u, gs),
     })),
     shots,
@@ -192,6 +218,9 @@ function resetRoomGame(io, room, newSettings) {
     if (newSettings.deckMode === 'faction' || newSettings.deckMode === 'mix') {
       room.matchSettings.deckMode = newSettings.deckMode;
     }
+    if (newSettings.gameMode === 'pvp' || newSettings.gameMode === 'raid') {
+      room.matchSettings.gameMode = newSettings.gameMode;
+    }
     if (newSettings.p1Faction && FACTIONS.includes(newSettings.p1Faction)) {
       room.factions[1] = newSettings.p1Faction;
     }
@@ -203,13 +232,17 @@ function resetRoomGame(io, room, newSettings) {
   room.nextUnitId = 1;
   room.pendingSpawns = [];
   if (room.players[1] && isP2Active(room)) {
-    room.gameState.status = 'playing';
+    room.gameState.status = 'countdown';
+    room.gameState.countdownTimer = COUNTDOWN_SECONDS;
+    room.gameState.lastCountdownInt = Math.ceil(COUNTDOWN_SECONDS);
+    io.to(room.code).emit('countdown', { count: Math.ceil(COUNTDOWN_SECONDS) });
   }
   io.to(room.code).emit('settings_updated', {
     starterPoints: room.matchSettings.starterPoints,
     baseMaxHp: room.matchSettings.baseMaxHp,
     aiLevel: room.matchSettings.aiLevel,
     deckMode: room.matchSettings.deckMode,
+    gameMode: room.matchSettings.gameMode,
     factions: room.factions,
   });
   broadcastRoomState(io, room, []);

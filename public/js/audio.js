@@ -81,7 +81,57 @@
       }
     }
 
-    window.addEventListener('pointerdown', () => ensureAudio(), { once: true });
+    function playReactionSfx() {
+      playTone(660, 1180, 0.12, 'triangle', 0.07, 0);
+      playTone(320, 90, 0.22, 'sawtooth', 0.06, 0.04);
+    }
+
+    function playCountdownSfx(count) {
+      if (count > 0) {
+        playTone(440, 440, 0.12, 'square', 0.055);
+      } else {
+        playTone(587, 880, 0.24, 'sawtooth', 0.075);
+      }
+    }
+
+    // Lightweight Web Audio Chiptune Battle BGM (zero external files!)
+    let bgmEnabled = localStorage.getItem('fw_bgm') !== '0';
+    let bgmTimer = null;
+    let bgmStep = 0;
+    const BGM_MELODY = [262, 330, 392, 523, 392, 330, 294, 349, 440, 587, 440, 349, 330, 392, 494, 659];
+    const BGM_BASS   = [131, 131, 131, 131, 147, 147, 147, 147, 165, 165, 165, 165, 196, 196, 196, 196];
+    const btnBgmEl = document.getElementById('btnBgm');
+    if (btnBgmEl) btnBgmEl.textContent = bgmEnabled ? '🎵' : '🔇';
+
+    function tickBgm() {
+      if (!bgmEnabled || isMuted) return;
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const i = bgmStep % BGM_MELODY.length;
+      const mFreq = BGM_MELODY[i];
+      const bFreq = BGM_BASS[i];
+      playTone(mFreq, mFreq, 0.16, 'triangle', 0.018, 0);
+      if (i % 2 === 0) playTone(bFreq, bFreq, 0.22, 'sine', 0.022, 0);
+      bgmStep++;
+    }
+
+    function startBgmLoop() {
+      if (bgmTimer) return;
+      bgmTimer = setInterval(tickBgm, 260);
+    }
+
+    function toggleBgm() {
+      bgmEnabled = !bgmEnabled;
+      localStorage.setItem('fw_bgm', bgmEnabled ? '1' : '0');
+      if (btnBgmEl) btnBgmEl.textContent = bgmEnabled ? '🎵' : '🔇';
+      if (bgmEnabled) {
+        ensureAudio();
+        startBgmLoop();
+      }
+    }
+
+    if (btnBgmEl) btnBgmEl.addEventListener('click', toggleBgm);
+    window.addEventListener('pointerdown', () => { ensureAudio(); startBgmLoop(); }, { once: true });
 
     btnMuteEl.addEventListener('click', () => {
       isMuted = !isMuted;

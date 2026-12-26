@@ -17,10 +17,13 @@ const {
   CHEST_COLLECT_RADIUS,
   FACTION_ADV_MULT,
   FACTION_DIS_MULT,
+  RAID_BOSS_WAVES,
+  mobMap,
 } = require('./constants');
 const { recordMatchResult } = require('./storage');
 const {
   getFactionAdvantage,
+  computeUnitStats,
   applyOnHitStatuses,
   getTeamDir,
   findClosestTarget,
@@ -30,15 +33,96 @@ const {
 const { runAiTurn } = require('./ai');
 const { randomChestTimer, broadcastRoomState } = require('./room');
 
+function spawnRaidWave(room, waveCfg, roomEmit) {
+  const gs = room.gameState;
+  gs.raidWave = waveCfg.wave;
+  const bossMob = mobMap.get(waveCfg.bossMobId);
+  if (!bossMob) return;
+  const stats = computeUnitStats(bossMob, 'walker', 0);
+  const bossRow = 2;
+  gs.units.push({
+    id: room.nextUnitId++,
+    team: 2,
+    ...stats,
+    name: waveCfg.bossName,
+    maxHp: waveCfg.bossHp,
+    hp: waveCfg.bossHp,
+    damage: waveCfg.bossDmg,
+    moveSpeed: 0.42,
+    bounty: 250 * waveCfg.wave,
+    isLegendary: true,
+    isBoss: true,
+    row: bossRow,
+    col: COLS - 1,
+    attackTimer: 0,
+  });
+  roomEmit(room, 'raid_boss_spawned', {
+    wave: waveCfg.wave,
+    totalWaves: RAID_BOSS_WAVES.length,
+    name: waveCfg.bossName,
+    hp: waveCfg.bossHp,
+    mobId: waveCfg.bossMobId,
+  });
+}
+
+function tickRaidWaves(room, roomEmit) {
+  const gs = room.gameState;
+  const nextWaveCfg = RAID_BOSS_WAVES[gs.raidWave];
+  if (nextWaveCfg && gs.elapsed >= nextWaveCfg.delay) {
+    const aliveBoss = gs.units.some((u) => u.isBoss && u.hp > 0);
+    if (!aliveBoss) {
+      spawnRaidWave(room, nextWaveCfg, roomEmit);
+    }
+  }
+  const currentWaveCfg = RAID_BOSS_WAVES[Math.max(0, gs.raidWave - 1)];
+  if (!currentWaveCfg) return;
+  gs.raidMinionTimer -= DT;
+  if (gs.raidMinionTimer <= 0) {
+    gs.raidMinionTimer = currentWaveCfg.minionInterval;
+    const mid = currentWaveCfg.minions[Math.floor(Math.random() * currentWaveCfg.minions.length)];
+    const m = mobMap.get(mid);
+    if (m) {
+      const stats = computeUnitStats(m, 'walker', 0);
+      const r = Math.floor(Math.random() * ROWS);
+      gs.units.push({
+        id: room.nextUnitId++,
+        team: 2,
+        ...stats,
+        row: r,
+        col: COLS - 1,
+        attackTimer: 0,
+      });
+    }
+  }
+}
+
 function tickRoom(io, room) {
   const gs = room.gameState;
-  if (gs.status !== 'playing') return;
-
   const roomEmit = (r, ev, payload) => io.to(r.code).emit(ev, payload);
+
+  if (gs.status === 'countdown') {
+    gs.countdownTimer -= DT;
+    const curInt = Math.max(0, Math.ceil(gs.countdownTimer));
+    if (curInt !== gs.lastCountdownInt) {
+      gs.lastCountdownInt = curInt;
+      roomEmit(room, 'countdown', { count: curInt });
+    }
+    if (gs.countdownTimer <= 0) {
+      gs.countdownTimer = 0;
+      gs.status = 'playing';
+      roomEmit(room, 'countdown', { count: 0 });
+    }
+    broadcastRoomState(io, room, []);
+    return;
+  }
+
+  if (gs.status !== 'playing') return;
 
   gs.tick++;
   gs.elapsed += DT;
   const shots = [];
+
+  const isRaid = room.matchSettings.gameMode === 'raid';
 
   if (!gs.overdrive && gs.elapsed >= OVERDRIVE_TIME) {
     gs.overdrive = true;
@@ -50,14 +134,16 @@ function tickRoom(io, room) {
   if (gs.incomeTimer <= 0) {
     gs.points[1] += PASSIVE_INCOME_AMOUNT;
     const aiMult =
-      room.matchSettings.aiLevel && !room.players[2]
+      !isRaid && room.matchSettings.aiLevel && !room.players[2]
         ? AI_LEVELS[room.matchSettings.aiLevel].incomeMult
         : 1.0;
     gs.points[2] += Math.round(PASSIVE_INCOME_AMOUNT * aiMult);
     gs.incomeTimer += gs.overdrive ? OVERDRIVE_INCOME_INTERVAL : PASSIVE_INCOME_INTERVAL;
   }
 
-  if (room.matchSettings.aiLevel && !room.players[2]) {
+  if (isRaid) {
+    tickRaidWaves(room, roomEmit);
+  } else if (room.matchSettings.aiLevel && !room.players[2]) {
     gs.aiTimer -= DT;
     if (gs.aiTimer <= 0) {
       runAiTurn(room, roomEmit);
@@ -243,6 +329,14 @@ function tickRoom(io, room) {
   const survivors = [];
   for (const u of gs.units) {
     if (u.hp <= 0) {
+      if (u.isBoss) {
+        gs.raidBossesDefeated = (gs.raidBossesDefeated || 0) + 1;
+        // Share boss bounty with both co-op players!
+        const half = Math.round((u.bounty || 250) / 2);
+        gs.points[1] += half;
+        gs.points[2] += half;
+        roomEmit(room, 'raid_boss_defeated', { name: u.name, defeated: gs.raidBossesDefeated, total: RAID_BOSS_WAVES.length });
+      }
       const killerTeam = u.team === 1 ? 2 : 1;
       gs.points[killerTeam] += u.bounty;
       if (gs.stats?.[killerTeam]) gs.stats[killerTeam].kills += 1;
@@ -307,7 +401,23 @@ function tickRoom(io, room) {
     }
   }
 
-  if (gs.baseHp[1] <= 0 || gs.baseHp[2] <= 0) {
+  if (isRaid) {
+    if (gs.raidBossesDefeated >= RAID_BOSS_WAVES.length) {
+      gs.status = 'ended';
+      gs.winner = 'raid_win';
+      if (!gs.matchSaved) {
+        gs.matchSaved = true;
+        recordMatchResult(room);
+      }
+    } else if (gs.baseHp[1] <= 0) {
+      gs.status = 'ended';
+      gs.winner = 'raid_lose';
+      if (!gs.matchSaved) {
+        gs.matchSaved = true;
+        recordMatchResult(room);
+      }
+    }
+  } else if (gs.baseHp[1] <= 0 || gs.baseHp[2] <= 0) {
     gs.status = 'ended';
     if (gs.baseHp[1] <= 0 && gs.baseHp[2] <= 0) {
       gs.winner = 'draw';

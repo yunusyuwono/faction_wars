@@ -19,7 +19,8 @@
     let errTimer = null;
     let starterOptions = [350, 700, 1200];
     let baseHpOptions = [1000, 1500, 2500];
-    let draftSettings = { starterPoints: 350, baseMaxHp: 1000, aiLevel: null, deckMode: 'faction' };
+    let draftSettings = { starterPoints: 350, baseMaxHp: 1000, aiLevel: null, deckMode: 'faction', gameMode: 'pvp' };
+    let gameMode = 'pvp';
     let deckMode = 'faction';
     let teamFactions = { 1: 'human', 2: 'zombie' };
     let aliveLegendaries = { 1: 0, 2: 0 };

@@ -112,6 +112,40 @@ const FACTION_DIS_MULT = 0.85;
 const DEFAULT_ROOM_CODE = 'MAIN';
 const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const SPRITE_STATES = ['idle', 'walk', 'attack', 'hurt', 'dead', 'tower'];
+const COUNTDOWN_SECONDS = 3.0;
+
+const RAID_BOSS_WAVES = [
+  {
+    wave: 1,
+    delay: 1.0,
+    bossMobId: 'plant_elder_titan',
+    bossName: 'Elder Oak Guardian (Lv.1)',
+    bossHp: 1800,
+    bossDmg: 58,
+    minions: ['plant_sprout', 'plant_vine_whip', 'plant_pea'],
+    minionInterval: 4.0,
+  },
+  {
+    wave: 2,
+    delay: 45.0,
+    bossMobId: 'zombie_dread_lord',
+    bossName: 'Dread Lich Overlord (Lv.2)',
+    bossHp: 2800,
+    bossDmg: 75,
+    minions: ['zombie_crawler', 'zombie_shambler', 'zombie_spitter'],
+    minionInterval: 3.4,
+  },
+  {
+    wave: 3,
+    delay: 90.0,
+    bossMobId: 'robot_omega',
+    bossName: 'OMEGA PRIME MK-X (Final)',
+    bossHp: 4200,
+    bossDmg: 95,
+    minions: ['robot_spark_bot', 'robot_sawbot', 'robot_drone'],
+    minionInterval: 2.9,
+  },
+];
 
 module.exports = {
   ROOT_DIR,
@@ -155,4 +189,6 @@ module.exports = {
   DEFAULT_ROOM_CODE,
   ROOM_CHARS,
   SPRITE_STATES,
+  COUNTDOWN_SECONDS,
+  RAID_BOSS_WAVES,
 };

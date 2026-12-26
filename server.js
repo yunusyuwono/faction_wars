@@ -160,6 +160,26 @@ io.on('connection', (socket) => {
       baseMaxHp: room.matchSettings.baseMaxHp,
       aiLevel: room.matchSettings.aiLevel,
       deckMode: room.matchSettings.deckMode,
+      gameMode: room.matchSettings.gameMode,
+      factions: room.factions,
+    });
+    broadcastRoomState(io, room, []);
+  });
+
+  socket.on('set_game_mode', (payload = {}) => {
+    const room = getCurrentRoom(socket);
+    if (!room) return;
+    room.matchSettings.gameMode = payload.gameMode === 'raid' ? 'raid' : 'pvp';
+    if (room.players[1] && isP2Active(room) && room.gameState.status === 'waiting') {
+      resetRoomGame(io, room, { gameMode: room.matchSettings.gameMode });
+      return;
+    }
+    roomEmit(room, 'settings_updated', {
+      starterPoints: room.matchSettings.starterPoints,
+      baseMaxHp: room.matchSettings.baseMaxHp,
+      aiLevel: room.matchSettings.aiLevel,
+      deckMode: room.matchSettings.deckMode,
+      gameMode: room.matchSettings.gameMode,
       factions: room.factions,
     });
     broadcastRoomState(io, room, []);
@@ -195,10 +215,13 @@ io.on('connection', (socket) => {
       return socket.emit('error_msg', `Koin kurang! Butuh ${stats.cost}, punya ${gs.points[assignedTeam]}.`);
     }
 
-    let spawnCol = assignedTeam === 1 ? 0 : COLS - 1;
+    const isRaid = room.matchSettings.gameMode === 'raid';
+    const unitTeam = isRaid ? 1 : assignedTeam;
+
+    let spawnCol = unitTeam === 1 ? 0 : COLS - 1;
     if (mode === 'tower') {
-      if (!Number.isInteger(col) || !isValidTowerZone(assignedTeam, col)) {
-        return socket.emit('error_msg', `Di luar zona Tower P${assignedTeam} (${assignedTeam === 1 ? 'kolom 1-4' : 'kolom 17-20'}).`);
+      if (!Number.isInteger(col) || !isValidTowerZone(unitTeam, col)) {
+        return socket.emit('error_msg', `Di luar zona Tower (${unitTeam === 1 ? 'kolom 1-4' : 'kolom 17-20'}).`);
       }
       const occupied = gs.units.some(
         (u) => u.mode === 'tower' && u.row === row && Math.round(u.col) === col
@@ -218,7 +241,8 @@ io.on('connection', (socket) => {
     }
     gs.units.push({
       id: room.nextUnitId++,
-      team: assignedTeam,
+      team: unitTeam,
+      ownerTeam: assignedTeam,
       ...stats,
       row,
       col: spawnCol,

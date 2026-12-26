@@ -285,8 +285,8 @@
       if (dmEl) {
         dmEl.innerHTML = '';
         for (const opt of [
-          { id: 'faction', label: '🎯 1 Faksi (8–9 kartu)' },
-          { id: 'mix', label: '🎲 Mix Bebas (35 kartu)' },
+          { id: 'faction', label: '🎯 1 Faksi (9 kartu)' },
+          { id: 'mix', label: '🎲 Mix Bebas (36 kartu)' },
         ]) {
           const b = document.createElement('button');
           b.type = 'button';
@@ -296,6 +296,67 @@
           dmEl.appendChild(b);
         }
       }
+      const gmEl = document.getElementById('gameModeOpts');
+      if (gmEl) {
+        gmEl.innerHTML = '';
+        for (const opt of [
+          { id: 'pvp', label: '⚔️ PvP / Lawan AI' },
+          { id: 'raid', label: '🐉 Co-op Boss Raid' },
+        ]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'opt-btn' + ((draftSettings.gameMode || gameMode) === opt.id ? ' active' : '');
+          b.textContent = opt.label;
+          b.onclick = () => {
+            draftSettings.gameMode = opt.id;
+            socket.emit('set_game_mode', { gameMode: opt.id });
+            renderSettingButtons();
+          };
+          gmEl.appendChild(b);
+        }
+      }
+    }
+
+    function getMvpMobName(byMob) {
+      if (!byMob) return '-';
+      let bestId = null;
+      let bestCount = 0;
+      for (const [id, count] of Object.entries(byMob)) {
+        if (count > bestCount) { bestCount = count; bestId = id; }
+      }
+      if (!bestId) return '-';
+      const mob = mobMap.get(bestId);
+      return `${mob?.name || bestId} (${bestCount}×)`;
+    }
+
+    function renderScorecard(stats) {
+      const box = document.getElementById('scorecardBox');
+      if (!box) return;
+      if (!stats || !stats[1] || !stats[2]) {
+        box.innerHTML = '';
+        return;
+      }
+      const s1 = stats[1];
+      const s2 = stats[2];
+      const p2Label = gameMode === 'raid' ? 'BOSS' : 'P2';
+      const rows = [
+        ['Kills', s1.kills, s2.kills],
+        ['Total Dmg', s1.totalDamage, s2.totalDamage],
+        ['Crits', s1.crits, s2.crits],
+        ['Reactions', s1.reactions, s2.reactions],
+        ['Chests', s1.chestsCollected, s2.chestsCollected],
+        ['Ults', s1.ultsUsed, s2.ultsUsed],
+        ['Max Combo', `×${s1.maxCombo}`, `×${s2.maxCombo}`],
+        ['MVP Unit', getMvpMobName(s1.byMob), getMvpMobName(s2.byMob)],
+      ];
+      box.innerHTML = `
+        <table class="scorecard-table">
+          <thead><tr><th>Statistik</th><th class="p1-col">P1</th><th class="p2-col">${p2Label}</th></tr></thead>
+          <tbody>
+            ${rows.map(([k, v1, v2]) => `<tr><td>${k}</td><td class="p1-col">${v1}</td><td class="p2-col">${v2}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      `;
     }
 
     let factionSelectShouldRestart = false;

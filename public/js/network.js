@@ -10,6 +10,7 @@
       if (data.matchSettings) {
         draftSettings = { ...draftSettings, ...data.matchSettings };
         deckMode = data.matchSettings.deckMode || 'faction';
+        gameMode = data.matchSettings.gameMode || 'pvp';
       }
       if (data.factions) teamFactions = { ...data.factions };
       if (data.arena) applyArenaTheme(data.arena, false);
@@ -53,6 +54,7 @@
     socket.on('settings_updated', (s) => {
       draftSettings = { ...draftSettings, ...s };
       if (s.deckMode) deckMode = s.deckMode;
+      if (s.gameMode) gameMode = s.gameMode;
       if (s.factions) teamFactions = { ...s.factions };
       baseMaxHp = s.baseMaxHp || baseMaxHp;
       renderFactionBar();
@@ -116,11 +118,33 @@
     });
 
     socket.on('reaction_fx', (ev) => {
-      playTone(620, 980, 0.14, 'triangle', 0.06, 0);
-      playTone(300, 120, 0.2, 'sawtooth', 0.05, 0.05);
+      playReactionSfx();
       triggerUnitAnim(ev.targetId, 'hit-flash');
       spawnBurst(ev.row, ev.col, ev.icon, 0);
       showFloatingText(ev.row, ev.col, `${ev.icon}${ev.name} -${ev.bonus}`, ev.cls || 'crit');
+    });
+
+    socket.on('countdown', (ev) => {
+      const c = Number(ev?.count ?? 0);
+      playCountdownSfx(c);
+      if (c > 0) {
+        showBanner(`⏳ ${c}`, 'overdrive', 900);
+      } else {
+        showBanner('⚔️ FIGHT!', 'legendary', 1100);
+      }
+    });
+
+    socket.on('raid_boss_spawned', (ev) => {
+      playTone(160, 55, 0.55, 'sawtooth', 0.1, 0);
+      playTone(220, 440, 0.35, 'triangle', 0.08, 0.18);
+      shakeBoard(true);
+      showBanner(`🐉 WAVE ${ev.wave}/${ev.totalWaves}: ${ev.name}!`, 'alert', 2800);
+    });
+
+    socket.on('raid_boss_defeated', (ev) => {
+      playSellSfx();
+      shakeBoard(false);
+      showBanner(`🏆 ${ev.name} KALAH! (${ev.defeated}/${ev.total})`, 'legendary', 2400);
     });
 
     socket.on('ult_fx', (ev) => {
@@ -220,7 +244,29 @@
       lastPoints = state.points;
       if (state.baseMaxHp) baseMaxHp = state.baseMaxHp;
       if (state.deckMode) deckMode = state.deckMode;
+      if (state.gameMode) gameMode = state.gameMode;
       if (state.factions) teamFactions = { ...state.factions };
+
+      // Co-op Boss Raid HP bar
+      const bossBar = document.getElementById('raidBossBar');
+      if (bossBar) {
+        if (state.gameMode === 'raid' && state.raidInfo) {
+          bossBar.style.display = 'flex';
+          document.getElementById('raidWaveBadge').textContent = `WAVE ${Math.max(1, state.raidInfo.wave)}/${state.raidInfo.totalWaves}`;
+          const boss = state.raidInfo.boss;
+          if (boss) {
+            document.getElementById('raidBossName').textContent = `🐉 ${boss.name}`;
+            document.getElementById('raidBossFill').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+            document.getElementById('raidBossHpText').textContent = `${boss.hp}/${boss.maxHp}`;
+          } else {
+            document.getElementById('raidBossName').textContent = 'Menunggu Boss berikutnya...';
+            document.getElementById('raidBossFill').style.width = '0%';
+            document.getElementById('raidBossHpText').textContent = `${state.raidInfo.bossesDefeated}/${state.raidInfo.totalWaves} Kalah`;
+          }
+        } else {
+          bossBar.style.display = 'none';
+        }
+      }
       if (state.ultStatus) {
         aliveLegendaries[1] = state.ultStatus[1]?.legCount || 0;
         aliveLegendaries[2] = state.ultStatus[2]?.legCount || 0;
@@ -369,13 +415,23 @@
       // Game Over overlay
       const overlay = document.getElementById('gameOverOverlay');
       if (state.status === 'ended') {
+        const won =
+          state.winner === 'raid_win' ||
+          state.winner === myTeam;
         if (lastGameStatus !== 'ended') {
-          playGameOverSfx(state.winner === myTeam);
+          playGameOverSfx(won);
         }
         overlay.classList.add('show');
+        renderScorecard(state.stats);
         const winnerText = document.getElementById('winnerText');
         const winnerSub = document.getElementById('winnerSub');
-        if (state.winner === 'draw') {
+        if (state.winner === 'raid_win') {
+          winnerText.textContent = '🏆 RAID VICTORY!';
+          winnerSub.textContent = 'Semua Boss berhasil dikalahkan bersama!';
+        } else if (state.winner === 'raid_lose') {
+          winnerText.textContent = '💀 Markas Hancur!';
+          winnerSub.textContent = 'Pasukan Boss berhasil menembus pertahanan. Coba lagi!';
+        } else if (state.winner === 'draw') {
           winnerText.textContent = 'Seri!';
           winnerSub.textContent = 'Kedua markas hancur bersamaan.';
         } else {

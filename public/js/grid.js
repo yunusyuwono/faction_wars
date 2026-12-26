@@ -25,7 +25,9 @@
       gridEl.querySelectorAll('.cell').forEach((cell) => {
         const c = Number(cell.dataset.col);
         const isTowerValid =
-          myTeam === 1 ? c <= 3 : myTeam === 2 ? c >= 16 : false;
+          gameMode === 'raid'
+            ? Boolean(myTeam) && c <= 3
+            : myTeam === 1 ? c <= 3 : myTeam === 2 ? c >= 16 : false;
         const isValid =
           selectedMode === 'walker' ||
           selectedMode === 'bomb' ||

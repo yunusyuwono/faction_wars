@@ -1841,3 +1841,71 @@
   }
   .hp-bar { flex: 1; width: auto; min-width: 34px; max-width: 90px; }
 }
+
+/* === Quick Wins: Scorecard + Co-op Boss Raid Bar === */
+.raid-boss-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(90deg, rgba(88, 28, 28, 0.92), rgba(45, 20, 20, 0.92));
+  border: 1px solid #f85149;
+  border-radius: 9px;
+  padding: 4px 10px;
+  flex-shrink: 0;
+}
+.raid-wave-badge {
+  background: #f85149;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.raid-boss-name {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.raid-boss-track {
+  flex: 1;
+  height: 10px;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 999px;
+  overflow: hidden;
+  min-width: 60px;
+}
+.raid-boss-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f85149, #f2cc60);
+  transition: width 0.14s linear;
+}
+.raid-boss-hp {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.scorecard-box {
+  width: 100%;
+  max-width: 440px;
+}
+.scorecard-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 11px;
+}
+.scorecard-table th, .scorecard-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: center;
+}
+.scorecard-table th:first-child, .scorecard-table td:first-child { text-align: left; color: var(--muted); font-weight: 700; }
+.scorecard-table .p1-col { color: var(--p1-light); font-weight: 800; }
+.scorecard-table .p2-col { color: var(--p2-light); font-weight: 800; }
