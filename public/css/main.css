@@ -1930,7 +1930,8 @@
   gap: 12px;
   padding: 14px;
 }
-.lobby-header { text-align: center; }
+.lobby-header { text-align: center; position: relative; }
+.lobby-reload-btn { position: absolute; right: 0; top: 0; }
 .lobby-logo {
   font-size: clamp(20px, 4vw, 28px);
   font-weight: 900;

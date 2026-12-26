@@ -80,6 +80,13 @@
         aria-label="Pengaturan"
       >⚙️</button>
       <button
+        id="btnReload"
+        class="icon-btn"
+        title="Muat Ulang (Reload)"
+        aria-label="Reload"
+        onclick="window.location.reload()"
+      >🔄</button>
+      <button
         id="btnFullscreen"
         class="icon-btn"
         title="Fullscreen / Landscape"
@@ -157,6 +164,7 @@
   <div id="lobbyOverlay" class="overlay lobby-overlay show">
     <div class="settings-grid lobby-modal">
       <div class="lobby-header">
+        <button type="button" class="icon-btn lobby-reload-btn" title="Muat Ulang" aria-label="Reload" onclick="window.location.reload()">🔄</button>
         <img src="/assets/brand/logo-sm.webp" alt="Pocket Legions" class="lobby-logo-img" />
         <div class="lobby-sub">Pilih buat ruangan baru atau masukkan kode dari teman</div>
       </div>
