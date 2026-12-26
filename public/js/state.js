@@ -1,5 +1,22 @@
     const initialUrlRoom = new URLSearchParams(window.location.search).get('room') || '';
-    const socket = io({ query: initialUrlRoom ? { room: initialUrlRoom } : {} });
+    const plClientId = (() => {
+      try {
+        let id = localStorage.getItem('pl_client_id');
+        if (!id) {
+          id = 'pl_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+          localStorage.setItem('pl_client_id', id);
+        }
+        return id;
+      } catch {
+        return '';
+      }
+    })();
+    const socket = io({
+      query: {
+        ...(initialUrlRoom ? { room: initialUrlRoom } : {}),
+        ...(plClientId ? { clientId: plClientId } : {}),
+      },
+    });
     let currentRoomCode = 'MAIN';
 
     let myTeam = null;

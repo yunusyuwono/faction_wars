@@ -5,3 +5,4 @@ node_modules/
 Thumbs.db
 data/match_history.json
 data/ai_profile.json
+data/leaderboard.json

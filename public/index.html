@@ -11,6 +11,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Pocket Legions</title>
+  <meta name="description" content="Game defense real-time 5x20 untuk 2 pemain (PvP, PvE AI, &amp; Co-op Boss Raid 10 Wave)." />
+  <meta property="og:title" content="Pocket Legions — Defense 5×20" />
+  <meta property="og:description" content="Ayo duel PvP atau serbu Raid Boss 10 Wave bersama di browser HP &amp; PC!" />
+  <meta property="og:image" content="https://pocketlegions.yufa.biz.id/assets/brand/icon-512.png" />
+  <meta property="og:url" content="https://pocketlegions.yufa.biz.id/" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
@@ -183,6 +190,7 @@
         </div>
         <div class="lobby-top-actions">
           <input id="playerNameInput" type="text" maxlength="14" class="lobby-name-input" placeholder="Nama kamu..." autocomplete="off" />
+          <button type="button" class="icon-btn" title="Leaderboard" onclick="openLeaderboardModal()">🏆</button>
           <button type="button" class="icon-btn" title="Panduan Singkat" onclick="openGuideModal()">❓</button>
           <button type="button" class="icon-btn" title="Muat Ulang" onclick="window.location.reload()">🔄</button>
         </div>
@@ -452,13 +460,15 @@
     <button class="primary-btn" onclick="socket.emit('return_to_lobby')">Main Lagi</button>
   </div>
 
-  <!-- Mobile Portrait Hint Overlay -->
-  <div id="rotateOverlay" class="overlay rotate-overlay enabled">
-    <div class="rotate-icon">📱</div>
-    <h2>Putar HP ke Landscape</h2>
-    <p>Arena 5×20 jauh lebih lega dan nyaman disentuh dalam posisi miring (landscape).</p>
-    <button class="primary-btn" onclick="enterLandscape()">Mode Landscape + Fullscreen</button>
-    <button class="secondary-btn" onclick="dismissRotateHint()">Lanjut Tanpa Putar</button>
+  <!-- Leaderboard Overlay -->
+  <div id="leaderboardOverlay" class="overlay" onclick="if (event.target === this) closeLeaderboardModal()">
+    <div class="settings-grid" style="max-width:440px; width:92vw; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="font-size:18px;">🏆 Leaderboard</h2>
+        <button type="button" class="secondary-btn" onclick="closeLeaderboardModal()">Tutup</button>
+      </div>
+      <div id="leaderboardBody"></div>
+    </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>

@@ -2359,3 +2359,11 @@
 }
 .mode-btn .pl-ico, .ult-btn .pl-ico { width: 13px; height: 13px; }
 .faction-active-badge .pl-ico { width: 14px; height: 14px; }
+
+/* === Barrier Mitigation Visual Feedback & Leaderboard Modal === */
+.dmg-float.barrier {
+  font-size: 9.5px !important;
+  color: #a5d6ff !important;
+  text-shadow: 0 1px 4px rgba(13, 35, 64, 0.95);
+}
+#leaderboardOverlay { z-index: 88 !important; }

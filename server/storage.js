@@ -6,12 +6,15 @@ function getDataDir() {
   return process.env.DATA_DIR || path.join(ROOT_DIR, 'data');
 }
 
+const LEADERBOARD_PATH = (dir) => path.join(dir, 'leaderboard.json');
+
 function getPaths() {
   const dir = getDataDir();
   return {
     dir,
     historyPath: path.join(dir, 'match_history.json'),
     profilePath: path.join(dir, 'ai_profile.json'),
+    leaderboardPath: LEADERBOARD_PATH(dir),
   };
 }
 
@@ -43,6 +46,7 @@ function createEmptyAiProfile() {
 const initialPaths = getPaths();
 let matchHistory = loadJsonSafe(initialPaths.historyPath, []);
 let aiProfile = loadJsonSafe(initialPaths.profilePath, createEmptyAiProfile());
+let leaderboard = loadJsonSafe(initialPaths.leaderboardPath, {}); // name -> { name, wins, losses, raidWins, kills }
 
 function createEmptyTeamStats() {
   return {
@@ -118,10 +122,13 @@ function recordMatchResult(room) {
     }
   }
 
+  updateLeaderboard(room);
+
   try {
     const paths = getPaths();
     writeJsonAtomic(paths.historyPath, matchHistory);
     writeJsonAtomic(paths.profilePath, aiProfile);
+    writeJsonAtomic(paths.leaderboardPath, leaderboard);
     console.log(`[STATS] Match saved (${room.code}) winner=${gs.winner} total=${matchHistory.length}`);
   } catch (err) {
     console.error('[STATS] Failed to save:', err.message);
@@ -148,10 +155,52 @@ function getStatsSummary() {
   };
 }
 
+function getLeaderboardSummary() {
+  return Object.values(leaderboard)
+    .sort((a, b) => (b.wins + b.raidWins * 2) - (a.wins + a.raidWins * 2) || b.kills - a.kills)
+    .slice(0, 20);
+}
+
+function updateLeaderboard(room) {
+  const gs = room.gameState;
+  const names = room.playerNames || { 1: 'P1', 2: 'P2' };
+  const isRaid = room.matchSettings.gameMode === 'raid';
+  const ensure = (name) => {
+    const clean = String(name || '').trim().slice(0, 14);
+    if (!clean || clean === 'AI' || clean === 'P1' || clean === 'P2') return null;
+    const key = clean.toLowerCase();
+    if (!leaderboard[key]) leaderboard[key] = { name: clean, wins: 0, losses: 0, raidWins: 0, kills: 0 };
+    leaderboard[key].name = clean;
+    return leaderboard[key];
+  };
+
+  if (isRaid) {
+    for (const t of [1, 2]) {
+      if (!room.players[t]) continue;
+      const entry = ensure(names[t]);
+      if (!entry) continue;
+      entry.kills += gs.stats?.[t]?.kills || 0;
+      if (gs.winner === 'raid_win') entry.raidWins += 1;
+      else if (gs.winner === 'raid_lose') entry.losses += 1;
+    }
+  } else if (gs.winner === 1 || gs.winner === 2) {
+    for (const t of [1, 2]) {
+      if (t === 2 && !room.players[2]) continue; // skip AI
+      const entry = ensure(names[t]);
+      if (!entry) continue;
+      entry.kills += gs.stats?.[t]?.kills || 0;
+      if (gs.winner === t) entry.wins += 1;
+      else entry.losses += 1;
+    }
+  }
+}
+
 module.exports = {
   createEmptyTeamStats,
   recordMatchResult,
   getStatsSummary,
+  getLeaderboardSummary,
+  updateLeaderboard,
   getAiProfile,
   getMatchHistory,
   reloadFromDisk,

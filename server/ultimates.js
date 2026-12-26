@@ -31,7 +31,13 @@ function triggerBombUlt(room, team, row, targetCol, roomEmit) {
       const towerMult = u.mode === 'tower' ? ULT_TOWER_DAMAGE_MULT : 1.0;
       const dmg = rollDamageVariance(ROW_BOMB_DAMAGE * radialMult * towerMult);
       u.hp -= dmg;
-      hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
+      hitUnits.push({
+        id: u.id,
+        row: u.row,
+        col: Number(u.col.toFixed(2)),
+        dmg,
+        barrier: radialMult < 1 ? Math.round(radialMult * 100) : null,
+      });
     }
   }
   roomEmit(room, 'ult_fx', {
@@ -96,7 +102,13 @@ function triggerFactionUlt(room, team, f, targetRow, targetCol, roomEmit) {
       const dmg = rollDamageVariance(100 * barrierMult * factionMult);
       u.hp -= dmg;
       if (u.statuses) u.statuses.poison = Math.max(u.statuses.poison, 4.5);
-      hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
+      hitUnits.push({
+        id: u.id,
+        row: u.row,
+        col: Number(u.col.toFixed(2)),
+        dmg,
+        barrier: barrierMult < 1 ? Math.round(barrierMult * 100) : null,
+      });
     });
     label = `🧟 PLAGUE LANE ${row + 1}! (Barrier + Faksi)`;
   } else if (f === 'human') {
@@ -141,7 +153,13 @@ function triggerFactionUlt(room, team, f, targetRow, targetCol, roomEmit) {
       const dmg = rollDamageVariance(85 * radialMult * factionMult);
       u.hp -= dmg;
       if (u.statuses) u.statuses.stun = Math.max(u.statuses.stun, 1.5);
-      hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
+      hitUnits.push({
+        id: u.id,
+        row: u.row,
+        col: Number(u.col.toFixed(2)),
+        dmg,
+        barrier: radialMult < 1 ? Math.round(radialMult * 100) : null,
+      });
     }
   }
   roomEmit(room, 'ult_fx', { type: 'faction', faction: f, team, rows: rowsHit, hitUnits, healedUnits, label });
@@ -170,7 +188,13 @@ function triggerLegendaryUlt(room, team, targetRow, roomEmit) {
       const factionMult = getFactionDamageMult(casterFaction, u.faction);
       const dmg = rollDamageVariance(LEGENDARY_ULT_DAMAGE * barrierMult * towerMult * factionMult);
       u.hp -= dmg;
-      hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
+      hitUnits.push({
+        id: u.id,
+        row: u.row,
+        col: Number(u.col.toFixed(2)),
+        dmg,
+        barrier: barrierMult < 1 ? Math.round(barrierMult * 100) : null,
+      });
     });
   }
   roomEmit(room, 'ult_fx', {

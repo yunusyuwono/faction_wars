@@ -364,6 +364,44 @@ function renderLobbyWaitUi() {
   }
 }
 
+async function openLeaderboardModal() {
+  const ov = document.getElementById('leaderboardOverlay');
+  const box = document.getElementById('leaderboardBody');
+  if (!ov || !box) return;
+  box.innerHTML = '<div style="padding:12px; color:var(--muted); font-size:12px;">Memuat peringkat...</div>';
+  ov.classList.add('show');
+  try {
+    const res = await fetch('/api/leaderboard');
+    const data = await res.json();
+    const list = data?.leaderboard || [];
+    if (list.length === 0) {
+      box.innerHTML = '<div style="padding:14px; color:var(--muted); font-size:12px;">Belum ada skor tersimpan. Isi <b>Nama Kamu</b> di lobby lalu mainkan 1 match!</div>';
+      return;
+    }
+    box.innerHTML = `
+      <table class="scorecard-table">
+        <thead><tr><th>#</th><th>Pemain</th><th>Menang</th><th>Raid</th><th>Kills</th></tr></thead>
+        <tbody>
+          ${list.map((p, idx) => `<tr>
+            <td>${idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : idx + 1}</td>
+            <td style="text-align:left; font-weight:800;">${p.name}</td>
+            <td class="p1-col">${p.wins}</td>
+            <td style="color:var(--gold); font-weight:800;">${p.raidWins}</td>
+            <td>${p.kills}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch {
+    box.innerHTML = '<div style="padding:12px; color:#ff7b72; font-size:12px;">Gagal memuat leaderboard.</div>';
+  }
+}
+
+function closeLeaderboardModal() {
+  const ov = document.getElementById('leaderboardOverlay');
+  if (ov) ov.classList.remove('show');
+}
+
 document.getElementById('lobbyJoinInput')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') lobbyPeekRoom();
 });

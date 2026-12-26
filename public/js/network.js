@@ -203,7 +203,8 @@
         (ev.hitUnits || []).forEach((h) => {
           triggerUnitAnim(h.id, 'hit-flash');
           setUnitTempState(h.id, 'hurt', 320);
-          showFloatingText(h.row, h.col, `-${h.dmg}`, 'crit');
+          const lbl = h.barrier ? `🛡️-${h.dmg} (${h.barrier}%)` : `-${h.dmg}`;
+          showFloatingText(h.row, h.col, lbl, h.barrier ? 'barrier' : 'crit');
         });
       } else if (ev.type === 'legendary') {
         playTone(380, 980, 0.22, 'triangle', 0.085, 0);
@@ -219,7 +220,8 @@
         (ev.hitUnits || []).forEach((h) => {
           triggerUnitAnim(h.id, 'hit-flash');
           setUnitTempState(h.id, 'hurt', 340);
-          showFloatingText(h.row, h.col, `⚡-${h.dmg}`, 'crit');
+          const lbl = h.barrier ? `🛡️⚡-${h.dmg} (${h.barrier}%)` : `⚡-${h.dmg}`;
+          showFloatingText(h.row, h.col, lbl, h.barrier ? 'barrier' : 'crit');
         });
       } else if (ev.type === 'faction') {
         if (ev.faction === 'plant') {

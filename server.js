@@ -20,7 +20,7 @@ const {
   RAID_BOSS_CATALOG,
   DEFAULT_ROOM_CODE,
 } = require('./server/constants');
-const { getStatsSummary } = require('./server/storage');
+const { getStatsSummary, getLeaderboardSummary } = require('./server/storage');
 const { getAvailableSprites, reloadSprites } = require('./server/sprites');
 const {
   computeUnitStats,
@@ -57,6 +57,10 @@ app.get('/api/stats', (_req, res) => {
   res.json(getStatsSummary());
 });
 
+app.get('/api/leaderboard', (_req, res) => {
+  res.json({ leaderboard: getLeaderboardSummary() });
+});
+
 app.get('/api/sprites/reload', (_req, res) => {
   const updated = reloadSprites();
   res.json({
@@ -90,7 +94,14 @@ setInterval(() => {
 
 const roomEmit = (room, ev, payload) => io.to(room.code).emit(ev, payload);
 
+// 25s Reconnect Grace Period (clientId -> { roomCode, team, playerName, timer })
+const reconnectReservations = new Map();
+const RECONNECT_GRACE_MS = 25 * 1000;
+
 io.on('connection', (socket) => {
+  const clientId = String(socket.handshake.query?.clientId || '').slice(0, 40);
+  socket.data.clientId = clientId || null;
+
   // Send static catalog immediately — DO NOT auto-join ghost MAIN room!
   socket.emit('welcome', {
     rows: ROWS,
@@ -103,6 +114,43 @@ io.on('connection', (socket) => {
     assetManifest,
     availableSprites: getAvailableSprites(),
   });
+
+  // Restore slot if this clientId reconnected within 25s grace window!
+  if (clientId && reconnectReservations.has(clientId)) {
+    const resv = reconnectReservations.get(clientId);
+    clearTimeout(resv.timer);
+    reconnectReservations.delete(clientId);
+    const room = rooms.get(resv.roomCode);
+    if (room) {
+      socket.join(room.code);
+      socket.data.roomCode = room.code;
+      socket.data.team = resv.team;
+      socket.data.playerName = resv.playerName;
+      room.players[resv.team] = socket.id;
+      room.playerNames[resv.team] = resv.playerName;
+      room.emptySince = null;
+      console.log(`[RECONNECT] ${resv.playerName} -> Room:${room.code} P${resv.team}`);
+      socket.emit('init', {
+        roomCode: room.code,
+        team: resv.team,
+        rows: ROWS,
+        cols: COLS,
+        baseMaxHp: room.gameState.baseMaxHp,
+        matchSettings: room.matchSettings,
+        factions: room.factions,
+        playerNames: room.playerNames,
+        arena: room.arena,
+        starterOptions: STARTER_OPTIONS,
+        baseHpOptions: BASE_HP_OPTIONS,
+        aiLevels: Object.entries(AI_LEVELS).map(([id, cfg]) => ({ id, label: cfg.label })),
+        mobs,
+        modeModifiers,
+        assetManifest,
+        availableSprites: getAvailableSprites(),
+      });
+      broadcastRoomState(io, room, []);
+    }
+  }
 
   socket.on('leave_room', () => {
     const prevCode = socket.data.roomCode;
@@ -522,6 +570,25 @@ io.on('connection', (socket) => {
     const room = getCurrentRoom(socket);
     if (!room) return;
     const wasTeam = room.players[1] === socket.id ? 1 : room.players[2] === socket.id ? 2 : null;
+    if (wasTeam && socket.data.clientId && (room.gameState.status === 'playing' || room.gameState.status === 'countdown')) {
+      // Reserve slot for 25 seconds so brief mobile Wi-Fi/tab blips don't drop the player!
+      const cid = socket.data.clientId;
+      const savedName = room.playerNames[wasTeam] || `P${wasTeam}`;
+      const timer = setTimeout(() => {
+        reconnectReservations.delete(cid);
+        if (room.players[wasTeam] === socket.id) {
+          room.players[wasTeam] = null;
+          if (!room.players[1] && !room.players[2]) room.emptySince = Date.now();
+          if (room.gameState.status === 'playing' && !(room.players[1] && isP2Active(room))) {
+            room.gameState.status = 'waiting';
+          }
+          broadcastRoomState(io, room, []);
+        }
+      }, RECONNECT_GRACE_MS);
+      reconnectReservations.set(cid, { roomCode: room.code, team: wasTeam, playerName: savedName, timer });
+      console.log(`[GRACE] ${savedName} Room:${room.code} P${wasTeam} held 25s`);
+      return;
+    }
     if (room.players[1] === socket.id) room.players[1] = null;
     if (room.players[2] === socket.id) room.players[2] = null;
     if (!room.players[1] && !room.players[2]) room.emptySince = Date.now();
