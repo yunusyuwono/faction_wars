@@ -816,8 +816,8 @@
       50% { filter: brightness(1.26) drop-shadow(0 0 10px #ffd042); }
     }
     @keyframes berserkPulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.08); }
+      0%, 100% { scale: 1; }
+      50% { scale: 1.08; }
     }
 
     /* Ultimate Targeting Highlights (Lane or 3x5 Area) */
