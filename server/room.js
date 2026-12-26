@@ -55,6 +55,7 @@ function createInitialState(settings) {
     overdrive: false,
     raidWave: 0,
     raidBossesDefeated: 0,
+    raidNextWaveTimer: 1.0,
     raidMinionTimer: 2.5,
     incomeTimer: PASSIVE_INCOME_INTERVAL,
     chestTimer: randomChestTimer(false),

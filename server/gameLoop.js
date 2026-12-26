@@ -67,10 +67,13 @@ function spawnRaidWave(room, waveCfg, roomEmit) {
 
 function tickRaidWaves(room, roomEmit) {
   const gs = room.gameState;
+  const aliveBoss = gs.units.some((u) => u.isBoss && u.hp > 0);
   const nextWaveCfg = RAID_BOSS_WAVES[gs.raidWave];
-  if (nextWaveCfg && gs.elapsed >= nextWaveCfg.delay) {
-    const aliveBoss = gs.units.some((u) => u.isBoss && u.hp > 0);
-    if (!aliveBoss) {
+
+  // Spawn next boss immediately 3.5s after previous boss dies (zero dead air!)
+  if (!aliveBoss && nextWaveCfg) {
+    gs.raidNextWaveTimer = (gs.raidNextWaveTimer ?? 1.0) - DT;
+    if (gs.raidNextWaveTimer <= 0) {
       spawnRaidWave(room, nextWaveCfg, roomEmit);
     }
   }
@@ -331,6 +334,7 @@ function tickRoom(io, room) {
     if (u.hp <= 0) {
       if (u.isBoss) {
         gs.raidBossesDefeated = (gs.raidBossesDefeated || 0) + 1;
+        gs.raidNextWaveTimer = 3.5; // Next boss spawns in 3.5s!
         // Share boss bounty with both co-op players!
         const half = Math.round((u.bounty || 250) / 2);
         gs.points[1] += half;
@@ -402,7 +406,8 @@ function tickRoom(io, room) {
   }
 
   if (isRaid) {
-    if (gs.raidBossesDefeated >= RAID_BOSS_WAVES.length) {
+    // End immediately when all 3 bosses are defeated OR when the Raid Castle (P2) is completely destroyed!
+    if (gs.raidBossesDefeated >= RAID_BOSS_WAVES.length || gs.baseHp[2] <= 0) {
       gs.status = 'ended';
       gs.winner = 'raid_win';
       if (!gs.matchSaved) {

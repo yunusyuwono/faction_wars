@@ -1619,8 +1619,12 @@
   cursor: not-allowed;
 }
 .deck.deck-compact-faction .mob-card {
-  min-width: 124px;
+  min-width: 132px;
   padding: 6px 8px;
+}
+.deck.deck-compact-faction .mob-meta {
+  flex-wrap: wrap;
+  gap: 2px 6px;
 }
 .deck.deck-compact-faction .mob-cost {
   font-size: 10px;
