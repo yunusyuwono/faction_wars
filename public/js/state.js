@@ -24,12 +24,6 @@
     let teamFactions = { 1: 'human', 2: 'zombie' };
     let aliveLegendaries = { 1: 0, 2: 0 };
     const LEGENDARY_COST_SCALE_PER_ALIVE = 0.35;
-    const FACTION_META = {
-      plant:  { icon: '🌿', label: 'Plant' },
-      zombie: { icon: '🧟', label: 'Zombie' },
-      human:  { icon: '🪖', label: 'Human' },
-      robot:  { icon: '🤖', label: 'Robot' },
-    };
     let lastChestSig = '';
     let lastReadyFactionsKey = '';
     let lastGameStatus = 'waiting';
