@@ -32,10 +32,12 @@
       renderAiButtons();
       updateSpectatorBar();
 
-      // Show Quick Guide once on first visit
+      // Show Quick Guide once on first visit; otherwise open Pre-Match Faction Select
       try {
         if (!localStorage.getItem('fw_seen_guide')) {
           openGuideModal();
+        } else if (deckMode === 'faction') {
+          openFactionSelectModal(false);
         }
       } catch {}
     });

@@ -263,10 +263,82 @@
       }
     }
 
+    let factionSelectShouldRestart = false;
+    let preMatchFactionDraft = null;
+
+    function openFactionSelectModal(shouldRestart = false) {
+      factionSelectShouldRestart = shouldRestart;
+      const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
+      preMatchFactionDraft = myFaction;
+      const goOv = document.getElementById('gameOverOverlay');
+      if (goOv) goOv.classList.remove('show');
+      const ov = document.getElementById('factionSelectOverlay');
+      if (!ov) return;
+      renderPreMatchFactionCards();
+      ov.classList.add('show');
+    }
+
+    function renderPreMatchFactionCards() {
+      const grid = document.getElementById('factionSelectGrid');
+      if (!grid) return;
+      grid.querySelectorAll('.faction-select-card').forEach((card) => {
+        card.classList.toggle('active', card.dataset.faction === preMatchFactionDraft);
+      });
+    }
+
+    function pickPreMatchFaction(faction) {
+      preMatchFactionDraft = faction;
+      if (myTeam) {
+        teamFactions[myTeam] = faction;
+      } else {
+        teamFactions[1] = faction;
+      }
+      renderPreMatchFactionCards();
+      renderFactionBar();
+      updateDeck();
+    }
+
+    function confirmFactionAndStart() {
+      const ov = document.getElementById('factionSelectOverlay');
+      if (ov) ov.classList.remove('show');
+      const chosen = preMatchFactionDraft || 'human';
+      if (!myTeam) {
+        return showErr('Ambil slot P1 atau P2 dulu.');
+      }
+      const payload = { ...draftSettings, deckMode: 'faction' };
+      if (myTeam === 1) payload.p1Faction = chosen;
+      else payload.p2Faction = chosen;
+
+      if (factionSelectShouldRestart || lastGameStatus === 'ended') {
+        factionSelectShouldRestart = false;
+        socket.emit('restart_game', payload);
+      } else {
+        socket.emit('set_deck_mode', { deckMode: 'faction' });
+        socket.emit('set_faction', { faction: chosen });
+      }
+    }
+
+    function startMixFromModal() {
+      const ov = document.getElementById('factionSelectOverlay');
+      if (ov) ov.classList.remove('show');
+      if (!myTeam) return showErr('Ambil slot P1 atau P2 dulu.');
+      const payload = { ...draftSettings, deckMode: 'mix' };
+      if (factionSelectShouldRestart || lastGameStatus === 'ended') {
+        factionSelectShouldRestart = false;
+        socket.emit('restart_game', payload);
+      } else {
+        socket.emit('set_deck_mode', { deckMode: 'mix' });
+      }
+    }
+
     function applySettingsAndRestart() {
       closeSettings();
       if (!myTeam) {
         return showErr('Ambil slot P1 atau P2 dulu.');
+      }
+      if ((draftSettings.deckMode || deckMode) === 'faction') {
+        openFactionSelectModal(true);
+        return;
       }
       socket.emit('restart_game', draftSettings);
     }
@@ -592,6 +664,9 @@
       const ov = document.getElementById('guideOverlay');
       if (ov) ov.classList.remove('show');
       try { localStorage.setItem('fw_seen_guide', '1'); } catch {}
+      if (deckMode === 'faction' && lastGameStatus !== 'playing') {
+        openFactionSelectModal(false);
+      }
     }
 
     function openDexModal() {

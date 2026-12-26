@@ -232,6 +232,40 @@
     </div>
   </div>
 
+  <!-- Pre-Match Faction Select Overlay -->
+  <div id="factionSelectOverlay" class="overlay">
+    <div class="settings-grid faction-select-modal">
+      <h2 style="font-size:20px; text-align:center;">🛡️ Pilih Faksi Kamu</h2>
+      <p style="font-size:12px; color:var(--muted); text-align:center; margin-top:-4px;">Faksi akan terkunci selama pertandingan berlangsung.</p>
+      <div class="faction-select-grid" id="factionSelectGrid">
+        <button type="button" class="faction-select-card faction-plant" data-faction="plant" onclick="pickPreMatchFaction('plant')">
+          <img class="fs-sprite" src="/assets/mobs/plant_elder_titan/idle.png" alt="Plant" />
+          <div class="fs-name">🌿 Plant</div>
+          <div class="fs-hint">Kuat vs 🤖 Robot</div>
+        </button>
+        <button type="button" class="faction-select-card faction-zombie" data-faction="zombie" onclick="pickPreMatchFaction('zombie')">
+          <img class="fs-sprite" src="/assets/mobs/zombie_dread_lord/idle.png" alt="Zombie" />
+          <div class="fs-name">🧟 Zombie</div>
+          <div class="fs-hint">Kuat vs 🪖 Human</div>
+        </button>
+        <button type="button" class="faction-select-card faction-human" data-faction="human" onclick="pickPreMatchFaction('human')">
+          <img class="fs-sprite" src="/assets/mobs/human_valkyrie/idle.png" alt="Human" />
+          <div class="fs-name">🪖 Human</div>
+          <div class="fs-hint">Kuat vs 🌿 Plant</div>
+        </button>
+        <button type="button" class="faction-select-card faction-robot" data-faction="robot" onclick="pickPreMatchFaction('robot')">
+          <img class="fs-sprite" src="/assets/mobs/robot_omega/idle.png" alt="Robot" />
+          <div class="fs-name">🤖 Robot</div>
+          <div class="fs-hint">Kuat vs 🧟 Zombie</div>
+        </button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="primary-btn" style="flex:1;" onclick="confirmFactionAndStart()">⚔️ Mulai Main!</button>
+        <button class="secondary-btn" onclick="startMixFromModal()">🎲 Mix Bebas</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Game Over Overlay -->
   <div id="gameOverOverlay" class="overlay">
     <h2 id="winnerText">Game Over</h2>
@@ -246,7 +280,7 @@
         <div class="opt-row" id="overBaseHpOpts"></div>
       </div>
     </div>
-    <button class="primary-btn" onclick="applySettingsAndRestart()">Main Lagi</button>
+    <button class="primary-btn" onclick="openFactionSelectModal(true)">Main Lagi</button>
   </div>
 
   <!-- Mobile Portrait Hint Overlay -->
