@@ -484,7 +484,7 @@ function triggerBombUlt(room, team, row) {
   });
 }
 
-function triggerFactionUlt(room, team, f) {
+function triggerFactionUlt(room, team, f, targetRow = null, targetCol = null) {
   const gs = room.gameState;
   gs.ultCooldowns[team].faction = FACTION_ULT_COOLDOWN;
   const hitUnits = [];
@@ -493,60 +493,102 @@ function triggerFactionUlt(room, team, f) {
   let label = '';
 
   if (f === 'plant') {
-    // Balanced: heal up to 4 lowest-HP allies (+160 HP) instead of whole army
-    const allies = gs.units
-      .filter((u) => u.team === team && u.hp > 0)
-      .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)
-      .slice(0, 4);
+    // Targeted 3x3 Heal Bloom (or 4 lowest-HP allies if no cell given)
+    let allies;
+    if (Number.isInteger(targetRow) && Number.isInteger(targetCol)) {
+      allies = gs.units.filter(
+        (u) =>
+          u.team === team &&
+          u.hp > 0 &&
+          Math.abs(u.row - targetRow) <= 1 &&
+          Math.abs(Math.round(u.col) - targetCol) <= 2
+      );
+      label = `🌿 HEAL AREA! (+160 HP, ${allies.length} unit)`;
+    } else {
+      allies = gs.units
+        .filter((u) => u.team === team && u.hp > 0)
+        .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)
+        .slice(0, 4);
+      label = `🌿 HEAL BLOOM! (+160 HP, ${allies.length} unit)`;
+    }
     for (const u of allies) {
       const before = u.hp;
       u.hp = Math.min(u.maxHp, u.hp + 160);
       healedUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), heal: Math.round(u.hp - before) || 160 });
     }
-    label = `🌿 HEAL BLOOM! (+160 HP, ${allies.length} unit)`;
   } else if (f === 'zombie') {
-    // Balanced: target the single densest enemy lane (-100 HP + Poison)
-    const rowCounts = [0, 0, 0, 0, 0];
-    for (const u of gs.units) {
-      if (u.team !== team && u.hp > 0) rowCounts[u.row]++;
+    // Targeted single lane Plague (-100 HP + Poison)
+    let row = Number.isInteger(targetRow) ? targetRow : -1;
+    if (row < 0 || row >= ROWS) {
+      const rowCounts = [0, 0, 0, 0, 0];
+      for (const u of gs.units) {
+        if (u.team !== team && u.hp > 0) rowCounts[u.row]++;
+      }
+      row = rowCounts.indexOf(Math.max(...rowCounts));
     }
-    const targetRow = rowCounts.indexOf(Math.max(...rowCounts));
-    rowsHit.push(targetRow);
+    rowsHit.push(row);
     for (const u of gs.units) {
-      if (u.team !== team && u.row === targetRow && u.hp > 0) {
+      if (u.team !== team && u.row === row && u.hp > 0) {
         u.hp -= 100;
         if (u.statuses) u.statuses.poison = Math.max(u.statuses.poison, 4.5);
         hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 100 });
       }
     }
-    label = `🧟 PLAGUE LANE! (Baris ${targetRow + 1}, -100 HP + Poison)`;
+    label = `🧟 PLAGUE LANE ${row + 1}! (-100 HP + Poison)`;
   } else if (f === 'human') {
-    // Balanced: rally burst (5s frenzy + buff up to 4 closest frontline allies)
+    // Targeted lane Frenzy Rally (5s team frenzy + instant +60 HP boost on chosen lane)
     gs.frenzyTimer[team] = 5.0;
-    label = '🪖 FRENZY RALLY! (Buff 5 dtk)';
+    if (Number.isInteger(targetRow) && targetRow >= 0 && targetRow < ROWS) {
+      rowsHit.push(targetRow);
+      for (const u of gs.units) {
+        if (u.team === team && u.row === targetRow && u.hp > 0) {
+          const before = u.hp;
+          u.hp = Math.min(u.maxHp, u.hp + 60);
+          healedUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), heal: Math.round(u.hp - before) || 60 });
+        }
+      }
+      label = `🪖 FRENZY LANE ${targetRow + 1}! (Buff 5 dtk)`;
+    } else {
+      label = '🪖 FRENZY RALLY! (Buff 5 dtk)';
+    }
   } else if (f === 'robot') {
-    // Balanced: hit up to 4 closest enemy threats (-85 HP + Stun 1.5s) + Shield 3.5s
+    // Targeted 3x5 EMP area (-85 HP + Stun 1.5s) + Shield 3.5s
     gs.shieldTimer[team] = 3.5;
-    const enemies = gs.units
-      .filter((u) => u.team !== team && u.hp > 0)
-      .sort((a, b) => (team === 1 ? a.col - b.col : b.col - a.col))
-      .slice(0, 4);
+    let enemies;
+    if (Number.isInteger(targetRow) && Number.isInteger(targetCol)) {
+      enemies = gs.units.filter(
+        (u) =>
+          u.team !== team &&
+          u.hp > 0 &&
+          Math.abs(u.row - targetRow) <= 1 &&
+          Math.abs(Math.round(u.col) - targetCol) <= 2
+      );
+      label = `🤖 EMP AREA! (${enemies.length} stun + Kebal 3.5s)`;
+    } else {
+      enemies = gs.units
+        .filter((u) => u.team !== team && u.hp > 0)
+        .sort((a, b) => (team === 1 ? a.col - b.col : b.col - a.col))
+        .slice(0, 4);
+      label = `🤖 EMP & SHIELD! (${enemies.length} stun + Kebal 3.5s)`;
+    }
     for (const u of enemies) {
       u.hp -= 85;
       if (u.statuses) u.statuses.stun = Math.max(u.statuses.stun, 1.5);
       hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 85 });
     }
-    label = `🤖 EMP & SHIELD! (${enemies.length} musuh stun + Kebal 3.5 dtk)`;
   }
   roomEmit(room, 'ult_fx', { type: 'faction', faction: f, team, rows: rowsHit, hitUnits, healedUnits, label });
 }
 
-function triggerLegendaryUlt(room, team) {
+function triggerLegendaryUlt(room, team, targetRow = null) {
   const gs = room.gameState;
   const legs = gs.units.filter((u) => u.team === team && u.isLegendary && u.hp > 0);
   if (legs.length === 0) return false;
   gs.ultCooldowns[team].legendary = LEGENDARY_ULT_COOLDOWN;
-  const rowsHit = [...new Set(legs.map((l) => l.row))];
+  const rowsHit =
+    Number.isInteger(targetRow) && targetRow >= 0 && targetRow < ROWS
+      ? [targetRow]
+      : [...new Set(legs.map((l) => l.row))];
   const hitUnits = [];
   for (const u of gs.units) {
     if (u.team !== team && rowsHit.includes(u.row) && u.hp > 0) {
@@ -560,7 +602,7 @@ function triggerLegendaryUlt(room, team) {
     rows: rowsHit,
     casterIds: legs.map((l) => l.id),
     hitUnits,
-    label: `⚡ LEGENDARY BURST! (-${LEGENDARY_ULT_DAMAGE} HP)`,
+    label: `⚡ LEGENDARY BURST${Number.isInteger(targetRow) ? ` LANE ${targetRow + 1}` : ''}! (-${LEGENDARY_ULT_DAMAGE} HP)`,
   });
   return true;
 }
@@ -1151,10 +1193,15 @@ io.on('connection', (socket) => {
 
   socket.on('spawn_unit', (payload = {}) => {
     const room = getCurrentRoom(socket);
-    if (!room) return;
+    if (!room) return socket.emit('error_msg', 'Room tidak ditemukan, refresh browser.');
     const gs = room.gameState;
     const assignedTeam = socket.data.team;
-    if (!assignedTeam || gs.status !== 'playing') return;
+    if (!assignedTeam) {
+      return socket.emit('error_msg', 'Kamu mode Spectator — ambil slot P1/P2 dulu!');
+    }
+    if (gs.status !== 'playing') {
+      return socket.emit('error_msg', 'Game belum mulai — tunggu P2 atau aktifkan Lawan AI di ⚙️.');
+    }
 
     const { mobId, mode, row, col } = payload;
     const mob = mobMap.get(mobId);
@@ -1162,16 +1209,18 @@ io.on('connection', (socket) => {
     if (mode !== 'tower' && mode !== 'walker') return socket.emit('error_msg', 'Mode tidak valid.');
     if (!Number.isInteger(row) || row < 0 || row >= ROWS) return socket.emit('error_msg', 'Baris tidak valid.');
     if ((gs.cooldowns[assignedTeam][mobId] || 0) > 0) {
-      return socket.emit('error_msg', `${mob.name} masih cooldown.`);
+      return socket.emit('error_msg', `${mob.name} masih cooldown (${gs.cooldowns[assignedTeam][mobId].toFixed(1)}s).`);
     }
 
     const stats = computeUnitStats(mob, mode);
-    if (gs.points[assignedTeam] < stats.cost) return socket.emit('error_msg', 'Poin tidak cukup.');
+    if (gs.points[assignedTeam] < stats.cost) {
+      return socket.emit('error_msg', `Koin kurang! Butuh ${stats.cost}, punya ${gs.points[assignedTeam]}.`);
+    }
 
     let spawnCol = assignedTeam === 1 ? 0 : COLS - 1;
     if (mode === 'tower') {
       if (!Number.isInteger(col) || !isValidTowerZone(assignedTeam, col)) {
-        return socket.emit('error_msg', 'Di luar zona Tower tim kamu.');
+        return socket.emit('error_msg', `Di luar zona Tower P${assignedTeam} (${assignedTeam === 1 ? 'kolom 1-4' : 'kolom 17-20'}).`);
       }
       const occupied = gs.units.some(
         (u) => u.mode === 'tower' && u.row === row && Math.round(u.col) === col
@@ -1230,16 +1279,16 @@ io.on('connection', (socket) => {
       payload.faction && info.readyFactions.includes(payload.faction)
         ? payload.faction
         : info.readyFactions[0];
-    triggerFactionUlt(room, team, chosen);
+    triggerFactionUlt(room, team, chosen, payload.row, payload.col);
     broadcastRoomState(room, []);
   });
 
-  socket.on('use_legendary_ult', () => {
+  socket.on('use_legendary_ult', (payload = {}) => {
     const room = getCurrentRoom(socket);
     const team = socket.data.team;
     if (!room || !team || room.gameState.status !== 'playing') return;
     if (room.gameState.ultCooldowns[team].legendary > 0) return socket.emit('error_msg', 'Ult Legendary masih cooldown.');
-    if (!triggerLegendaryUlt(room, team)) return socket.emit('error_msg', 'Panggil ★ Legendary dulu di arena!');
+    if (!triggerLegendaryUlt(room, team, payload.row)) return socket.emit('error_msg', 'Panggil ★ Legendary dulu di arena!');
     broadcastRoomState(room, []);
   });
 

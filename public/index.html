@@ -834,6 +834,19 @@
       50% { transform: scale(1.08); }
     }
 
+    /* Ultimate Targeting Highlights (Lane or 3x5 Area) */
+    .cell.ult-hl-bomb { background: rgba(255, 86, 52, 0.42) !important; box-shadow: inset 0 0 0 1px rgba(255, 190, 90, 0.7); }
+    .cell.ult-hl-plant { background: rgba(86, 211, 100, 0.38) !important; box-shadow: inset 0 0 0 1px rgba(126, 231, 135, 0.8); }
+    .cell.ult-hl-zombie { background: rgba(163, 113, 247, 0.42) !important; box-shadow: inset 0 0 0 1px rgba(210, 168, 255, 0.85); }
+    .cell.ult-hl-human { background: rgba(242, 204, 96, 0.38) !important; box-shadow: inset 0 0 0 1px rgba(255, 238, 150, 0.85); }
+    .cell.ult-hl-robot { background: rgba(72, 224, 255, 0.40) !important; box-shadow: inset 0 0 0 1px rgba(150, 244, 255, 0.9); }
+    .cell.ult-hl-legendary { background: rgba(255, 218, 72, 0.45) !important; box-shadow: inset 0 0 0 1.5px rgba(255, 248, 190, 0.95); }
+
+    .board-wrap.targeting-active {
+      box-shadow: 0 0 16px rgba(242, 204, 96, 0.7);
+      border-color: #f2cc60;
+    }
+
     /* Flying Attack Projectiles (fire, arrow, laser, acid, seed, solar, bullet) */
     .flying-proj {
       position: absolute;
@@ -1572,7 +1585,7 @@
       <span id="factionUltsWrap" class="faction-ults-wrap">
         <button id="btnUltFaction" class="ult-btn" onclick="socket.emit('use_faction_ult')" title="Butuh 3+ unit faksi sama">✦ 3x</button>
       </span>
-      <button id="btnUltLeg" class="ult-btn" onclick="socket.emit('use_legendary_ult')" title="Butuh ★ Legendary di arena">⚡ LEG</button>
+      <button id="btnUltLeg" class="ult-btn" onclick="toggleLegendaryUltMode()" title="Butuh ★ Legendary di arena">⚡ LEG</button>
       <span class="hint" id="modeHint">Pilih mob, lalu tap sel di zona tim kamu.</span>
       <span class="cycle-pill" title="Siklus Pros/Cons: +25% / -15% damage">🌿&gt;🤖&gt;🧟&gt;🪖&gt;🌿</span>
       <span class="err-toast" id="errToast"></span>
@@ -1928,12 +1941,67 @@
       setTimeout(() => el.remove(), 680);
     }
 
+    let activeUltFaction = null; // when selectedMode === 'faction_ult'
+
     function toggleBombMode() {
       if (selectedMode === 'bomb') {
         setMode('tower');
       } else {
         setMode('bomb');
       }
+    }
+
+    function toggleFactionUltMode(faction) {
+      if (selectedMode === 'faction_ult' && activeUltFaction === faction) {
+        activeUltFaction = null;
+        setMode('tower');
+      } else {
+        activeUltFaction = faction;
+        setMode('faction_ult');
+      }
+    }
+
+    function toggleLegendaryUltMode() {
+      if (selectedMode === 'legendary_ult') {
+        setMode('tower');
+      } else {
+        setMode('legendary_ult');
+      }
+    }
+
+    function clearUltHighlight() {
+      gridEl.querySelectorAll('.cell').forEach((cell) => {
+        cell.classList.remove(
+          'ult-hl-bomb',
+          'ult-hl-plant',
+          'ult-hl-zombie',
+          'ult-hl-human',
+          'ult-hl-robot',
+          'ult-hl-legendary'
+        );
+      });
+    }
+
+    function previewUltHighlight(row, col) {
+      clearUltHighlight();
+      let hlClass = null;
+      let isArea = false;
+      if (selectedMode === 'bomb') hlClass = 'ult-hl-bomb';
+      else if (selectedMode === 'legendary_ult') hlClass = 'ult-hl-legendary';
+      else if (selectedMode === 'faction_ult' && activeUltFaction) {
+        hlClass = `ult-hl-${activeUltFaction}`;
+        isArea = activeUltFaction === 'plant' || activeUltFaction === 'robot';
+      }
+      if (!hlClass) return;
+
+      gridEl.querySelectorAll('.cell').forEach((cell) => {
+        const r = Number(cell.dataset.row);
+        const c = Number(cell.dataset.col);
+        const match = isArea
+          ? Math.abs(r - row) <= 1 && Math.abs(c - col) <= 2
+          : r === row;
+        if (match) cell.classList.add(hlClass);
+      });
     }
 
     function formatTime(sec) {
@@ -2240,18 +2308,32 @@
 
     function setMode(mode) {
       selectedMode = mode;
+      if (mode !== 'faction_ult') activeUltFaction = null;
       document.getElementById('btnTower').classList.toggle('active', mode === 'tower');
       document.getElementById('btnWalker').classList.toggle('active', mode === 'walker');
       document.getElementById('btnSell').classList.toggle('active', mode === 'sell');
       btnUltBombEl.classList.toggle('active', mode === 'bomb');
-      document.getElementById('modeHint').textContent =
-        mode === 'tower'
-          ? 'TOWER: tap sel zona tim (HP 1.3x, diam).'
-          : mode === 'walker'
-            ? 'WALKER: tap baris mana pun untuk maju (Cost 1.15x).'
-            : mode === 'bomb'
-              ? '☄️ BOM: tap BARIS mana pun untuk ledakkan musuh!'
-              : 'JUAL: tap Tower milikmu untuk refund 50% koin.';
+      btnUltLegEl.classList.toggle('active', mode === 'legendary_ult');
+      const isTargeting = mode === 'bomb' || mode === 'faction_ult' || mode === 'legendary_ult';
+      boardWrapEl.classList.toggle('targeting-active', isTargeting);
+      if (!isTargeting) clearUltHighlight();
+
+      const hintMap = {
+        tower: 'TOWER: tap sel zona tim (HP 1.3x, diam).',
+        walker: 'WALKER: tap baris mana pun untuk maju (Cost 1.15x).',
+        sell: 'JUAL: tap Tower milikmu untuk refund 50% koin.',
+        bomb: '☄️ BOM: pilih BARIS yang mau diledakkan!',
+        legendary_ult: '⚡ LEG: pilih BARIS untuk tembak laser emas!',
+        faction_ult:
+          activeUltFaction === 'plant'
+            ? '🌿 HEAL: pilih AREA (3×5) kawan untuk disembuhkan!'
+            : activeUltFaction === 'robot'
+              ? '🤖 EMP: pilih AREA (3×5) musuh untuk di-stun!'
+              : activeUltFaction === 'zombie'
+                ? '🧟 PLAGUE: pilih BARIS musuh yang diracuni!'
+                : '🪖 FRENZY: pilih BARIS kawan untuk diberi semangat!',
+      };
+      document.getElementById('modeHint').textContent = hintMap[mode] || hintMap.tower;
       updateDeck();
       highlightCells();
     }
@@ -2277,10 +2359,13 @@
           if (c === 16) cell.classList.add('zone-edge-p2');
           cell.dataset.row = r;
           cell.dataset.col = c;
+          cell.addEventListener('mouseenter', () => previewUltHighlight(r, c));
+          cell.addEventListener('touchstart', () => previewUltHighlight(r, c), { passive: true });
           cell.addEventListener('click', () => onCellClick(r, c));
           gridEl.appendChild(cell);
         }
       }
+      gridEl.addEventListener('mouseleave', clearUltHighlight);
       highlightCells();
     }
 
@@ -2290,7 +2375,10 @@
         const isTowerValid =
           myTeam === 1 ? c <= 3 : myTeam === 2 ? c >= 16 : false;
         const isValid =
-          selectedMode === 'walker' || selectedMode === 'bomb'
+          selectedMode === 'walker' ||
+          selectedMode === 'bomb' ||
+          selectedMode === 'faction_ult' ||
+          selectedMode === 'legendary_ult'
             ? Boolean(myTeam)
             : isTowerValid;
         cell.classList.toggle('valid-cell', isValid);
@@ -2301,6 +2389,16 @@
       if (!myTeam) return showErr('Kamu sedang mode Spectator.');
       if (selectedMode === 'bomb') {
         socket.emit('use_bomb', { row });
+        setMode('tower');
+        return;
+      }
+      if (selectedMode === 'faction_ult' && activeUltFaction) {
+        socket.emit('use_faction_ult', { faction: activeUltFaction, row, col });
+        setMode('tower');
+        return;
+      }
+      if (selectedMode === 'legendary_ult') {
+        socket.emit('use_legendary_ult', { row });
         setMode('tower');
         return;
       }
@@ -2924,8 +3022,8 @@
               const ready = u.factionCd <= 0;
               b.className = 'ult-btn' + (ready ? ' ready-faction' : '');
               b.textContent = ready ? `${fIcons[f]} ULT!` : `${fIcons[f]} ${Math.ceil(u.factionCd)}s`;
-              b.title = `Ultimate ${f.toUpperCase()} (3+ unit)`;
-              b.onclick = () => socket.emit('use_faction_ult', { faction: f });
+              b.title = `Ultimate ${f.toUpperCase()} (3+ unit) — pilih area/baris!`;
+              b.onclick = () => toggleFactionUltMode(f);
               fWrap.appendChild(b);
             }
           }
