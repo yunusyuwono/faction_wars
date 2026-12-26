@@ -7,9 +7,13 @@ const {
   LEGENDARY_ULT_DAMAGE,
   ULT_TOWER_DAMAGE_MULT,
 } = require('./constants');
+const {
+  computeLinearBarrierMult,
+  computeRadialFalloffMult,
+  getFactionDamageMult,
+} = require('./combat');
 
 function triggerBombUlt(room, team, row, targetCol, roomEmit) {
-  // Backwards compatibility if called as (room, team, row, roomEmit)
   if (typeof targetCol === 'function') {
     roomEmit = targetCol;
     targetCol = null;
@@ -22,9 +26,9 @@ function triggerBombUlt(room, team, row, targetCol, roomEmit) {
   for (const u of gs.units) {
     if (u.team !== team && u.row === row && u.hp > 0) {
       if (hasCol && Math.abs(Math.round(u.col) - targetCol) > 2) continue;
-      const dmg = u.mode === 'tower'
-        ? Math.round(ROW_BOMB_DAMAGE * ULT_TOWER_DAMAGE_MULT)
-        : ROW_BOMB_DAMAGE;
+      const radialMult = hasCol ? computeRadialFalloffMult(0, Math.round(u.col) - targetCol) : 1.0;
+      const towerMult = u.mode === 'tower' ? ULT_TOWER_DAMAGE_MULT : 1.0;
+      const dmg = Math.max(1, Math.round(ROW_BOMB_DAMAGE * radialMult * towerMult));
       u.hp -= dmg;
       hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
     }
@@ -81,14 +85,19 @@ function triggerFactionUlt(room, team, f, targetRow, targetCol, roomEmit) {
       row = rowCounts.indexOf(Math.max(...rowCounts));
     }
     rowsHit.push(row);
-    for (const u of gs.units) {
-      if (u.team !== team && u.row === row && u.hp > 0) {
-        u.hp -= 100;
-        if (u.statuses) u.statuses.poison = Math.max(u.statuses.poison, 4.5);
-        hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 100 });
-      }
-    }
-    label = `🧟 PLAGUE LANE ${row + 1}! (-100 HP + Poison)`;
+    // Linear barrier falloff from attacker side (frontline takes full hit) + faction pros/cons
+    const targets = gs.units
+      .filter((u) => u.team !== team && u.row === row && u.hp > 0)
+      .sort((a, b) => (team === 1 ? a.col - b.col : b.col - a.col));
+    targets.forEach((u, idx) => {
+      const barrierMult = computeLinearBarrierMult(idx);
+      const factionMult = getFactionDamageMult('zombie', u.faction);
+      const dmg = Math.max(1, Math.round(100 * barrierMult * factionMult));
+      u.hp -= dmg;
+      if (u.statuses) u.statuses.poison = Math.max(u.statuses.poison, 4.5);
+      hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
+    });
+    label = `🧟 PLAGUE LANE ${row + 1}! (Barrier + Faksi)`;
   } else if (f === 'human') {
     gs.frenzyTimer[team] = 5.0;
     if (Number.isInteger(targetRow) && targetRow >= 0 && targetRow < ROWS) {
@@ -124,9 +133,14 @@ function triggerFactionUlt(room, team, f, targetRow, targetCol, roomEmit) {
       label = `🤖 EMP & SHIELD! (${enemies.length} stun + Kebal 3.5s)`;
     }
     for (const u of enemies) {
-      u.hp -= 85;
+      const radialMult = (Number.isInteger(targetRow) && Number.isInteger(targetCol))
+        ? computeRadialFalloffMult(u.row - targetRow, Math.round(u.col) - targetCol)
+        : 1.0;
+      const factionMult = getFactionDamageMult('robot', u.faction);
+      const dmg = Math.max(1, Math.round(85 * radialMult * factionMult));
+      u.hp -= dmg;
       if (u.statuses) u.statuses.stun = Math.max(u.statuses.stun, 1.5);
-      hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 85 });
+      hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
     }
   }
   roomEmit(room, 'ult_fx', { type: 'faction', faction: f, team, rows: rowsHit, hitUnits, healedUnits, label });
@@ -143,14 +157,20 @@ function triggerLegendaryUlt(room, team, targetRow, roomEmit) {
       ? [targetRow]
       : [...new Set(legs.map((l) => l.row))];
   const hitUnits = [];
-  for (const u of gs.units) {
-    if (u.team !== team && rowsHit.includes(u.row) && u.hp > 0) {
-      const dmg = u.mode === 'tower'
-        ? Math.round(LEGENDARY_ULT_DAMAGE * ULT_TOWER_DAMAGE_MULT)
-        : LEGENDARY_ULT_DAMAGE;
+  const casterFaction = legs[0]?.faction || null;
+  // Apply linear barrier falloff per lane (frontline shields backline!) + caster faction pros/cons
+  for (const r of rowsHit) {
+    const laneTargets = gs.units
+      .filter((u) => u.team !== team && u.row === r && u.hp > 0)
+      .sort((a, b) => (team === 1 ? a.col - b.col : b.col - a.col));
+    laneTargets.forEach((u, idx) => {
+      const barrierMult = computeLinearBarrierMult(idx);
+      const towerMult = u.mode === 'tower' ? ULT_TOWER_DAMAGE_MULT : 1.0;
+      const factionMult = getFactionDamageMult(casterFaction, u.faction);
+      const dmg = Math.max(1, Math.round(LEGENDARY_ULT_DAMAGE * barrierMult * towerMult * factionMult));
       u.hp -= dmg;
       hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
-    }
+    });
   }
   roomEmit(room, 'ult_fx', {
     type: 'legendary',

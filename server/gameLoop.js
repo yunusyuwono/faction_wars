@@ -24,6 +24,8 @@ const {
 const { recordMatchResult } = require('./storage');
 const {
   getFactionAdvantage,
+  getFactionDamageMult,
+  computeLinearBarrierMult,
   computeUnitStats,
   applyOnHitStatuses,
   getTeamDir,
@@ -483,14 +485,17 @@ function tickRoom(io, room) {
       const berserkMult = isBerserk ? 1.2 : 1.0;
       const finalDamage = Math.max(1, Math.round(u.damage * factionMult * berserkMult * (isCrit ? u.critMultiplier : 1.0)));
       target.hp -= finalDamage;
-      // Colossal Raid Boss basic attacks cleave up to ALL 5 lanes (60% splash dmg to adjacent lanes!)
+      // Colossal Raid Boss basic attacks cleave up to ALL 5 lanes with barrier reduction behind frontline!
       if (u.isBoss) {
-        const splashDmg = Math.max(1, Math.round(finalDamage * 0.6));
-        for (const other of gs.units) {
-          if (other.id !== target.id && other.team !== u.team && other.hp > 0 && Math.abs(other.col - target.col) <= 2.5) {
-            other.hp -= splashDmg;
-          }
-        }
+        const others = gs.units
+          .filter((other) => other.id !== target.id && other.team !== u.team && other.hp > 0 && Math.abs(other.col - target.col) <= 2.5)
+          .sort((a, b) => (u.team === 1 ? a.col - b.col : b.col - a.col));
+        others.forEach((other, idx) => {
+          const barrierMult = computeLinearBarrierMult(idx + 1); // behind frontline!
+          const fm = getFactionDamageMult(u.faction, other.faction);
+          const splashDmg = Math.max(1, Math.round(u.damage * 0.65 * barrierMult * fm));
+          other.hp -= splashDmg;
+        });
       }
       if (gs.stats?.[u.team]) {
         gs.stats[u.team].totalDamage += finalDamage;

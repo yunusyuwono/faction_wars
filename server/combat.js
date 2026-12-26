@@ -223,8 +223,41 @@ function getSellRefund(unit) {
   return Math.floor(unit.cost * 0.5);
 }
 
+/**
+ * Barrier falloff for linear lane attacks (frontline absorbs full hit, backline takes less).
+ * hitIndex: 0 = closest to attacker, 1 = second, etc.
+ */
+function computeLinearBarrierMult(hitIndex) {
+  if (hitIndex <= 0) return 1.0;
+  if (hitIndex === 1) return 0.80;
+  if (hitIndex === 2) return 0.65;
+  if (hitIndex === 3) return 0.50;
+  return 0.40;
+}
+
+/**
+ * Radial falloff for area attacks (BOM 1x5, EMP 3x5): center gets full hit, edges get less.
+ */
+function computeRadialFalloffMult(rowDist, colDist) {
+  const d = Math.hypot(rowDist, colDist);
+  if (d < 0.6) return 1.0;
+  if (d < 1.5) return 0.78;
+  if (d < 2.5) return 0.58;
+  return 0.45;
+}
+
+function getFactionDamageMult(attackerFaction, defenderFaction) {
+  const adv = getFactionAdvantage(attackerFaction, defenderFaction);
+  if (adv === 1) return 1.25;
+  if (adv === -1) return 0.85;
+  return 1.0;
+}
+
 module.exports = {
   getFactionAdvantage,
+  getFactionDamageMult,
+  computeLinearBarrierMult,
+  computeRadialFalloffMult,
   computeUnitStats,
   getActiveStatusList,
   applyOnHitStatuses,
