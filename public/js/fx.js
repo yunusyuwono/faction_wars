@@ -140,10 +140,12 @@
       'plant_vine_whip', 'plant_chomper', 'plant_elder_titan', 'plant_sprout', 'plant_ironbark',
       'robot_sawbot', 'robot_brawler', 'robot_crusher', 'robot_omega', 'robot_spark_bot',
       'zombie_crawler', 'zombie_shambler', 'zombie_butcher', 'zombie_dread_lord',
+      'boss_human_king_arthur', 'boss_plant_worldtree_wyrm', 'boss_zombie_grave_behemoth', 'boss_robot_clockwork_leviathan',
     ]);
 
     const LEGENDARY_WAVE_AURA = new Set([
       'human_valkyrie', 'plant_elder_titan', 'robot_omega', 'zombie_dread_lord',
+      'boss_human_king_arthur', 'boss_plant_worldtree_wyrm', 'boss_zombie_grave_behemoth', 'boss_robot_clockwork_leviathan',
     ]);
 
     function spawnMeleeVfx(s, targetRow) {
@@ -197,6 +199,7 @@
       'plant_elder_titan', 'plant_druid_sage', 'plant_solar_lotus',
       'robot_omega', 'robot_tesla_lord', 'robot_ion_cannon',
       'zombie_dread_lord', 'zombie_plague_mage', 'zombie_soul_archer',
+      'boss_human_king_arthur', 'boss_plant_worldtree_wyrm', 'boss_zombie_grave_behemoth', 'boss_robot_clockwork_leviathan',
     ]);
 
     function spawnImpactVfx(row, col, mobId, isCrit = false) {
