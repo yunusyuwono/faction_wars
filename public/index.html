@@ -2832,28 +2832,42 @@
           setTimeout(() => clash.remove(), 200);
         }
 
-        // Separate lane_spread wave/aura layer for the 4 melee Legendaries
+        // Separate lane_spread wave/aura layer for the 4 melee Legendaries (uses crit_proj on CRIT!)
         if (LEGENDARY_WAVE_AURA.has(s.mobId) && (targetRow !== s.row || s.isCrit || Math.abs(s.toCol - s.fromCol) >= 1.2)) {
+          const useCrit = s.isCrit && LEGENDARY_CRIT_VFX.has(s.mobId);
           const wave = document.createElement('img');
           wave.className = `lane-aura-fx${isLeft ? ' flip' : ''}`;
-          wave.src = `/assets/projectiles/${s.mobId}/wave.png`;
+          wave.src = `/assets/projectiles/${s.mobId}/${useCrit ? 'crit_proj.png' : 'wave.png'}`;
           wave.style.left = `${((midCol + 0.5) / cols) * 100}%`;
           wave.style.top = `${((targetRow + 0.5) / rows) * 100}%`;
           laneAuraLayerEl.appendChild(wave);
-          setTimeout(() => wave.remove(), 380);
+          setTimeout(() => wave.remove(), useCrit ? 460 : 380);
         }
       }, 90);
     }
 
-    function spawnImpactVfx(row, col, mobId) {
+    const LEGENDARY_CRIT_VFX = new Set([
+      'human_valkyrie', 'human_pyro_captain', 'human_star_sniper',
+      'plant_elder_titan', 'plant_druid_sage', 'plant_solar_lotus',
+      'robot_omega', 'robot_tesla_lord', 'robot_ion_cannon',
+      'zombie_dread_lord', 'zombie_plague_mage', 'zombie_soul_archer',
+    ]);
+
+    function spawnImpactVfx(row, col, mobId, isCrit = false) {
       if (!CUSTOM_PROJECTILES.has(mobId)) return;
+      const useCrit = isCrit && LEGENDARY_CRIT_VFX.has(mobId);
       const img = document.createElement('img');
       img.className = 'impact-vfx-img';
-      img.src = `/assets/projectiles/${mobId}/impact.png`;
+      img.src = `/assets/projectiles/${mobId}/${useCrit ? 'crit_impact.png' : 'impact.png'}`;
       img.style.left = `${((col + 0.5) / cols) * 100}%`;
       img.style.top = `${((row + 0.5) / rows) * 100}%`;
+      if (useCrit) {
+        img.style.width = 'clamp(38px, 5.8vw, 68px)';
+        img.style.height = 'clamp(38px, 5.8vw, 68px)';
+        img.style.filter = 'drop-shadow(0 0 10px rgba(242, 204, 96, 0.9))';
+      }
       shotsLayerEl.appendChild(img);
-      setTimeout(() => img.remove(), 300);
+      setTimeout(() => img.remove(), useCrit ? 380 : 300);
     }
 
     function spawnFlyingProjectile(s, targetRow) {
@@ -2863,6 +2877,7 @@
       const ey = ((targetRow + 0.5) / rows) * 100;
 
       if (CUSTOM_PROJECTILES.has(s.mobId)) {
+        const useCrit = s.isCrit && LEGENDARY_CRIT_VFX.has(s.mobId);
         const wrapW = shotsLayerEl.clientWidth || 800;
         const wrapH = shotsLayerEl.clientHeight || 200;
         const dx = ((s.toCol - s.fromCol) / cols) * wrapW;
@@ -2871,10 +2886,15 @@
 
         const img = document.createElement('img');
         img.className = 'flying-proj-img';
-        img.src = `/assets/projectiles/${s.mobId}/proj.png`;
+        img.src = `/assets/projectiles/${s.mobId}/${useCrit ? 'crit_proj.png' : 'proj.png'}`;
         img.style.left = `${sx}%`;
         img.style.top = `${sy}%`;
         img.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
+        if (useCrit) {
+          img.style.width = 'clamp(34px, 5vw, 58px)';
+          img.style.height = 'clamp(34px, 5vw, 58px)';
+          img.style.filter = 'drop-shadow(0 0 10px rgba(242, 204, 96, 0.95))';
+        }
         shotsLayerEl.appendChild(img);
         requestAnimationFrame(() => {
           img.style.left = `${ex}%`;
@@ -2882,7 +2902,7 @@
         });
         setTimeout(() => {
           img.remove();
-          spawnImpactVfx(targetRow, s.toCol, s.mobId);
+          spawnImpactVfx(targetRow, s.toCol, s.mobId, s.isCrit);
         }, 210);
         return;
       }
