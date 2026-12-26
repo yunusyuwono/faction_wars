@@ -421,6 +421,21 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('return_to_lobby', () => {
+    const room = getCurrentRoom(socket);
+    const assignedTeam = socket.data.team;
+    if (!room || (assignedTeam !== 1 && assignedTeam !== 2)) return;
+    room.gameState = require('./server/room').createInitialState(room.matchSettings);
+    room.nextUnitId = 1;
+    room.pendingSpawns = [];
+    roomEmit(room, 'return_to_lobby', {
+      roomCode: room.code,
+      factions: room.factions,
+      matchSettings: room.matchSettings,
+    });
+    broadcastRoomState(io, room, []);
+  });
+
   socket.on('set_arena', (payload = {}) => {
     const room = getCurrentRoom(socket);
     if (!room) return;

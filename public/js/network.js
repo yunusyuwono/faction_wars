@@ -50,6 +50,23 @@
       if (typeof renderRoomPreview === 'function') renderRoomPreview(data);
     });
 
+    socket.on('return_to_lobby', (data) => {
+      if (data?.factions) teamFactions = { ...data.factions };
+      if (data?.matchSettings) {
+        draftSettings = { ...draftSettings, ...data.matchSettings };
+        deckMode = data.matchSettings.deckMode || deckMode;
+        gameMode = data.matchSettings.gameMode || gameMode;
+      }
+      const goOv = document.getElementById('gameOverOverlay');
+      if (goOv) goOv.classList.remove('show');
+      const fsOv = document.getElementById('factionSelectOverlay');
+      if (fsOv) fsOv.classList.remove('show');
+      lobbyHasAutoEnteredWait = true;
+      showLobbyWait();
+      renderFactionBar();
+      updateDeck();
+    });
+
     socket.on('factions_updated', (data) => {
       if (data?.factions) {
         teamFactions = { ...data.factions };
