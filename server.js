@@ -138,6 +138,37 @@ io.on('connection', (socket) => {
     resetRoomGame(io, room, payload);
   });
 
+  socket.on('peek_room', (payload = {}) => {
+    const code = sanitizeRoomCode(payload.roomCode || '');
+    if (!code) {
+      return socket.emit('room_preview', { ok: false, error: 'Masukkan kode ruangan dulu.' });
+    }
+    const room = rooms.get(code);
+    if (!room) {
+      return socket.emit('room_preview', {
+        ok: false,
+        roomCode: code,
+        error: `Ruang "${code}" belum dibuat atau tidak ditemukan.`,
+      });
+    }
+    socket.emit('room_preview', {
+      ok: true,
+      roomCode: room.code,
+      gameMode: room.matchSettings.gameMode,
+      aiLevel: room.matchSettings.aiLevel,
+      deckMode: room.matchSettings.deckMode,
+      starterPoints: room.matchSettings.starterPoints,
+      baseMaxHp: room.matchSettings.baseMaxHp,
+      arena: room.arena,
+      status: room.gameState.status,
+      playersConnected: {
+        1: Boolean(room.players[1]),
+        2: Boolean(room.players[2]),
+      },
+      factions: room.factions,
+    });
+  });
+
   socket.on('join_room', (payload = {}) => {
     const code = sanitizeRoomCode(payload.roomCode || '');
     if (!code) return socket.emit('error_msg', 'Kode room tidak valid.');

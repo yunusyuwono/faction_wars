@@ -2035,3 +2035,28 @@
 .lw-slot.p2 { color: var(--p2-light); border-color: rgba(248, 81, 73, 0.45); }
 .lw-field label { font-size: 10px; font-weight: 800; color: var(--muted); display: block; margin-bottom: 3px; }
 .lw-actions { display: flex; gap: 8px; }
+
+/* === Join Room Settings Preview Card === */
+.lobby-room-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(88, 166, 255, 0.08);
+  border: 1px solid rgba(88, 166, 255, 0.45);
+  border-radius: 10px;
+  padding: 10px;
+  text-align: left;
+  margin-top: 2px;
+}
+.lrp-head { display: flex; justify-content: space-between; align-items: center; }
+.lrp-code { font-size: 16px; font-weight: 900; color: var(--gold); letter-spacing: 0.1em; }
+.lrp-status { font-size: 11px; font-weight: 700; color: var(--accent-light); }
+.lrp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px 10px;
+  font-size: 11px;
+}
+.lrp-grid span { color: var(--muted); }
+.lrp-actions { display: flex; gap: 8px; }
+.opt-btn:disabled { opacity: 0.55; cursor: not-allowed; }

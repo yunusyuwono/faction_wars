@@ -46,6 +46,10 @@
       showLobbyWait();
     });
 
+    socket.on('room_preview', (data) => {
+      if (typeof renderRoomPreview === 'function') renderRoomPreview(data);
+    });
+
     socket.on('factions_updated', (data) => {
       if (data?.factions) {
         teamFactions = { ...data.factions };

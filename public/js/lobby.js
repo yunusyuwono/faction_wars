@@ -48,16 +48,88 @@ function lobbyCreateRoom(mode) {
   });
 }
 
-function lobbyJoinByCode() {
+let pendingJoinRoomCode = null;
+
+function lobbyPeekRoom(explicitCode = null) {
   const input = document.getElementById('lobbyJoinInput');
-  const code = (input?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const code = ((explicitCode !== null ? explicitCode : input?.value) || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
   if (!code) {
     setLobbyErr('Masukkan kode ruangan dulu (contoh: K7PQ).');
     return;
   }
-  setLobbyErr('Menghubungkan...');
+  if (input) input.value = code;
+  setLobbyErr('Mengecek ruangan...');
+  const prevBox = document.getElementById('lobbyRoomPreview');
+  if (prevBox) prevBox.style.display = 'none';
+  socket.emit('peek_room', { roomCode: code });
+}
+
+function renderRoomPreview(data) {
+  const box = document.getElementById('lobbyRoomPreview');
+  if (!box) return;
+  if (!data || !data.ok) {
+    pendingJoinRoomCode = null;
+    box.style.display = 'none';
+    setLobbyErr(data?.error || 'Ruangan tidak ditemukan.');
+    return;
+  }
+  setLobbyErr('');
+  pendingJoinRoomCode = data.roomCode;
+  const modeLabel =
+    data.gameMode === 'raid'
+      ? '🐉 Co-op Boss Raid'
+      : data.aiLevel
+        ? `🤖 PvE (AI: ${data.aiLevel})`
+        : '⚔️ PvP (2 Pemain)';
+  const deckLabel = data.deckMode === 'mix' ? '🎲 Mix Bebas (36)' : '🎯 1 Faksi (9)';
+  const statusLabel =
+    data.status === 'waiting'
+      ? '⏳ Menunggu Pemain'
+      : data.status === 'playing'
+        ? '🔥 Sedang Bermain'
+        : 'Selesai';
+  const slotP2 = data.playersConnected?.[2] ? 'Penuh (masuk sbg Spectator)' : 'Kosong (P2)';
+
+  box.style.display = 'flex';
+  box.innerHTML = `
+    <div class="lrp-head">
+      <span class="lrp-code">🔑 ${data.roomCode}</span>
+      <span class="lrp-status">${statusLabel}</span>
+    </div>
+    <div class="lrp-grid">
+      <div><span>Mode:</span> <b>${modeLabel}</b></div>
+      <div><span>Arena:</span> <b>${(data.arena || 'general').toUpperCase()}</b></div>
+      <div><span>Koin Awal:</span> <b>💰${data.starterPoints}</b></div>
+      <div><span>HP Markas:</span> <b>❤️${data.baseMaxHp}</b></div>
+      <div><span>Dek Kartu:</span> <b>${deckLabel}</b></div>
+      <div><span>Slot P2:</span> <b>${slotP2}</b></div>
+    </div>
+    <div class="lrp-actions">
+      <button type="button" class="primary-btn" style="flex:1; font-size:13px; padding:8px 12px;" onclick="lobbyConfirmJoin()">✅ Gabung ke Ruangan Ini</button>
+      <button type="button" class="secondary-btn" onclick="lobbyCancelPreview()">Batal</button>
+    </div>
+  `;
+}
+
+function lobbyCancelPreview() {
+  pendingJoinRoomCode = null;
+  const box = document.getElementById('lobbyRoomPreview');
+  if (box) box.style.display = 'none';
+  setLobbyErr('');
+}
+
+function lobbyConfirmJoin() {
+  if (!pendingJoinRoomCode) return;
+  setLobbyErr('Bergabung...');
   lobbyHasAutoEnteredWait = true;
-  socket.emit('join_room', { roomCode: code });
+  socket.emit('join_room', { roomCode: pendingJoinRoomCode });
+}
+
+function lobbyJoinByCode() {
+  lobbyPeekRoom();
 }
 
 function lobbyBackToMain() {
@@ -233,6 +305,19 @@ function renderLobbyWaitUi() {
       b.onclick = () => setDeckModeDraft(opt.id);
       dkOpts.appendChild(b);
     }
+  }
+
+  // Host (P1) controls settings & Start; Join Player (P2) reads settings & picks faction
+  const isHost = myTeam !== 2;
+  for (const id of ['lwModeOpts', 'lwAiOpts', 'lwStarterOpts', 'lwHpOpts', 'lwDeckOpts']) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.querySelectorAll('button').forEach((btn) => { btn.disabled = !isHost; });
+  }
+  const startBtn = document.getElementById('btnLobbyStart');
+  if (startBtn) {
+    startBtn.disabled = !isHost;
+    startBtn.textContent = isHost ? '⚔️ MULAI PERMAINAN!' : '⏳ Menunggu Host Memulai...';
   }
 }
 
