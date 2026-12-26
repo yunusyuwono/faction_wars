@@ -284,7 +284,46 @@ function computeUnitStats(mob, mode) {
     maxRange: mob.max_range,
     laneSpread: mob.lane_spread || 0,
     spawnCooldown: mob.spawn_cooldown,
+    statuses: { stun: 0, poison: 0, slow: 0, frozen: 0, burn: 0 },
+    statusTick: 0,
   };
+}
+
+function getActiveStatusList(u, gs) {
+  const list = [];
+  if (u.statuses) {
+    for (const k of ['stun', 'poison', 'slow', 'frozen', 'burn']) {
+      if (u.statuses[k] > 0) list.push(k);
+    }
+  }
+  const isBerserk =
+    (gs.frenzyTimer[u.team] > 0) ||
+    (u.hp > 0 && u.hp <= u.maxHp * 0.35 && (u.rangeType === 'melee' || u.isLegendary));
+  if (isBerserk) list.push('berserk');
+  return list;
+}
+
+function applyOnHitStatuses(attacker, target, isCrit) {
+  if (!target.statuses) return;
+  const id = attacker.mobId;
+  if (id === 'zombie_spitter' || id === 'zombie_plague_mage') {
+    target.statuses.poison = Math.max(target.statuses.poison, 4.0);
+  }
+  if (id === 'plant_vine_whip' || id === 'plant_druid_sage') {
+    target.statuses.slow = Math.max(target.statuses.slow, 3.0);
+  }
+  if (id === 'zombie_soul_archer') {
+    target.statuses.frozen = Math.max(target.statuses.frozen, 2.5);
+  }
+  if (id === 'human_pyro_captain' || id === 'human_mortar') {
+    target.statuses.burn = Math.max(target.statuses.burn, 3.5);
+  }
+  if (
+    (id === 'robot_crusher' || id === 'robot_tesla_lord' || id === 'robot_omega') &&
+    (isCrit || Math.random() < 0.22)
+  ) {
+    target.statuses.stun = Math.max(target.statuses.stun, 1.2);
+  }
 }
 
 function isValidTowerZone(team, col) {
@@ -426,22 +465,24 @@ function triggerFactionUlt(room, team, f) {
     for (const u of gs.units) {
       if (u.team !== team && u.hp > 0) {
         u.hp -= 110;
+        if (u.statuses) u.statuses.poison = Math.max(u.statuses.poison, 5.0);
         hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 110 });
       }
     }
-    label = '🧟 PLAGUE WAVE! (-110 HP semua musuh)';
+    label = '🧟 PLAGUE WAVE! (-110 HP + Poison)';
   } else if (f === 'human') {
     gs.frenzyTimer[team] = 6.0;
-    label = '🪖 FRENZY RALLY! (1.6× cepat 6 dtk)';
+    label = '🪖 FRENZY RALLY! (Berserk 6 dtk)';
   } else if (f === 'robot') {
     gs.shieldTimer[team] = 5.0;
     for (const u of gs.units) {
       if (u.team !== team && u.hp > 0) {
         u.hp -= 90;
+        if (u.statuses) u.statuses.stun = Math.max(u.statuses.stun, 2.0);
         hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 90 });
       }
     }
-    label = '🤖 EMP & SHIELD! (Kebal 5 dtk + -90 HP)';
+    label = '🤖 EMP & SHIELD! (Stun 2 dtk + Kebal 5 dtk)';
   }
   roomEmit(room, 'ult_fx', { type: 'faction', faction: f, team, hitUnits, healedUnits, label });
 }
@@ -616,6 +657,11 @@ function tickRoom(room) {
         if (u.hp <= 0) continue;
         if (hazard.isHazard(u.row, u.col)) {
           u.hp -= hazard.damage;
+          if (u.statuses) {
+            if (room.arena === 'volcano') u.statuses.burn = Math.max(u.statuses.burn, 2.5);
+            if (room.arena === 'toxic_swamp') u.statuses.poison = Math.max(u.statuses.poison, 3.0);
+            if (room.arena === 'ice_peaks') u.statuses.frozen = Math.max(u.statuses.frozen, 2.0);
+          }
           hits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: hazard.damage });
         }
       }
@@ -668,12 +714,37 @@ function tickRoom(room) {
     }
   }
   for (const u of gs.units) {
-    const atkMult = gs.frenzyTimer[u.team] > 0 ? 1.6 : 1.0;
-    u.attackTimer = Math.max(0, u.attackTimer - DT * atkMult);
+    if (u.statuses) {
+      for (const k of ['stun', 'poison', 'slow', 'frozen', 'burn']) {
+        if (u.statuses[k] > 0) u.statuses[k] = Math.max(0, u.statuses[k] - DT);
+      }
+      // Poison & Burn Damage-over-Time tick every 1.0s
+      if (u.statuses.poison > 0 || u.statuses.burn > 0) {
+        u.statusTick = (u.statusTick || 0) + DT;
+        if (u.statusTick >= 1.0) {
+          u.statusTick = 0;
+          if (u.statuses.poison > 0) u.hp -= 8;
+          if (u.statuses.burn > 0) u.hp -= 10;
+        }
+      }
+    }
+    const isStunned = u.statuses && u.statuses.stun > 0;
+    const isFrozen = u.statuses && u.statuses.frozen > 0;
+    const isBerserk =
+      gs.frenzyTimer[u.team] > 0 ||
+      (u.hp > 0 && u.hp <= u.maxHp * 0.35 && (u.rangeType === 'melee' || u.isLegendary));
+    let atkMult = 1.0;
+    if (gs.frenzyTimer[u.team] > 0) atkMult *= 1.6;
+    else if (isBerserk) atkMult *= 1.4;
+    if (isFrozen) atkMult *= 0.45;
+    if (!isStunned) {
+      u.attackTimer = Math.max(0, u.attackTimer - DT * atkMult);
+    }
   }
 
   for (const u of gs.units) {
     if (u.hp <= 0 || u.attackTimer > 0) continue;
+    if (u.statuses && u.statuses.stun > 0) continue;
 
     let target = findClosestTarget(u, gs.units);
     let isCrit = false;
@@ -693,11 +764,15 @@ function tickRoom(room) {
     if (target) {
       const advantage = getFactionAdvantage(u.faction, target.faction);
       const factionMult = advantage === 1 ? FACTION_ADV_MULT : advantage === -1 ? FACTION_DIS_MULT : 1.0;
-      const finalDamage = Math.max(1, Math.round(u.damage * factionMult * (isCrit ? u.critMultiplier : 1.0)));
+      const isBerserk = u.hp > 0 && u.hp <= u.maxHp * 0.35 && (u.rangeType === 'melee' || u.isLegendary);
+      const berserkMult = isBerserk ? 1.2 : 1.0;
+      const finalDamage = Math.max(1, Math.round(u.damage * factionMult * berserkMult * (isCrit ? u.critMultiplier : 1.0)));
       target.hp -= finalDamage;
+      applyOnHitStatuses(u, target, isCrit);
       u.attackTimer = u.attackCooldown;
       shots.push({
         team: u.team,
+        mobId: u.mobId,
         faction: u.faction,
         row: u.row,
         toRow: target.row,
@@ -723,6 +798,7 @@ function tickRoom(room) {
       u.attackTimer = u.attackCooldown;
       shots.push({
         team: u.team,
+        mobId: u.mobId,
         faction: u.faction,
         row: u.row,
         toRow: u.row,
@@ -769,9 +845,12 @@ function tickRoom(room) {
   for (const u of gs.units) {
     u.isMoving = false;
     if (u.mode !== 'walker') continue;
+    if (u.statuses && u.statuses.stun > 0) continue;
     if (canWalkerAdvance(u, gs.units)) {
       const dir = getTeamDir(u.team);
-      const speedMult = gs.frenzyTimer[u.team] > 0 ? 1.5 : 1.0;
+      let speedMult = gs.frenzyTimer[u.team] > 0 ? 1.5 : 1.0;
+      if (u.statuses && u.statuses.frozen > 0) speedMult *= 0.35;
+      else if (u.statuses && u.statuses.slow > 0) speedMult *= 0.6;
       u.col = Math.max(0, Math.min(COLS - 1, u.col + dir * u.moveSpeed * speedMult * DT));
       u.isMoving = true;
     }
@@ -883,6 +962,7 @@ function broadcastRoomState(room, shots = []) {
       hp: Math.max(0, Math.round(u.hp)),
       maxHp: u.maxHp,
       moving: Boolean(u.isMoving),
+      statuses: getActiveStatusList(u, gs),
     })),
     shots,
     spawns,

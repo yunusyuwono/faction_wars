@@ -775,6 +775,87 @@
       100% { opacity: 0; }
     }
 
+    /* Action & Tower Stance Poses */
+    .unit.tower:not(.sprite-mode) { border-radius: 5px; }
+    .unit.tower.sprite-mode::before {
+      content: "";
+      position: absolute;
+      bottom: -2px;
+      left: 8%;
+      right: 8%;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(180, 200, 225, 0.28);
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+    }
+    .unit.tower .unit-visual img.cartoon-sprite {
+      animation: none;
+      transform-origin: bottom center;
+    }
+
+    /* 6 Combat Status Visuals & Micro-Badges */
+    .unit-statuses {
+      position: absolute;
+      top: -17px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 1px;
+      font-size: clamp(8px, 1.15vw, 12px);
+      line-height: 1;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 4;
+      filter: drop-shadow(0 1px 2px #000);
+    }
+    .unit.st-stun .unit-visual { animation: stunWobble 0.35s ease-in-out infinite; }
+    .unit.st-stun .unit-statuses { animation: stunSpin 0.9s linear infinite; }
+    .unit.st-poison .unit-visual img { filter: sepia(0.45) hue-rotate(65deg) saturate(2.1) !important; }
+    .unit.st-slow .unit-visual img { filter: saturate(0.45) brightness(0.88) hue-rotate(140deg) !important; }
+    .unit.st-frozen .unit-visual img { filter: brightness(1.2) saturate(0.55) hue-rotate(165deg) drop-shadow(0 0 6px #7ce8ff) !important; }
+    .unit.st-burn .unit-visual img { filter: brightness(1.12) saturate(1.4) drop-shadow(0 0 7px #ff6a1a) !important; animation: burnFlicker 0.22s ease-in-out infinite !important; }
+    .unit.st-berserk .unit-visual img { filter: contrast(1.15) saturate(1.45) drop-shadow(0 0 8px #ff3d3d) !important; animation: berserkPulse 0.45s ease-in-out infinite !important; }
+
+    @keyframes stunWobble {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(4deg); }
+    }
+    @keyframes stunSpin {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-3px); }
+    }
+    @keyframes burnFlicker {
+      0%, 100% { filter: brightness(1.08) drop-shadow(0 0 6px #ff5a1a); }
+      50% { filter: brightness(1.26) drop-shadow(0 0 10px #ffd042); }
+    }
+    @keyframes berserkPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    /* Flying Attack Projectiles (fire, arrow, laser, acid, seed, solar, bullet) */
+    .flying-proj {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: clamp(11px, 1.8vw, 18px);
+      line-height: 1;
+      pointer-events: none;
+      z-index: 6;
+      filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.75));
+      transition: left 0.22s linear, top 0.22s linear;
+    }
+    .flying-proj.laser {
+      font-size: clamp(12px, 1.9vw, 19px);
+      filter: drop-shadow(0 0 8px #48e0ff);
+    }
+    .flying-proj.fire {
+      filter: drop-shadow(0 0 8px #ff7722);
+    }
+    .flying-proj.acid {
+      filter: drop-shadow(0 0 7px #8cff40);
+    }
+
     /* Active Frenzy aura on buffed army */
     .unit.frenzy-active {
       filter: drop-shadow(0 0 7px rgba(255, 160, 48, 0.95));
@@ -2333,7 +2414,7 @@
       const mob = mobMap.get(u.mobId);
       const el = document.createElement('div');
       el.className = `unit p${u.team} ${u.mode}${mob?.rarity === 'legendary' ? ' legendary' : ''}`;
-      el.innerHTML = `<div class="unit-hp"><div class="unit-hp-fill"></div></div><div class="unit-visual"></div>`;
+      el.innerHTML = `<div class="unit-statuses"></div><div class="unit-hp"><div class="unit-hp-fill"></div></div><div class="unit-visual"></div>`;
       unitStateCache.set(u.id, { tempState: null, until: 0, lastUrl: null, lastUnit: u });
       applyUnitAppearance(el, u, u.mode === 'tower' ? 'tower' : 'idle');
       unitElements.set(u.id, el);
@@ -2497,6 +2578,47 @@
       setTimeout(() => el.remove(), durationMs);
     }
 
+    const PROJ_MAP = {
+      human_pyro_captain: { icon: '🔥', cls: 'fire' },
+      human_mortar:       { icon: '💣', cls: 'fire' },
+      human_archer:       { icon: '🏹', cls: 'arrow' },
+      human_rifle:        { icon: '➶', cls: 'arrow' },
+      human_star_sniper:  { icon: '💠', cls: 'laser' },
+      plant_pea:          { icon: '🟢', cls: 'acid' },
+      plant_thorn_dart:   { icon: '➴', cls: 'arrow' },
+      plant_druid_sage:   { icon: '🍃', cls: 'acid' },
+      plant_solar_lotus:  { icon: '✨', cls: 'fire' },
+      zombie_spitter:     { icon: '🧪', cls: 'acid' },
+      zombie_plague_mage: { icon: '☠️', cls: 'acid' },
+      zombie_bone_lancer: { icon: '🦴', cls: 'arrow' },
+      zombie_soul_archer: { icon: '❄️', cls: 'laser' },
+      zombie_brute_gun:   { icon: '💥', cls: 'fire' },
+      robot_drone:        { icon: '⚡', cls: 'laser' },
+      robot_sniper:       { icon: '🔹', cls: 'laser' },
+      robot_tesla_lord:   { icon: '⚡', cls: 'laser' },
+      robot_ion_cannon:   { icon: '🔷', cls: 'laser' },
+    };
+
+    function spawnFlyingProjectile(s, targetRow) {
+      const spec = PROJ_MAP[s.mobId] || (s.faction === 'robot' ? { icon: '⚡', cls: 'laser' } : s.faction === 'plant' ? { icon: '🍃', cls: 'acid' } : { icon: '•', cls: '' });
+      const el = document.createElement('div');
+      el.className = `flying-proj ${spec.cls}`;
+      el.textContent = spec.icon;
+      const sx = ((s.fromCol + 0.5) / cols) * 100;
+      const sy = ((s.row + 0.5) / rows) * 100;
+      const ex = ((s.toCol + 0.5) / cols) * 100;
+      const ey = ((targetRow + 0.5) / rows) * 100;
+      el.style.left = `${sx}%`;
+      el.style.top = `${sy}%`;
+      if (s.team === 2) el.style.transform = 'translate(-50%, -50%) scaleX(-1)';
+      shotsLayerEl.appendChild(el);
+      requestAnimationFrame(() => {
+        el.style.left = `${ex}%`;
+        el.style.top = `${ey}%`;
+      });
+      setTimeout(() => el.remove(), 230);
+    }
+
     function renderShots(shots) {
       if (!shots || shots.length === 0) return;
       for (const s of shots) {
@@ -2541,7 +2663,8 @@
           setTimeout(() => clash.remove(), 200);
           continue;
         }
-        drawBeam(s.row, s.fromCol, targetRow, s.toCol, `shot-line p${s.team}`, 200);
+        drawBeam(s.row, s.fromCol, targetRow, s.toCol, `shot-line p${s.team}`, 170);
+        spawnFlyingProjectile(s, targetRow);
       }
     }
 
@@ -2821,7 +2944,17 @@
         }
         el.style.left = `${((u.col + 0.5) / cols) * 100}%`;
         el.style.top = `${((u.row + 0.5) / rows) * 100}%`;
+        const stList = Array.isArray(u.statuses) ? u.statuses : [];
         el.classList.toggle('frenzy-active', Boolean(state.ultStatus?.[u.team]?.frenzy > 0));
+        for (const sk of ['stun', 'poison', 'slow', 'frozen', 'burn', 'berserk']) {
+          el.classList.toggle(`st-${sk}`, stList.includes(sk));
+        }
+        const stEl = el.querySelector('.unit-statuses');
+        if (stEl) {
+          const icons = { stun: '💫', poison: '☠️', slow: '🐌', frozen: '❄️', burn: '🔥', berserk: '😡' };
+          const text = stList.map((k) => icons[k] || '').join('');
+          if (stEl.textContent !== text) stEl.textContent = text;
+        }
         const cache = unitStateCache.get(u.id);
         if (cache) cache.lastUnit = u;
         applyUnitAppearance(el, u, resolveUnitVisualState(u));
