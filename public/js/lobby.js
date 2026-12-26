@@ -1,3 +1,10 @@
+// Register lightweight PWA Service Worker (enables Add to Home Screen on HTTPS!)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
 // Animated Splash Screen auto-dismiss (or tap to skip!)
 let splashDismissed = false;
 function dismissSplashScreen() {
