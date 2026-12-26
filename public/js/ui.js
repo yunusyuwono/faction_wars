@@ -1,0 +1,650 @@
+    function updateRoomUi(code) {
+      if (!code) return;
+      currentRoomCode = code;
+      btnRoomEl.textContent = `🔑 ${code}`;
+      currentRoomDisplayEl.textContent = code;
+      const url = new URL(window.location.href);
+      if (code === 'MAIN') {
+        url.searchParams.delete('room');
+      } else {
+        url.searchParams.set('room', code);
+      }
+      window.history.replaceState({}, '', url.toString());
+    }
+
+    function openRoomModal() {
+      currentRoomDisplayEl.textContent = currentRoomCode;
+      roomOverlayEl.classList.add('show');
+    }
+
+    function closeRoomModal() {
+      roomOverlayEl.classList.remove('show');
+    }
+
+    function createNewRoom() {
+      socket.emit('create_room');
+      closeRoomModal();
+      showErr('Membuat room baru...');
+    }
+
+    function joinRoomByInput() {
+      const code = (roomInputEl.value || '').trim().toUpperCase();
+      if (!code) return showErr('Masukkan kode room dulu.');
+      socket.emit('join_room', { roomCode: code });
+      closeRoomModal();
+      showErr(`Masuk ke room ${code}...`);
+    }
+
+    async function copyRoomLink() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', currentRoomCode);
+      const text = url.toString();
+      try {
+        await navigator.clipboard.writeText(text);
+        showErr('Link room disalin!');
+      } catch {
+        prompt('Salin link room ini:', text);
+      }
+    }
+
+    btnRoomEl.addEventListener('click', openRoomModal);
+
+    const boardWrapEl = document.getElementById('boardWrap');
+    const eventBannerEl = document.getElementById('eventBanner');
+    const timerPillEl = document.getElementById('timerPill');
+    const btnUltBombEl = document.getElementById('btnUltBomb');
+    const btnUltFactionEl = document.getElementById('btnUltFaction');
+    const btnUltLegEl = document.getElementById('btnUltLeg');
+    let bannerTimer = null;
+
+    function toggleBombMode() {
+      if (selectedMode === 'bomb') {
+        setMode('tower');
+      } else {
+        setMode('bomb');
+      }
+    }
+
+    function toggleFactionUltMode(faction) {
+      if (selectedMode === 'faction_ult' && activeUltFaction === faction) {
+        activeUltFaction = null;
+        setMode('tower');
+      } else {
+        activeUltFaction = faction;
+        setMode('faction_ult');
+      }
+    }
+
+    function toggleLegendaryUltMode() {
+      if (selectedMode === 'legendary_ult') {
+        setMode('tower');
+      } else {
+        setMode('legendary_ult');
+      }
+    }
+
+    function clearUltHighlight() {
+      gridEl.querySelectorAll('.cell').forEach((cell) => {
+        cell.classList.remove(
+          'ult-hl-bomb',
+          'ult-hl-plant',
+          'ult-hl-zombie',
+          'ult-hl-human',
+          'ult-hl-robot',
+          'ult-hl-legendary'
+        );
+      });
+    }
+
+    function previewUltHighlight(row, col) {
+      clearUltHighlight();
+      let hlClass = null;
+      let isArea = false;
+      if (selectedMode === 'bomb') hlClass = 'ult-hl-bomb';
+      else if (selectedMode === 'legendary_ult') hlClass = 'ult-hl-legendary';
+      else if (selectedMode === 'faction_ult' && activeUltFaction) {
+        hlClass = `ult-hl-${activeUltFaction}`;
+        isArea = activeUltFaction === 'plant' || activeUltFaction === 'robot';
+      }
+      if (!hlClass) return;
+
+      gridEl.querySelectorAll('.cell').forEach((cell) => {
+        const r = Number(cell.dataset.row);
+        const c = Number(cell.dataset.col);
+        const match = isArea
+          ? Math.abs(r - row) <= 1 && Math.abs(c - col) <= 2
+          : r === row;
+        if (match) cell.classList.add(hlClass);
+      });
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      return `${mm}:${ss}`;
+    }
+
+    const ARENA_THEMES = [
+      { id: 'general', label: '⚔️ Umum' },
+      { id: 'plant', label: '🌿 Plant' },
+      { id: 'zombie', label: '🧟 Zombie' },
+      { id: 'human', label: '🪖 Human' },
+      { id: 'robot', label: '🤖 Robot' },
+      { id: 'volcano', label: '🌋 Volcano' },
+      { id: 'labyrinth', label: '🧱 Labirin' },
+      { id: 'toxic_swamp', label: '☠️ Rawa' },
+      { id: 'ice_peaks', label: '❄️ Es' },
+    ];
+    let aiLevels = [
+      { id: 'beginner', label: 'Beginner' },
+      { id: 'easy', label: 'Easy' },
+      { id: 'normal', label: 'Normal' },
+      { id: 'hard', label: 'Hard' },
+      { id: 'master', label: 'Master' },
+    ];
+
+    function startQuickAi() {
+      claimTeam(1);
+      draftSettings.aiLevel = draftSettings.aiLevel || 'normal';
+      socket.emit('set_ai', { aiLevel: draftSettings.aiLevel });
+      showErr(`Mode AI: ${draftSettings.aiLevel}`);
+    }
+
+    function renderAiButtons() {
+      const container = document.getElementById('aiLevelOpts');
+      if (!container) return;
+      container.innerHTML = '';
+      const opts = [{ id: null, label: '👥 PvP' }, ...aiLevels.map((l) => ({ id: l.id, label: `🤖 ${l.label}` }))];
+      for (const opt of opts) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'opt-btn' + ((draftSettings.aiLevel || null) === opt.id ? ' active' : '');
+        btn.textContent = opt.label;
+        btn.style.flex = '1 1 30%';
+        btn.onclick = () => {
+          draftSettings.aiLevel = opt.id;
+          socket.emit('set_ai', { aiLevel: opt.id });
+          renderAiButtons();
+        };
+        container.appendChild(btn);
+      }
+    }
+    let currentArenaTheme = localStorage.getItem('fw_arena') || 'general';
+
+    function applyArenaTheme(themeId, broadcast = false) {
+      if (!ARENA_THEMES.some((t) => t.id === themeId)) themeId = 'general';
+      currentArenaTheme = themeId;
+      localStorage.setItem('fw_arena', themeId);
+      ARENA_THEMES.forEach((t) => boardWrapEl.classList.remove(`theme-${t.id}`));
+      boardWrapEl.classList.add(`theme-${themeId}`);
+      renderArenaButtons();
+      if (broadcast) {
+        socket.emit('set_arena', { arena: themeId });
+      }
+    }
+
+    function renderArenaButtons() {
+      const container = document.getElementById('arenaThemeOpts');
+      if (!container) return;
+      container.innerHTML = '';
+      for (const t of ARENA_THEMES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'opt-btn' + (currentArenaTheme === t.id ? ' active' : '');
+        btn.textContent = t.label;
+        btn.style.flex = '1 1 30%';
+        btn.onclick = () => applyArenaTheme(t.id, true);
+        container.appendChild(btn);
+      }
+    }
+
+    document.getElementById('btnArena').addEventListener('click', () => {
+      const idx = ARENA_THEMES.findIndex((t) => t.id === currentArenaTheme);
+      const next = ARENA_THEMES[(idx + 1) % ARENA_THEMES.length];
+      applyArenaTheme(next.id, true);
+      showErr(`Arena: ${next.label}`);
+    });
+
+    applyArenaTheme(currentArenaTheme, false);
+
+    const settingsOverlayEl = document.getElementById('settingsOverlay');
+    document.getElementById('btnSettings').addEventListener('click', () => {
+      renderSettingButtons();
+      renderAiButtons();
+      renderArenaButtons();
+      settingsOverlayEl.classList.add('show');
+    });
+
+    function closeSettings() {
+      settingsOverlayEl.classList.remove('show');
+    }
+
+    function renderSettingButtons() {
+      const fill = (containerId, options, key, prefix) => {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        el.innerHTML = '';
+        for (const val of options) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'opt-btn' + (draftSettings[key] === val ? ' active' : '');
+          btn.textContent = `${prefix}${val}`;
+          btn.onclick = () => {
+            draftSettings[key] = val;
+            renderSettingButtons();
+          };
+          el.appendChild(btn);
+        }
+      };
+      fill('starterOpts', starterOptions, 'starterPoints', '💰');
+      fill('baseHpOpts', baseHpOptions, 'baseMaxHp', '❤');
+      fill('overStarterOpts', starterOptions, 'starterPoints', '💰');
+      fill('overBaseHpOpts', baseHpOptions, 'baseMaxHp', '❤');
+      const dmEl = document.getElementById('deckModeOpts');
+      if (dmEl) {
+        dmEl.innerHTML = '';
+        for (const opt of [
+          { id: 'faction', label: '🎯 1 Faksi (8–9 kartu)' },
+          { id: 'mix', label: '🎲 Mix Bebas (35 kartu)' },
+        ]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'opt-btn' + (draftSettings.deckMode === opt.id ? ' active' : '');
+          b.textContent = opt.label;
+          b.onclick = () => setDeckModeDraft(opt.id);
+          dmEl.appendChild(b);
+        }
+      }
+    }
+
+    function applySettingsAndRestart() {
+      closeSettings();
+      if (!myTeam) {
+        return showErr('Ambil slot P1 atau P2 dulu.');
+      }
+      socket.emit('restart_game', draftSettings);
+    }
+
+    // Cached DOM references for smooth mobile performance
+    const deckButtons = new Map();
+    const unitElements = new Map();
+
+    const gridEl = document.getElementById('grid');
+    const unitsLayerEl = document.getElementById('unitsLayer');
+    const chestLayerEl = document.getElementById('chestLayer');
+    const laneAuraLayerEl = document.getElementById('laneAuraLayer');
+    const shotsLayerEl = document.getElementById('shotsLayer');
+    const mobInfoOverlayEl = document.getElementById('mobInfoOverlay');
+    const mobInfoCardEl = document.getElementById('mobInfoCard');
+    let lastChestId = null;
+
+    const FACTION_META = {
+      plant:  { label: 'Plant 🌿', beats: 'Robot 🤖', losesTo: 'Human 🪖' },
+      robot:  { label: 'Robot 🤖', beats: 'Zombie 🧟', losesTo: 'Plant 🌿' },
+      zombie: { label: 'Zombie 🧟', beats: 'Human 🪖', losesTo: 'Robot 🤖' },
+      human:  { label: 'Human 🪖', beats: 'Plant 🌿', losesTo: 'Zombie 🧟' },
+    };
+
+    function openMobInfo(mobId) {
+      const m = mobMap.get(mobId);
+      if (!m) return;
+      const tMod = modeModifiers.tower || { cost_multiplier: 1, hp_multiplier: 1.3, attack_cooldown_multiplier: 0.9, bounty_ratio: 0.5 };
+      const wMod = modeModifiers.walker || { cost_multiplier: 1.15, hp_multiplier: 1, attack_cooldown_multiplier: 1, bounty_ratio: 0.5 };
+      const tCost = Math.round(m.base_cost * tMod.cost_multiplier);
+      const wCost = Math.round(m.base_cost * wMod.cost_multiplier);
+      const tHp = Math.round(m.base_hp * tMod.hp_multiplier);
+      const wHp = Math.round(m.base_hp * wMod.hp_multiplier);
+      const bountyT = Math.floor(tCost * (tMod.bounty_ratio || 0.5));
+      const dps = (m.base_damage / m.attack_cooldown).toFixed(1);
+      const isLeg = m.rarity === 'legendary';
+      const isRare = m.rarity === 'rare';
+      const critChance = m.crit_chance ?? (isLeg ? 0.10 : isRare ? 0.07 : 0.05);
+      const critMult = m.crit_multiplier ?? (isLeg ? 1.85 : isRare ? 1.65 : 1.50);
+      const critRange = m.crit_range ?? (isLeg ? 4 : (m.range_type === 'melee' || m.range_type === 'short') ? m.max_range + 1 : m.max_range);
+      const laneCount = (m.lane_spread || 0) * 2 + 1;
+      const fMeta = FACTION_META[m.faction] || { label: m.faction, beats: '-', losesTo: '-' };
+      const spriteSet = availableSprites[m.id];
+      const spriteUrl = typeof spriteSet === 'string' ? spriteSet : spriteSet?.idle;
+      const rarityLabel = isLeg ? '★ LEGENDARY' : isRare ? '◆ RARE' : '● COMMON';
+
+      mobInfoCardEl.className = 'mob-info-card' + (isLeg ? ' legendary' : '');
+      mobInfoCardEl.innerHTML = `
+        <div class="mob-info-head">
+          ${spriteUrl ? `<img class="mob-info-sprite" src="${spriteUrl}" alt="${m.name}" />` : `<div class="mob-info-sprite" style="display:flex;align-items:center;justify-content:center;font-size:32px">${MOB_ICONS[m.id] || '⚔️'}</div>`}
+          <div style="flex:1;min-width:0">
+            <h3 style="font-size:17px;margin-bottom:2px">${m.name}</h3>
+            <div style="font-size:11px;color:${isLeg ? '#f2cc60' : '#8b98a9'};font-weight:700">${rarityLabel} • ${fMeta.label}</div>
+          </div>
+          <button class="secondary-btn" onclick="closeMobInfo()" style="padding:5px 10px">✕</button>
+        </div>
+        <div class="mob-info-grid">
+          <div class="stat-box"><span class="lbl">Biaya (Tower / Walker)</span><span class="val">💰${tCost} / 💰${wCost}</span></div>
+          <div class="stat-box"><span class="lbl">Bounty Kalah (50%)</span><span class="val">💰${bountyT}+</span></div>
+          <div class="stat-box"><span class="lbl">HP (Tower / Walker)</span><span class="val">❤${tHp} / ❤${wHp}</span></div>
+          <div class="stat-box"><span class="lbl">Damage / DPS</span><span class="val">⚔${m.base_damage} (${dps}/s)</span></div>
+          <div class="stat-box"><span class="lbl">Jarak & Jalur</span><span class="val">${m.min_range}-${m.max_range} blk • ${laneCount > 1 ? `${laneCount} Lane ↕` : '1 Lane'}</span></div>
+          <div class="stat-box"><span class="lbl">Critical Strike</span><span class="val">${Math.round(critChance * 100)}% • ×${critMult} (⚡${critRange})</span></div>
+          <div class="stat-box"><span class="lbl">Kecepatan Jalan</span><span class="val">${m.move_speed} blk/dtk</span></div>
+          <div class="stat-box"><span class="lbl">Cooldown / Atk CD</span><span class="val">${m.spawn_cooldown}s / ${m.attack_cooldown}s</span></div>
+        </div>
+        <div class="pros-cons">
+          <div><strong style="color:#7ee787">▲ Unggul (+25% dmg):</strong> ${fMeta.beats}</div>
+          <div><strong style="color:#ffa198">▼ Lemah (-15% dmg):</strong> ${fMeta.losesTo}</div>
+        </div>
+      `;
+      mobInfoOverlayEl.classList.add('show');
+    }
+
+    function closeMobInfo() {
+      mobInfoOverlayEl.classList.remove('show');
+    }
+    const deckEl = document.getElementById('deck');
+    const statusBadgeEl = document.getElementById('statusBadge');
+    const errToastEl = document.getElementById('errToast');
+    const rotateOverlayEl = document.getElementById('rotateOverlay');
+    const spectatorBarEl = document.getElementById('spectatorBar');
+
+    function updateSpectatorBar() {
+      spectatorBarEl.classList.toggle('show', !myTeam);
+    }
+
+    function claimTeam(team) {
+      socket.emit('claim_team', { team, force: true });
+    }
+
+    function resetSlots() {
+      socket.emit('reset_slots');
+    }
+
+    const FACTION_FALLBACK = {
+      plant:  { icon: '🌿', bg: '#1e5631', border: '#56d364' },
+      zombie: { icon: '🧟', bg: '#4a2c4f', border: '#d2a8ff' },
+      human:  { icon: '🪖', bg: '#1f4e78', border: '#79c0ff' },
+      robot:  { icon: '🤖', bg: '#4b5563', border: '#e5e7eb' },
+    };
+
+    const MOB_ICONS = {
+      plant_sprout: '🌱',
+      plant_ironbark: '🪵',
+      plant_pea: '🟢',
+      plant_thorn_dart: '🌵',
+      plant_vine_whip: '🍃',
+      plant_chomper: '🪷',
+      plant_elder_titan: '🌳',
+      zombie_shambler: '🧟',
+      zombie_spitter: '🧪',
+      zombie_brute_gun: '👹',
+      zombie_bone_lancer: '💀',
+      zombie_crawler: '🕷️',
+      zombie_butcher: '🪓',
+      zombie_dread_lord: '👑',
+      human_riot: '🛡️',
+      human_rifle: '🔫',
+      human_archer: '🏹',
+      human_mortar: '💣',
+      human_brawler: '🗡️',
+      human_knight: '⚔️',
+      human_valkyrie: '🌟',
+      robot_brawler: '🦾',
+      robot_drone: '🚁',
+      robot_sniper: '🎯',
+      robot_sawbot: '🪚',
+      robot_crusher: '🔨',
+      robot_omega: '⚡',
+      plant_druid_sage: '🦌',
+      plant_solar_lotus: '🪷',
+      zombie_plague_mage: '🧪',
+      zombie_soul_archer: '🏹',
+      human_pyro_captain: '🔥',
+      human_star_sniper: '🎯',
+      robot_tesla_lord: '⚡',
+      robot_ion_cannon: '💥',
+    };
+
+    function showErr(msg) {
+      errToastEl.textContent = msg;
+      clearTimeout(errTimer);
+      errTimer = setTimeout(() => {
+        if (errToastEl.textContent === msg) errToastEl.textContent = '';
+      }, 2000);
+    }
+
+    function dismissRotateHint() {
+      rotateOverlayEl.classList.remove('enabled');
+    }
+
+    async function enterLandscape() {
+      dismissRotateHint();
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch {
+        // iOS Safari or browsers that block orientation lock will ignore silently
+      }
+    }
+
+    document.getElementById('btnFullscreen').addEventListener('click', async () => {
+      if (document.fullscreenElement) {
+        try { await document.exitFullscreen(); } catch {}
+      } else {
+        await enterLandscape();
+      }
+    });
+
+    function setMode(mode) {
+      selectedMode = mode;
+      if (mode !== 'faction_ult') activeUltFaction = null;
+      document.getElementById('btnTower').classList.toggle('active', mode === 'tower');
+      document.getElementById('btnWalker').classList.toggle('active', mode === 'walker');
+      document.getElementById('btnSell').classList.toggle('active', mode === 'sell');
+      btnUltBombEl.classList.toggle('active', mode === 'bomb');
+      btnUltLegEl.classList.toggle('active', mode === 'legendary_ult');
+      const isTargeting = mode === 'bomb' || mode === 'faction_ult' || mode === 'legendary_ult';
+      boardWrapEl.classList.toggle('targeting-active', isTargeting);
+      if (!isTargeting) clearUltHighlight();
+
+      const hintMap = {
+        tower: 'TOWER: tap sel zona tim (HP 1.3x, diam).',
+        walker: 'WALKER: tap baris mana pun untuk maju (Cost 1.15x).',
+        sell: 'JUAL: tap Tower atau Walker (masih di zona spawn) untuk refund 50%.',
+        bomb: '☄️ BOM: pilih BARIS yang mau diledakkan!',
+        legendary_ult: '⚡ LEG: pilih BARIS untuk tembak laser emas!',
+        faction_ult:
+          activeUltFaction === 'plant'
+            ? '🌿 HEAL: pilih AREA (3×5) kawan untuk disembuhkan!'
+            : activeUltFaction === 'robot'
+              ? '🤖 EMP: pilih AREA (3×5) musuh untuk di-stun!'
+              : activeUltFaction === 'zombie'
+                ? '🧟 PLAGUE: pilih BARIS musuh yang diracuni!'
+                : '🪖 FRENZY: pilih BARIS kawan untuk diberi semangat!',
+      };
+      document.getElementById('modeHint').textContent = hintMap[mode] || hintMap.tower;
+      updateDeck();
+      highlightCells();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 't') setMode('tower');
+      if (k === 'w') setMode('walker');
+      if (k === 's') setMode('sell');
+      if (k === 'b') toggleBombMode();
+    });
+
+    function setFilter(filter) {
+      activeFilter = filter;
+      document.querySelectorAll('#filterPills .filter-pill').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.filter === filter);
+      });
+      updateDeck();
+    }
+
+    function buildDeck() {
+      deckEl.innerHTML = '';
+      deckButtons.clear();
+      for (const m of mobs) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `mob-card faction-${m.faction}`;
+        if (m.rarity === 'legendary') btn.classList.add('legendary');
+        if (m.rarity === 'rare') btn.classList.add('rare');
+        const spriteSet = availableSprites[m.id];
+        const spriteUrl = typeof spriteSet === 'string' ? spriteSet : spriteSet?.idle;
+        const isCartoon = spriteUrl && spriteUrl.toLowerCase().endsWith('.png');
+        const icon = MOB_ICONS[m.id] || FACTION_FALLBACK[m.faction]?.icon || '⚔️';
+        const iconHtml = spriteUrl
+          ? `<img class="mob-card-icon${isCartoon ? ' cartoon-sprite' : ''}" src="${spriteUrl}" alt="${m.name}" />`
+          : `<span>${icon}</span>`;
+        const rangeLabel = m.range_type === 'melee'
+          ? `M ${m.min_range}-${m.max_range}`
+          : `${m.range_type[0].toUpperCase()} 1-${m.max_range}`;
+        const critSuffix = m.crit_range && m.crit_range > m.max_range ? ` ⚡${m.crit_range}` : '';
+        const laneBadge = (m.lane_spread || 0) > 0 ? `<span class="lane-tag">↕${m.lane_spread * 2 + 1}L</span>` : '';
+        const starHtml = m.rarity === 'legendary' ? `<span class="leg-star">★</span>` : '';
+        btn.innerHTML = `
+          <div class="mob-card-top">
+            ${iconHtml}
+            <span class="mob-name">${m.name}</span>
+            ${starHtml}
+          </div>
+          <div class="mob-meta">
+            <span>${rangeLabel}${critSuffix} ${laneBadge}</span>
+            <span class="mob-cost"></span>
+          </div>
+          <div class="mob-meta">
+            <span style="text-transform:capitalize">${m.rarity === 'legendary' ? '★ Legend' : m.faction}</span>
+            <span class="cd-tag"></span>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          selectedMobId = m.id;
+          updateDeck();
+        });
+        deckEl.appendChild(btn);
+        deckButtons.set(m.id, {
+          el: btn,
+          costEl: btn.querySelector('.mob-cost'),
+          cdEl: btn.querySelector('.cd-tag'),
+        });
+      }
+      updateDeck();
+    }
+
+    function selectMyFaction(faction) {
+      if (!myTeam) {
+        teamFactions[1] = faction;
+        renderFactionBar();
+        updateDeck();
+        return showErr('Ambil slot P1/P2 dulu untuk mengunci faksi.');
+      }
+      socket.emit('set_faction', { faction });
+    }
+
+    function setDeckModeDraft(mode) {
+      draftSettings.deckMode = mode;
+      socket.emit('set_deck_mode', { deckMode: mode });
+      renderSettingButtons();
+    }
+
+    function renderFactionBar() {
+      const bar = document.getElementById('factionPickerBar');
+      if (!bar) return;
+      const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
+      bar.style.display = deckMode === 'faction' ? 'flex' : 'none';
+      bar.querySelectorAll('.faction-pick-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.faction === myFaction);
+      });
+      const filterPills = document.getElementById('filterPills');
+      if (filterPills) {
+        filterPills.style.display = deckMode === 'mix' ? '' : 'none';
+      }
+      const deckElRef = document.getElementById('deck');
+      if (deckElRef) {
+        deckElRef.classList.toggle('deck-compact-faction', deckMode === 'faction');
+      }
+    }
+
+    function openGuideModal() {
+      const ov = document.getElementById('guideOverlay');
+      if (ov) ov.classList.add('show');
+    }
+
+    function closeGuideModal() {
+      const ov = document.getElementById('guideOverlay');
+      if (ov) ov.classList.remove('show');
+      try { localStorage.setItem('fw_seen_guide', '1'); } catch {}
+    }
+
+    function openDexModal() {
+      const ov = document.getElementById('dexOverlay');
+      const list = document.getElementById('dexList');
+      if (!ov || !list) return;
+      const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : null;
+      const items = deckMode === 'faction' && myFaction
+        ? mobs.filter((m) => m.faction === myFaction)
+        : mobs;
+      list.innerHTML = items.map((m) => {
+        const sp = availableSprites[m.id];
+        const url = typeof sp === 'string' ? sp : sp?.idle;
+        const icon = url ? `<img src="${url}" alt="${m.name}" style="width:36px;height:36px;object-fit:contain;" />` : (MOB_ICONS[m.id] || '⚔️');
+        const rangeTxt = m.range_type === 'melee' ? `Melee ${m.min_range}-${m.max_range}` : `${m.range_type} 1-${m.max_range}`;
+        const spreadTxt = (m.lane_spread || 0) > 0 ? ` • ↕${m.lane_spread * 2 + 1}L` : '';
+        return `
+          <div class="dex-item faction-${m.faction}${m.rarity === 'legendary' ? ' legendary' : ''}">
+            <div class="dex-icon">${icon}</div>
+            <div class="dex-info">
+              <div class="dex-name">${m.name} ${m.rarity === 'legendary' ? '<span style="color:var(--gold)">★</span>' : ''}</div>
+              <div class="dex-stats">💰${m.base_cost} • ❤️${m.base_hp} • ⚔️${m.base_damage} • ${rangeTxt}${spreadTxt}</div>
+            </div>
+          </div>`;
+      }).join('');
+      ov.classList.add('show');
+    }
+
+    function closeDexModal() {
+      const ov = document.getElementById('dexOverlay');
+      if (ov) ov.classList.remove('show');
+    }
+
+    function updateDeck() {
+      const mod = modeModifiers[selectedMode];
+      if (!mod) return;
+      const myPts = myTeam ? (lastPoints[myTeam] || 0) : 0;
+      const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
+      const myAliveLegs = myTeam ? (aliveLegendaries[myTeam] || 0) : 0;
+      const legMult = myAliveLegs > 0 ? (1 + LEGENDARY_COST_SCALE_PER_ALIVE * myAliveLegs) : 1;
+
+      renderFactionBar();
+
+      for (const m of mobs) {
+        const entry = deckButtons.get(m.id);
+        if (!entry) continue;
+        const visible =
+          deckMode === 'faction'
+            ? m.faction === myFaction
+            : activeFilter === 'all' ||
+              (activeFilter === 'legendary' ? m.rarity === 'legendary' : m.faction === activeFilter);
+        entry.el.style.display = visible ? '' : 'none';
+
+        const isLeg = m.rarity === 'legendary' || m.tier === 'legendary';
+        const cost = Math.round(m.base_cost * mod.cost_multiplier * (isLeg ? legMult : 1));
+        const cd = lastCooldowns[m.id] || 0;
+        const cantAfford = Boolean(myTeam) && myPts < cost;
+
+        entry.el.classList.toggle('selected', selectedMobId === m.id);
+        entry.el.classList.toggle('cooldown', cd > 0);
+        entry.el.classList.toggle('cant-afford', cantAfford);
+        entry.costEl.textContent = isLeg && myAliveLegs > 0
+          ? `💰${cost} (+${Math.round((legMult - 1) * 100)}%)`
+          : `💰${cost}`;
+        entry.cdEl.textContent = cd > 0 ? `${cd.toFixed(1)}s` : '';
+      }
+    }
+
+    const unitStateCache = new Map(); // unitId -> { tempState, until, lastUrl, lastUnit }
+

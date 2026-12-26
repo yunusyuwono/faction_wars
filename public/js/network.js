@@ -1,0 +1,392 @@
+    socket.on('init', (data) => {
+      if (data.roomCode) updateRoomUi(data.roomCode);
+      myTeam = data.team;
+      rows = data.rows;
+      cols = data.cols;
+      baseMaxHp = data.baseMaxHp;
+      if (data.starterOptions) starterOptions = data.starterOptions;
+      if (data.baseHpOptions) baseHpOptions = data.baseHpOptions;
+      if (data.aiLevels) aiLevels = data.aiLevels;
+      if (data.matchSettings) {
+        draftSettings = { ...draftSettings, ...data.matchSettings };
+        deckMode = data.matchSettings.deckMode || 'faction';
+      }
+      if (data.factions) teamFactions = { ...data.factions };
+      if (data.arena) applyArenaTheme(data.arena, false);
+      mobs = data.mobs || [];
+      mobMap = new Map(mobs.map((m) => [m.id, m]));
+      modeModifiers = data.modeModifiers || {};
+      assetManifest = data.assetManifest || { mobs: {} };
+      availableSprites = data.availableSprites || {};
+      selectedMobId = mobs[0]?.id || null;
+
+      // Clear old unit DOM cache on reconnect
+      unitElements.clear();
+      unitStateCache.clear();
+      unitsLayerEl.innerHTML = '';
+
+      buildGrid();
+      buildDeck();
+      renderFactionBar();
+      renderSettingButtons();
+      renderAiButtons();
+      updateSpectatorBar();
+
+      // Show Quick Guide once on first visit
+      try {
+        if (!localStorage.getItem('fw_seen_guide')) {
+          openGuideModal();
+        }
+      } catch {}
+    });
+
+    socket.on('factions_updated', (data) => {
+      if (data?.factions) {
+        teamFactions = { ...data.factions };
+        renderFactionBar();
+        updateDeck();
+      }
+    });
+
+    socket.on('settings_updated', (s) => {
+      draftSettings = { ...draftSettings, ...s };
+      if (s.deckMode) deckMode = s.deckMode;
+      if (s.factions) teamFactions = { ...s.factions };
+      baseMaxHp = s.baseMaxHp || baseMaxHp;
+      renderFactionBar();
+      renderSettingButtons();
+      renderAiButtons();
+      updateDeck();
+    });
+
+    socket.on('hazard_fx', (ev) => {
+      for (const h of ev.hits || []) {
+        triggerUnitAnim(h.id, 'hit-flash');
+        showFloatingText(h.row, h.col, `${ev.icon}-${h.dmg}`, ev.cls === 'bomb' ? 'legendary' : ev.cls);
+      }
+    });
+
+    socket.on('arena_updated', (data) => {
+      if (data?.arena) {
+        applyArenaTheme(data.arena, false);
+        const found = ARENA_THEMES.find((t) => t.id === data.arena);
+        if (found) showErr(`Arena: ${found.label}`);
+      }
+    });
+
+    socket.on('chest_spawned', (chest) => {
+      playTone(660, 880, 0.12, 'triangle', 0.055, 0);
+      playTone(990, 1320, 0.16, 'triangle', 0.055, 0.09);
+      showErr(`🎁 Bonus Chest (+${chest.reward}) muncul!`);
+    });
+
+    socket.on('chest_collected', (ev) => {
+      playSellSfx();
+      showFloatingText(ev.row, ev.col, `🎁 +${ev.reward}`, 'refund');
+      showErr(`P${ev.team} dapat Bonus Chest +${ev.reward} koin!`);
+    });
+
+    socket.on('overdrive_started', () => {
+      playTone(440, 880, 0.25, 'sawtooth', 0.06, 0);
+      playTone(660, 1100, 0.3, 'sawtooth', 0.06, 0.18);
+      showBanner('🔥 OVERDRIVE! CHEST TIAP 5 DETIK!', 'overdrive', 2600);
+      shakeBoard();
+    });
+
+    socket.on('legendary_spawned', (ev) => {
+      showBanner(`★ P${ev.team} MEMANGGIL ${ev.name.toUpperCase()}!`, 'legendary', 2300);
+      shakeBoard();
+    });
+
+    socket.on('base_critical', (ev) => {
+      playTone(720, 420, 0.18, 'square', 0.06, 0);
+      playTone(720, 420, 0.18, 'square', 0.06, 0.22);
+      showBanner(`⚠️ MARKAS P${ev.team} KRITIS! (HP ${ev.hp})`, 'alert', 2800);
+      shakeBoard();
+    });
+
+    socket.on('combo_kill', (ev) => {
+      if (ev.team === myTeam) {
+        playTone(520 + ev.count * 45, 780 + ev.count * 50, 0.12, 'triangle', 0.055);
+      }
+      showBanner(`🔥 P${ev.team} COMBO ×${ev.count}! (+${ev.bonus}💰)`, 'combo', 1400);
+      showFloatingText(ev.row, ev.col, `×${ev.count} +${ev.bonus}`, 'legendary');
+    });
+
+    socket.on('reaction_fx', (ev) => {
+      playTone(620, 980, 0.14, 'triangle', 0.06, 0);
+      playTone(300, 120, 0.2, 'sawtooth', 0.05, 0.05);
+      triggerUnitAnim(ev.targetId, 'hit-flash');
+      spawnBurst(ev.row, ev.col, ev.icon, 0);
+      showFloatingText(ev.row, ev.col, `${ev.icon}${ev.name} -${ev.bonus}`, ev.cls || 'crit');
+    });
+
+    socket.on('ult_fx', (ev) => {
+      shakeBoard(true);
+      if (ev.type === 'bomb') {
+        playTone(180, 42, 0.4, 'sawtooth', 0.1);
+        flashArena('rgba(255, 130, 40, 0.55)');
+        spawnRowFx(ev.row, 'bomb');
+        spawnMeteor(ev.row, ev.team === 2);
+        // Sequential chain explosions across the row!
+        for (let i = 0; i < 10; i++) {
+          const c = ev.team === 1 ? i * 2 : 19 - i * 2;
+          spawnBurst(ev.row, c, i % 2 === 0 ? '💥' : '🔥', i * 38);
+        }
+        (ev.hitUnits || []).forEach((h) => {
+          triggerUnitAnim(h.id, 'hit-flash');
+          setUnitTempState(h.id, 'hurt', 320);
+          showFloatingText(h.row, h.col, `-${h.dmg}`, 'crit');
+        });
+      } else if (ev.type === 'legendary') {
+        playTone(380, 980, 0.22, 'triangle', 0.085, 0);
+        playTone(220, 55, 0.38, 'sawtooth', 0.08, 0.08);
+        flashArena('rgba(242, 204, 96, 0.55)');
+        (ev.casterIds || []).forEach((id) => setUnitTempState(id, 'attack', 450));
+        (ev.rows || []).forEach((r) => {
+          spawnRowFx(r, 'legendary');
+          for (let i = 0; i < 8; i++) {
+            spawnBurst(r, i * 2.5 + 1, i % 2 === 0 ? '⚡' : '✨', i * 40);
+          }
+        });
+        (ev.hitUnits || []).forEach((h) => {
+          triggerUnitAnim(h.id, 'hit-flash');
+          setUnitTempState(h.id, 'hurt', 340);
+          showFloatingText(h.row, h.col, `⚡-${h.dmg}`, 'crit');
+        });
+      } else if (ev.type === 'faction') {
+        if (ev.faction === 'plant') {
+          playTone(440, 880, 0.28, 'triangle', 0.075);
+          flashArena('rgba(86, 211, 100, 0.42)');
+          spawnRowFx(null, 'heal');
+          (ev.healedUnits || []).forEach((h) => {
+            spawnBurst(h.row, h.col, '💚', 0);
+            showFloatingText(h.row, h.col, `+${h.heal}`, 'heal');
+          });
+        } else if (ev.faction === 'zombie') {
+          playTone(180, 90, 0.38, 'sawtooth', 0.08);
+          flashArena('rgba(137, 87, 229, 0.32)');
+          (ev.rows && ev.rows.length ? ev.rows : [null]).forEach((r) => spawnRowFx(r, 'plague'));
+          (ev.hitUnits || []).forEach((h) => {
+            spawnBurst(h.row, h.col, '☠️', 0);
+            triggerUnitAnim(h.id, 'hit-flash');
+            setUnitTempState(h.id, 'hurt', 300);
+            showFloatingText(h.row, h.col, `-${h.dmg}`, 'plague');
+          });
+        } else if (ev.faction === 'robot') {
+          playTone(880, 140, 0.25, 'square', 0.065);
+          flashArena('rgba(72, 224, 255, 0.5)');
+          spawnRowFx(null, 'emp');
+          (ev.hitUnits || []).forEach((h) => {
+            spawnLightning(h.col);
+            spawnBurst(h.row, h.col, '⚡', 0);
+            triggerUnitAnim(h.id, 'hit-flash');
+            setUnitTempState(h.id, 'hurt', 300);
+            showFloatingText(h.row, h.col, `-${h.dmg}`, 'emp');
+          });
+        } else {
+          // Human Frenzy Rally
+          playTone(392, 587, 0.22, 'triangle', 0.08, 0);
+          playTone(587, 784, 0.28, 'triangle', 0.08, 0.12);
+          flashArena('rgba(255, 196, 68, 0.45)');
+          spawnRowFx(null, 'legendary');
+          for (let r = 0; r < rows; r++) {
+            spawnBurst(r, ev.team === 1 ? 2 : 17, '🔥', r * 40);
+          }
+        }
+      }
+      showBanner(`P${ev.team}: ${ev.label}`, ev.type === 'legendary' ? 'legendary' : 'overdrive', 1900);
+    });
+
+    socket.on('tower_sold', (ev) => {
+      if (ev.team === myTeam) {
+        playSellSfx();
+      }
+      showFloatingText(ev.row, ev.col, `+${ev.refund}`, 'refund');
+    });
+
+    socket.on('team_assigned', (data) => {
+      myTeam = data.team;
+      updateSpectatorBar();
+      highlightCells();
+      updateDeck();
+    });
+
+    socket.on('error_msg', showErr);
+
+    socket.on('state_update', (state) => {
+      lastPoints = state.points;
+      if (state.baseMaxHp) baseMaxHp = state.baseMaxHp;
+      if (state.deckMode) deckMode = state.deckMode;
+      if (state.factions) teamFactions = { ...state.factions };
+      if (state.ultStatus) {
+        aliveLegendaries[1] = state.ultStatus[1]?.legCount || 0;
+        aliveLegendaries[2] = state.ultStatus[2]?.legCount || 0;
+      }
+
+      if (state.spawns && state.spawns.length > 0) {
+        const hasLeg = state.spawns.some((s) => s.isLegendary);
+        playSpawnSfx(hasLeg);
+      }
+
+      document.getElementById('hp1').style.width =
+        `${Math.max(0, (state.baseHp[1] / baseMaxHp) * 100)}%`;
+      document.getElementById('hp2').style.width =
+        `${Math.max(0, (state.baseHp[2] / baseMaxHp) * 100)}%`;
+      document.getElementById('hp1Text').textContent = state.baseHp[1];
+      document.getElementById('hp2Text').textContent = state.baseHp[2];
+      document.getElementById('pts1').textContent = state.points[1];
+      document.getElementById('pts2').textContent = state.points[2];
+
+      const roleText = myTeam ? `P${myTeam}` : 'Spectator';
+      if (state.status === 'waiting') {
+        statusBadgeEl.textContent = `${roleText} • Menunggu 2 pemain`;
+      } else if (state.status === 'playing') {
+        statusBadgeEl.textContent = `${roleText} • Berlangsung`;
+      } else {
+        statusBadgeEl.textContent = `${roleText} • Selesai`;
+      }
+
+      // Match Timer & Overdrive indicator
+      timerPillEl.textContent = state.overdrive
+        ? `🔥 ${formatTime(state.elapsed)}`
+        : formatTime(state.elapsed);
+      timerPillEl.classList.toggle('overdrive', Boolean(state.overdrive));
+
+      // Shield visuals on board edges
+      boardWrapEl.classList.toggle('shield-p1', Boolean(state.ultStatus?.[1]?.shield > 0));
+      boardWrapEl.classList.toggle('shield-p2', Boolean(state.ultStatus?.[2]?.shield > 0));
+
+      // Update Ultimate Buttons for my team (multi-faction options!)
+      const u = myTeam ? state.ultStatus?.[myTeam] : null;
+      if (u) {
+        btnUltBombEl.classList.toggle('ready-bomb', u.bombCd <= 0);
+        btnUltBombEl.textContent = u.bombCd > 0 ? `☄️ ${Math.ceil(u.bombCd)}s` : '☄️ BOM';
+
+        const fList = Array.isArray(u.readyFactions) ? u.readyFactions : (u.readyFaction ? [u.readyFaction] : []);
+        const fWrap = document.getElementById('factionUltsWrap');
+        const fIcons = { plant: '🌿', zombie: '🧟', human: '🪖', robot: '🤖' };
+        const key = `${fList.join(',')}|${u.factionCd > 0 ? Math.ceil(u.factionCd) : 0}`;
+        if (key !== lastReadyFactionsKey) {
+          lastReadyFactionsKey = key;
+          fWrap.innerHTML = '';
+          if (fList.length === 0) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ult-btn';
+            b.textContent = u.factionCd > 0 ? `✦ ${Math.ceil(u.factionCd)}s` : '✦ 3x';
+            b.onclick = () => socket.emit('use_faction_ult');
+            fWrap.appendChild(b);
+          } else {
+            for (const f of fList) {
+              const b = document.createElement('button');
+              b.type = 'button';
+              const ready = u.factionCd <= 0;
+              b.className = 'ult-btn' + (ready ? ' ready-faction' : '');
+              b.textContent = ready ? `${fIcons[f]} ULT!` : `${fIcons[f]} ${Math.ceil(u.factionCd)}s`;
+              b.title = `Ultimate ${f.toUpperCase()} (3+ unit) — pilih area/baris!`;
+              b.onclick = () => toggleFactionUltMode(f);
+              fWrap.appendChild(b);
+            }
+          }
+        }
+
+        const lReady = u.legCount > 0 && u.legendaryCd <= 0;
+        btnUltLegEl.classList.toggle('ready-legend', lReady);
+        btnUltLegEl.textContent =
+          u.legendaryCd > 0 ? `⚡ ${Math.ceil(u.legendaryCd)}s` : lReady ? '⚡ ULT!' : '⚡ LEG';
+      }
+
+      if (myTeam) {
+        lastCooldowns = state.cooldowns[myTeam] || {};
+      }
+      updateDeck();
+
+      // Diff units smoothly without recreating DOM nodes
+      const aliveIds = new Set();
+      for (const u of state.units) {
+        aliveIds.add(u.id);
+        let el = unitElements.get(u.id);
+        if (!el) {
+          el = createUnitElement(u);
+        }
+        el.style.left = `${((u.col + 0.5) / cols) * 100}%`;
+        el.style.top = `${((u.row + 0.5) / rows) * 100}%`;
+        const inSpawnZone = u.team === 1 ? Math.round(u.col) <= 3 : Math.round(u.col) >= 16;
+        const canSellThis = selectedMode === 'sell' && u.team === myTeam && (u.mode === 'tower' || (u.mode === 'walker' && inSpawnZone));
+        el.classList.toggle('sellable-unit', canSellThis);
+        const stList = Array.isArray(u.statuses) ? u.statuses : [];
+        el.classList.toggle('frenzy-active', Boolean(state.ultStatus?.[u.team]?.frenzy > 0));
+        for (const sk of ['stun', 'poison', 'slow', 'frozen', 'burn', 'berserk']) {
+          el.classList.toggle(`st-${sk}`, stList.includes(sk));
+        }
+        const stEl = el.querySelector('.unit-statuses');
+        if (stEl) {
+          const icons = { stun: '💫', poison: '☠️', slow: '🐌', frozen: '❄️', burn: '🔥', berserk: '😡' };
+          const text = stList.map((k) => icons[k] || '').join('');
+          if (stEl.textContent !== text) stEl.textContent = text;
+        }
+        const cache = unitStateCache.get(u.id);
+        if (cache) cache.lastUnit = u;
+        applyUnitAppearance(el, u, resolveUnitVisualState(u));
+        const hpPct = Math.max(0, (u.hp / u.maxHp) * 100);
+        const fill = el.querySelector('.unit-hp-fill');
+        if (fill) fill.style.width = `${hpPct}%`;
+      }
+
+      for (const [id, el] of unitElements.entries()) {
+        if (!aliveIds.has(id)) {
+          const cache = unitStateCache.get(id);
+          if (cache?.lastUnit) {
+            spawnDeadGhost(cache.lastUnit);
+          }
+          el.remove();
+          unitElements.delete(id);
+          unitStateCache.delete(id);
+        }
+      }
+
+      renderShots(state.shots);
+
+      // Render Bonus Chests (up to 4 in war zone)
+      const chests = Array.isArray(state.chests) ? state.chests : [];
+      const sig = chests.map((c) => c.id).join(',');
+      if (sig !== lastChestSig) {
+        lastChestSig = sig;
+        chestLayerEl.innerHTML = '';
+        for (const ch of chests) {
+          const cel = document.createElement('div');
+          cel.className = 'bonus-chest';
+          cel.style.left = `${((ch.col + 0.5) / cols) * 100}%`;
+          cel.style.top = `${((ch.row + 0.5) / rows) * 100}%`;
+          cel.innerHTML = `<div class="chest-icon">🎁</div><div class="chest-val">+${ch.reward}</div>`;
+          chestLayerEl.appendChild(cel);
+        }
+      }
+
+      // Game Over overlay
+      const overlay = document.getElementById('gameOverOverlay');
+      if (state.status === 'ended') {
+        if (lastGameStatus !== 'ended') {
+          playGameOverSfx(state.winner === myTeam);
+        }
+        overlay.classList.add('show');
+        const winnerText = document.getElementById('winnerText');
+        const winnerSub = document.getElementById('winnerSub');
+        if (state.winner === 'draw') {
+          winnerText.textContent = 'Seri!';
+          winnerSub.textContent = 'Kedua markas hancur bersamaan.';
+        } else {
+          winnerText.textContent = `Pemain ${state.winner} Menang!`;
+          winnerSub.textContent =
+            myTeam === state.winner
+              ? 'Selamat! Kamu berhasil menghancurkan markas lawan.'
+              : myTeam
+                ? 'Jangan menyerah, ayo coba ronde berikutnya!'
+                : `Pemain ${state.winner} memenangkan pertandingan.`;
+        }
+      } else {
+        overlay.classList.remove('show');
+      }
+      lastGameStatus = state.status;
+    });

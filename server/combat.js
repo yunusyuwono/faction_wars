@@ -1,0 +1,239 @@
+const {
+  COLS,
+  DT,
+  modeModifiers,
+  FACTION_BEATS,
+  LEGENDARY_COST_SCALE_PER_ALIVE,
+} = require('./constants');
+
+function getFactionAdvantage(attackerFaction, defenderFaction) {
+  if (!attackerFaction || !defenderFaction || attackerFaction === defenderFaction) {
+    return 0;
+  }
+  if (FACTION_BEATS[attackerFaction] === defenderFaction) return 1;
+  if (FACTION_BEATS[defenderFaction] === attackerFaction) return -1;
+  return 0;
+}
+
+function computeUnitStats(mob, mode, aliveLegendaries = 0) {
+  const mod = modeModifiers[mode];
+  const isLegendary = mob.rarity === 'legendary' || mob.tier === 'legendary';
+  const isRare = mob.rarity === 'rare' || mob.tier === 'rare';
+  const legScale = isLegendary && aliveLegendaries > 0
+    ? 1 + LEGENDARY_COST_SCALE_PER_ALIVE * aliveLegendaries
+    : 1;
+  const cost = Math.round(mob.base_cost * mod.cost_multiplier * legScale);
+  const maxHp = Math.round(mob.base_hp * mod.hp_multiplier);
+  const defaultCritChance = isLegendary ? 0.10 : isRare ? 0.07 : 0.05;
+  const defaultCritMult = isLegendary ? 1.85 : isRare ? 1.65 : 1.50;
+  const defaultCritRange = isLegendary
+    ? 4
+    : mob.range_type === 'melee' || mob.range_type === 'short'
+      ? mob.max_range + 1
+      : mob.max_range;
+  return {
+    mobId: mob.id,
+    name: mob.name,
+    faction: mob.faction,
+    rangeType: mob.range_type,
+    isLegendary,
+    mode,
+    cost,
+    bounty: Math.floor(mob.base_cost * mod.cost_multiplier * mod.bounty_ratio),
+    maxHp,
+    hp: maxHp,
+    damage: Math.round(mob.base_damage * mod.damage_multiplier),
+    critChance: mob.crit_chance ?? defaultCritChance,
+    critMultiplier: mob.crit_multiplier ?? defaultCritMult,
+    critRange: mob.crit_range ?? defaultCritRange,
+    attackCooldown: Number((mob.attack_cooldown * mod.attack_cooldown_multiplier).toFixed(2)),
+    moveSpeed: Number((mob.move_speed * mod.move_speed_multiplier).toFixed(2)),
+    minRange: mob.min_range,
+    maxRange: mob.max_range,
+    laneSpread: mob.lane_spread || 0,
+    spawnCooldown: mob.spawn_cooldown,
+    statuses: { stun: 0, poison: 0, slow: 0, frozen: 0, burn: 0 },
+    statusTick: 0,
+  };
+}
+
+function getActiveStatusList(u, gs) {
+  const list = [];
+  if (u.statuses) {
+    for (const k of ['stun', 'poison', 'slow', 'frozen', 'burn']) {
+      if (u.statuses[k] > 0) list.push(k);
+    }
+  }
+  const isBerserk =
+    (gs.frenzyTimer[u.team] > 0) ||
+    (u.hp > 0 && u.hp <= u.maxHp * 0.35 && (u.rangeType === 'melee' || u.isLegendary));
+  if (isBerserk) list.push('berserk');
+  return list;
+}
+
+function applyOnHitStatuses(room, attacker, target, isCrit, emitFn = null) {
+  if (!target.statuses) return null;
+  const id = attacker.mobId;
+  let newStatus = null;
+  if (id === 'zombie_spitter' || id === 'zombie_plague_mage') {
+    target.statuses.poison = Math.max(target.statuses.poison, 4.0);
+    newStatus = 'poison';
+  }
+  if (id === 'plant_vine_whip' || id === 'plant_druid_sage') {
+    target.statuses.slow = Math.max(target.statuses.slow, 3.0);
+    newStatus = 'slow';
+  }
+  if (id === 'zombie_soul_archer') {
+    target.statuses.frozen = Math.max(target.statuses.frozen, 2.5);
+    newStatus = 'frozen';
+  }
+  if (id === 'human_pyro_captain' || id === 'human_mortar') {
+    target.statuses.burn = Math.max(target.statuses.burn, 3.5);
+    newStatus = 'burn';
+  }
+  if (
+    (id === 'robot_crusher' || id === 'robot_tesla_lord' || id === 'robot_omega') &&
+    (isCrit || Math.random() < 0.22)
+  ) {
+    target.statuses.stun = Math.max(target.statuses.stun, 1.2);
+    newStatus = 'stun';
+  }
+
+  if (!newStatus || target.hp <= 0) return null;
+  const st = target.statuses;
+  let reaction = null;
+  if (newStatus === 'burn' && st.poison > 0) {
+    st.poison = 0;
+    target.hp -= 65;
+    reaction = { name: 'TOXIC BLAST!', icon: '💥', bonus: 65, cls: 'crit' };
+  } else if (newStatus === 'burn' && st.frozen > 0) {
+    st.frozen = 0;
+    target.hp -= 55;
+    reaction = { name: 'MELT!', icon: '💧', bonus: 55, cls: 'emp' };
+  } else if (newStatus === 'stun' && st.slow > 0) {
+    st.slow = 0;
+    target.hp -= 45;
+    reaction = { name: 'CRUSH!', icon: '🔨', bonus: 45, cls: 'legendary' };
+  } else if (newStatus === 'frozen' && st.poison > 0) {
+    st.slow = Math.max(st.slow, 3.0);
+    target.hp -= 40;
+    reaction = { name: 'FROST BITE!', icon: '🧊', bonus: 40, cls: 'emp' };
+  }
+
+  if (reaction && room) {
+    if (room.gameState.stats?.[attacker.team]) {
+      room.gameState.stats[attacker.team].reactions += 1;
+    }
+    if (emitFn) {
+      emitFn(room, 'reaction_fx', {
+        team: attacker.team,
+        row: target.row,
+        col: Number(target.col.toFixed(2)),
+        targetId: target.id,
+        ...reaction,
+      });
+    }
+  }
+  return reaction;
+}
+
+function isValidTowerZone(team, col) {
+  if (team === 1) return col >= 0 && col <= 3;
+  return col >= 16 && col <= 19;
+}
+
+function getTeamDir(team) {
+  return team === 1 ? 1 : -1;
+}
+
+function getTeamFactionCounts(room, team) {
+  const counts = { plant: 0, zombie: 0, human: 0, robot: 0 };
+  let legCount = 0;
+  for (const u of room.gameState.units) {
+    if (u.team !== team || u.hp <= 0) continue;
+    if (counts[u.faction] !== undefined) counts[u.faction]++;
+    if (u.isLegendary) legCount++;
+  }
+  const readyFactions = Object.entries(counts)
+    .filter(([, c]) => c >= 3)
+    .map(([f]) => f);
+  return { counts, readyFactions, readyFaction: readyFactions[0] || null, legCount };
+}
+
+function findClosestTarget(unit, allUnits, overrideMaxRange = null) {
+  const dir = getTeamDir(unit.team);
+  const effectiveMax = overrideMaxRange !== null ? overrideMaxRange : unit.maxRange;
+  const spread = unit.laneSpread || 0;
+  let closest = null;
+  let minScore = Infinity;
+
+  for (const other of allUnits) {
+    if (other.team === unit.team || other.hp <= 0) continue;
+    const rowDiff = Math.abs(other.row - unit.row);
+    if (rowDiff > spread) continue;
+    const dist = (other.col - unit.col) * dir;
+    if (dist >= -0.35 && dist <= effectiveMax) {
+      const score = dist + rowDiff * 0.35;
+      if (score < minScore) {
+        minScore = score;
+        closest = other;
+      }
+    }
+  }
+  return closest;
+}
+
+function canAttackEnemyBase(unit, overrideMaxRange = null) {
+  const dir = getTeamDir(unit.team);
+  const effectiveMax = overrideMaxRange !== null ? overrideMaxRange : unit.maxRange;
+  const enemyBaseCol = unit.team === 1 ? COLS - 1 : 0;
+  const distToBase = (enemyBaseCol - unit.col) * dir;
+  return distToBase >= 0 && distToBase <= effectiveMax;
+}
+
+function canWalkerAdvance(unit, allUnits) {
+  if (findClosestTarget(unit, allUnits) || canAttackEnemyBase(unit)) {
+    return false;
+  }
+  const dir = getTeamDir(unit.team);
+  const nextCol = unit.col + dir * unit.moveSpeed * DT;
+  if (nextCol < 0 || nextCol > COLS - 1) return false;
+
+  const enemyBlocking = allUnits.some((other) => {
+    if (other.team === unit.team || other.row !== unit.row || other.hp <= 0) {
+      return false;
+    }
+    const dist = (other.col - unit.col) * dir;
+    return dist >= -0.2 && dist <= 0.65;
+  });
+  return !enemyBlocking;
+}
+
+function canSellUnit(unit, team) {
+  if (!unit || unit.team !== team || unit.hp <= 0) return false;
+  if (unit.mode === 'tower') return true;
+  // Walkers CAN be sold while still inside their own spawn zone!
+  if (unit.mode === 'walker') {
+    return isValidTowerZone(team, Math.round(unit.col));
+  }
+  return false;
+}
+
+function getSellRefund(unit) {
+  return Math.floor(unit.cost * 0.5);
+}
+
+module.exports = {
+  getFactionAdvantage,
+  computeUnitStats,
+  getActiveStatusList,
+  applyOnHitStatuses,
+  isValidTowerZone,
+  getTeamDir,
+  getTeamFactionCounts,
+  findClosestTarget,
+  canAttackEnemyBase,
+  canWalkerAdvance,
+  canSellUnit,
+  getSellRefund,
+};

@@ -1,0 +1,312 @@
+    function showBanner(text, cls = 'legendary', durationMs = 2000) {
+      eventBannerEl.textContent = text;
+      eventBannerEl.className = `event-banner ${cls} show`;
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => {
+        eventBannerEl.classList.remove('show');
+      }, durationMs);
+    }
+
+    function shakeBoard(hard = false) {
+      const cls = hard ? 'shake-hard' : 'shake';
+      boardWrapEl.classList.remove('shake', 'shake-hard');
+      void boardWrapEl.offsetWidth;
+      boardWrapEl.classList.add(cls);
+    }
+
+    function flashArena(bgColor) {
+      const f = document.createElement('div');
+      f.className = 'fx-screen-flash';
+      f.style.background = bgColor;
+      shotsLayerEl.appendChild(f);
+      setTimeout(() => f.remove(), 400);
+    }
+
+    function spawnBurst(row, col, emoji, delayMs = 0) {
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = 'fx-burst';
+        el.textContent = emoji;
+        el.style.left = `${((col + 0.5) / cols) * 100}%`;
+        el.style.top = `${((row + 0.5) / rows) * 100}%`;
+        shotsLayerEl.appendChild(el);
+        setTimeout(() => el.remove(), 520);
+      }, delayMs);
+    }
+
+    function spawnLightning(col) {
+      const el = document.createElement('div');
+      el.className = 'fx-bolt';
+      el.style.left = `${((col + 0.5) / cols) * 100}%`;
+      shotsLayerEl.appendChild(el);
+      setTimeout(() => el.remove(), 360);
+    }
+
+    function spawnMeteor(row, reverse = false) {
+      const el = document.createElement('div');
+      el.className = 'fx-meteor';
+      el.style.top = `${((row + 0.5) / rows) * 100}%`;
+      if (reverse) {
+        el.style.transform = 'translateY(-50%) scaleX(-1)';
+      }
+      shotsLayerEl.appendChild(el);
+      setTimeout(() => el.remove(), 440);
+    }
+
+    function spawnRowFx(row, cls) {
+      const el = document.createElement('div');
+      el.className = `row-fx ${cls}`;
+      if (row !== null && row !== undefined) {
+        el.style.top = `${(row / rows) * 100}%`;
+      }
+      shotsLayerEl.appendChild(el);
+      setTimeout(() => el.remove(), 680);
+    }
+
+    let activeUltFaction = null; // when selectedMode === 'faction_ult'
+
+    function showFloatingText(row, col, text, extraClass = '') {
+      const el = document.createElement('div');
+      el.className = `dmg-float ${extraClass}`;
+      el.textContent = text;
+      el.style.left = `${((col + 0.5) / cols) * 100}%`;
+      el.style.top = `${((row + 0.25) / rows) * 100}%`;
+      shotsLayerEl.appendChild(el);
+      setTimeout(() => el.remove(), 700);
+    }
+
+    function triggerUnitAnim(unitId, className) {
+      if (!unitId) return;
+      const el = unitElements.get(unitId);
+      if (!el) return;
+      el.classList.remove(className);
+      void el.offsetWidth; // restart animation
+      el.classList.add(className);
+    }
+
+    function drawBeam(fromRow, fromCol, toRow, toCol, className, durationMs = 200) {
+      const wrapW = shotsLayerEl.clientWidth || 800;
+      const wrapH = shotsLayerEl.clientHeight || 200;
+      const x1 = ((fromCol + 0.5) / cols) * wrapW;
+      const y1 = ((fromRow + 0.5) / rows) * wrapH;
+      const x2 = ((toCol + 0.5) / cols) * wrapW;
+      const y2 = ((toRow + 0.5) / rows) * wrapH;
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.max(10, Math.hypot(dx, dy));
+      const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+
+      const el = document.createElement('div');
+      el.className = className;
+      el.style.left = `${x1}px`;
+      el.style.top = `${y1}px`;
+      el.style.width = `${len}px`;
+      el.style.transformOrigin = '0 50%';
+      el.style.transform = `translateY(-50%) rotate(${angle}deg)`;
+      shotsLayerEl.appendChild(el);
+      setTimeout(() => el.remove(), durationMs);
+    }
+
+    const PROJ_MAP = {
+      human_pyro_captain: { icon: '🔥', cls: 'fire' },
+      human_mortar:       { icon: '💣', cls: 'fire' },
+      human_archer:       { icon: '🏹', cls: 'arrow' },
+      human_rifle:        { icon: '➶', cls: 'arrow' },
+      human_star_sniper:  { icon: '💠', cls: 'laser' },
+      plant_pea:          { icon: '🟢', cls: 'acid' },
+      plant_thorn_dart:   { icon: '➴', cls: 'arrow' },
+      plant_druid_sage:   { icon: '🍃', cls: 'acid' },
+      plant_solar_lotus:  { icon: '✨', cls: 'fire' },
+      zombie_spitter:     { icon: '🧪', cls: 'acid' },
+      zombie_plague_mage: { icon: '☠️', cls: 'acid' },
+      zombie_bone_lancer: { icon: '🦴', cls: 'arrow' },
+      zombie_soul_archer: { icon: '❄️', cls: 'laser' },
+      zombie_brute_gun:   { icon: '💥', cls: 'fire' },
+      robot_drone:        { icon: '⚡', cls: 'laser' },
+      robot_sniper:       { icon: '🔹', cls: 'laser' },
+      robot_tesla_lord:   { icon: '⚡', cls: 'laser' },
+      robot_ion_cannon:   { icon: '🔷', cls: 'laser' },
+    };
+
+    const CUSTOM_PROJECTILES = new Set([
+      'human_rifle', 'human_archer', 'human_mortar', 'human_pyro_captain', 'human_star_sniper',
+      'plant_pea', 'plant_thorn_dart', 'plant_druid_sage', 'plant_solar_lotus',
+      'zombie_spitter', 'zombie_brute_gun', 'zombie_bone_lancer', 'zombie_plague_mage', 'zombie_soul_archer',
+      'robot_drone', 'robot_sniper', 'robot_tesla_lord', 'robot_ion_cannon',
+    ]);
+
+    const CUSTOM_MELEE_VFX = new Set([
+      'human_brawler', 'human_knight', 'human_valkyrie', 'human_riot',
+      'plant_vine_whip', 'plant_chomper', 'plant_elder_titan', 'plant_sprout', 'plant_ironbark',
+      'robot_sawbot', 'robot_brawler', 'robot_crusher', 'robot_omega',
+      'zombie_crawler', 'zombie_shambler', 'zombie_butcher', 'zombie_dread_lord',
+    ]);
+
+    const LEGENDARY_WAVE_AURA = new Set([
+      'human_valkyrie', 'plant_elder_titan', 'robot_omega', 'zombie_dread_lord',
+    ]);
+
+    function spawnMeleeVfx(s, targetRow) {
+      const midCol = (s.fromCol + s.toCol) / 2;
+      const midRow = (s.row + targetRow) / 2;
+      const isLeft = s.team === 2;
+
+      // Sync with Frame 3 (Release/Impact peak ~90ms into lunge animation)
+      setTimeout(() => {
+        if (CUSTOM_MELEE_VFX.has(s.mobId)) {
+          const slash = document.createElement('img');
+          slash.className = `melee-slash-img${isLeft ? ' flip' : ''}`;
+          slash.src = `/assets/projectiles/${s.mobId}/proj.png`;
+          slash.style.left = `${((midCol + 0.5) / cols) * 100}%`;
+          slash.style.top = `${((midRow + 0.5) / rows) * 100}%`;
+          shotsLayerEl.appendChild(slash);
+          setTimeout(() => slash.remove(), 260);
+
+          const imp = document.createElement('img');
+          imp.className = 'impact-vfx-img';
+          imp.src = `/assets/projectiles/${s.mobId}/impact.png`;
+          imp.style.left = `${((s.toCol + 0.5) / cols) * 100}%`;
+          imp.style.top = `${((targetRow + 0.5) / rows) * 100}%`;
+          shotsLayerEl.appendChild(imp);
+          setTimeout(() => imp.remove(), 300);
+        } else {
+          const clash = document.createElement('div');
+          clash.className = 'melee-clash';
+          clash.style.left = `${((midCol + 0.5) / cols) * 100}%`;
+          clash.style.top = `${((midRow + 0.5) / rows) * 100}%`;
+          shotsLayerEl.appendChild(clash);
+          setTimeout(() => clash.remove(), 200);
+        }
+
+        // Separate lane_spread wave/aura layer for the 4 melee Legendaries (uses crit_proj on CRIT!)
+        if (LEGENDARY_WAVE_AURA.has(s.mobId) && (targetRow !== s.row || s.isCrit || Math.abs(s.toCol - s.fromCol) >= 1.2)) {
+          const useCrit = s.isCrit && LEGENDARY_CRIT_VFX.has(s.mobId);
+          const wave = document.createElement('img');
+          wave.className = `lane-aura-fx${isLeft ? ' flip' : ''}`;
+          wave.src = `/assets/projectiles/${s.mobId}/${useCrit ? 'crit_proj.png' : 'wave.png'}`;
+          wave.style.left = `${((midCol + 0.5) / cols) * 100}%`;
+          wave.style.top = `${((targetRow + 0.5) / rows) * 100}%`;
+          laneAuraLayerEl.appendChild(wave);
+          setTimeout(() => wave.remove(), useCrit ? 460 : 380);
+        }
+      }, 90);
+    }
+
+    const LEGENDARY_CRIT_VFX = new Set([
+      'human_valkyrie', 'human_pyro_captain', 'human_star_sniper',
+      'plant_elder_titan', 'plant_druid_sage', 'plant_solar_lotus',
+      'robot_omega', 'robot_tesla_lord', 'robot_ion_cannon',
+      'zombie_dread_lord', 'zombie_plague_mage', 'zombie_soul_archer',
+    ]);
+
+    function spawnImpactVfx(row, col, mobId, isCrit = false) {
+      if (!CUSTOM_PROJECTILES.has(mobId)) return;
+      const useCrit = isCrit && LEGENDARY_CRIT_VFX.has(mobId);
+      const img = document.createElement('img');
+      img.className = 'impact-vfx-img';
+      img.src = `/assets/projectiles/${mobId}/${useCrit ? 'crit_impact.png' : 'impact.png'}`;
+      img.style.left = `${((col + 0.5) / cols) * 100}%`;
+      img.style.top = `${((row + 0.5) / rows) * 100}%`;
+      if (useCrit) {
+        img.style.width = 'clamp(38px, 5.8vw, 68px)';
+        img.style.height = 'clamp(38px, 5.8vw, 68px)';
+        img.style.filter = 'drop-shadow(0 0 10px rgba(242, 204, 96, 0.9))';
+      }
+      shotsLayerEl.appendChild(img);
+      setTimeout(() => img.remove(), useCrit ? 380 : 300);
+    }
+
+    function spawnFlyingProjectile(s, targetRow) {
+      const sx = ((s.fromCol + 0.5) / cols) * 100;
+      const sy = ((s.row + 0.5) / rows) * 100;
+      const ex = ((s.toCol + 0.5) / cols) * 100;
+      const ey = ((targetRow + 0.5) / rows) * 100;
+
+      if (CUSTOM_PROJECTILES.has(s.mobId)) {
+        const useCrit = s.isCrit && LEGENDARY_CRIT_VFX.has(s.mobId);
+        const wrapW = shotsLayerEl.clientWidth || 800;
+        const wrapH = shotsLayerEl.clientHeight || 200;
+        const dx = ((s.toCol - s.fromCol) / cols) * wrapW;
+        const dy = ((targetRow - s.row) / rows) * wrapH;
+        const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+
+        const img = document.createElement('img');
+        img.className = 'flying-proj-img';
+        img.src = `/assets/projectiles/${s.mobId}/${useCrit ? 'crit_proj.png' : 'proj.png'}`;
+        img.style.left = `${sx}%`;
+        img.style.top = `${sy}%`;
+        img.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
+        if (useCrit) {
+          img.style.width = 'clamp(34px, 5vw, 58px)';
+          img.style.height = 'clamp(34px, 5vw, 58px)';
+          img.style.filter = 'drop-shadow(0 0 10px rgba(242, 204, 96, 0.95))';
+        }
+        shotsLayerEl.appendChild(img);
+        requestAnimationFrame(() => {
+          img.style.left = `${ex}%`;
+          img.style.top = `${ey}%`;
+        });
+        setTimeout(() => {
+          img.remove();
+          spawnImpactVfx(targetRow, s.toCol, s.mobId, s.isCrit);
+        }, 210);
+        return;
+      }
+
+      const spec = PROJ_MAP[s.mobId] || (s.faction === 'robot' ? { icon: '⚡', cls: 'laser' } : s.faction === 'plant' ? { icon: '🍃', cls: 'acid' } : { icon: '•', cls: '' });
+      const el = document.createElement('div');
+      el.className = `flying-proj ${spec.cls}`;
+      el.textContent = spec.icon;
+      el.style.left = `${sx}%`;
+      el.style.top = `${sy}%`;
+      if (s.team === 2) el.style.transform = 'translate(-50%, -50%) scaleX(-1)';
+      shotsLayerEl.appendChild(el);
+      requestAnimationFrame(() => {
+        el.style.left = `${ex}%`;
+        el.style.top = `${ey}%`;
+      });
+      setTimeout(() => el.remove(), 230);
+    }
+
+    function renderShots(shots) {
+      if (!shots || shots.length === 0) return;
+      for (const s of shots) {
+        const targetRow = s.toRow ?? s.row;
+        playShootSfx(s.rangeType, s.isLegendary, s.isCrit);
+        triggerUnitAnim(s.attackerId, s.team === 1 ? 'lunge-p1' : 'lunge-p2');
+        setUnitTempState(s.attackerId, 'attack', 390);
+        if (s.targetId) {
+          triggerUnitAnim(s.targetId, 'hit-flash');
+          setUnitTempState(s.targetId, 'hurt', 220);
+        }
+
+        if (s.damage) {
+          const advTag = s.advantage === 1 ? '▲' : s.advantage === -1 ? '▼' : '';
+          const dmgText = s.isCrit
+            ? `CRIT! -${s.damage}${advTag}`
+            : `-${s.damage}${advTag}`;
+          const cls = s.isCrit
+            ? 'crit'
+            : s.isLegendary
+              ? 'legendary'
+              : s.advantage === 1
+                ? 'adv'
+                : s.advantage === -1
+                  ? 'dis'
+                  : '';
+          showFloatingText(targetRow, s.toCol, dmgText, cls);
+        }
+
+        if (s.isCrit && Math.hypot(s.toCol - s.fromCol, targetRow - s.row) >= 0.8) {
+          drawBeam(s.row, s.fromCol, targetRow, s.toCol, `crit-wave ${s.faction || 'human'}`, 300);
+        }
+
+        if (s.rangeType === 'melee' || s.rangeType === 'short') {
+          spawnMeleeVfx(s, targetRow);
+          continue;
+        }
+        drawBeam(s.row, s.fromCol, targetRow, s.toCol, `shot-line p${s.team}`, 170);
+        spawnFlyingProjectile(s, targetRow);
+      }
+    }
+
