@@ -1,7 +1,7 @@
 {
-  "name": "faction-wars-lan",
+  "name": "pocket-legions",
   "version": "1.0.0",
-  "description": "2-Player Real-Time LAN Defense 5x20 (Desktop & Mobile Landscape)",
+  "description": "Pocket Legions — 2-Player Real-Time LAN & Online Defense 5x20 (PvP / PvE / Co-op Boss Raid)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

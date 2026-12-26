@@ -2077,3 +2077,100 @@
 .unit.boss-unit .unit-hp-fill {
   background: linear-gradient(90deg, #f85149, #f2cc60) !important;
 }
+
+/* === Pocket Legions Animated Splash Screen & Brand Logo === */
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background:
+    radial-gradient(circle at center, rgba(120, 68, 24, 0.42), rgba(14, 18, 26, 0.98) 65%),
+    #0b0f16;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  cursor: pointer;
+  overflow: hidden;
+}
+.splash-screen.hide {
+  opacity: 0;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+.splash-logo {
+  width: min(300px, 66vw);
+  max-height: 52vh;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 26px rgba(242, 180, 60, 0.45));
+  animation: splashPopIn 0.85s cubic-bezier(0.22, 1.35, 0.36, 1) forwards, splashFloat 2.4s ease-in-out 0.85s infinite;
+}
+@keyframes splashPopIn {
+  0%   { opacity: 0; transform: scale(0.45) translateY(24px) rotate(-4deg); }
+  70%  { opacity: 1; transform: scale(1.06) translateY(-4px) rotate(1deg); }
+  100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
+}
+@keyframes splashFloat {
+  0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 10px 26px rgba(242, 180, 60, 0.45)); }
+  50%      { transform: translateY(-7px) scale(1.03); filter: drop-shadow(0 16px 34px rgba(255, 210, 90, 0.72)); }
+}
+.splash-bar {
+  width: min(220px, 56vw);
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  border: 1px solid rgba(242, 204, 96, 0.35);
+}
+.splash-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d97706, #facc15, #fef08a);
+  animation: splashLoad 1.95s ease-out forwards;
+}
+@keyframes splashLoad {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
+.splash-hint {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  animation: splashPulseText 1.2s ease-in-out infinite alternate;
+}
+@keyframes splashPulseText {
+  from { opacity: 0.4; }
+  to   { opacity: 0.9; }
+}
+.splash-particles span {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fef08a, rgba(250, 204, 21, 0));
+  animation: splashSpark 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.splash-particles span:nth-child(1) { left: 18%; top: 72%; animation-delay: 0s; }
+.splash-particles span:nth-child(2) { left: 28%; top: 34%; animation-delay: 0.4s; }
+.splash-particles span:nth-child(3) { left: 72%; top: 28%; animation-delay: 0.7s; }
+.splash-particles span:nth-child(4) { left: 82%; top: 68%; animation-delay: 1.1s; }
+.splash-particles span:nth-child(5) { left: 50%; top: 20%; animation-delay: 0.2s; }
+.splash-particles span:nth-child(6) { left: 42%; top: 78%; animation-delay: 0.9s; }
+@keyframes splashSpark {
+  0%, 100% { transform: scale(0.4) translateY(0); opacity: 0.2; }
+  50%      { transform: scale(1.6) translateY(-18px); opacity: 0.95; }
+}
+.lobby-logo-img {
+  width: 112px;
+  height: auto;
+  object-fit: contain;
+  margin: 0 auto 2px;
+  display: block;
+  filter: drop-shadow(0 4px 12px rgba(242, 180, 60, 0.35));
+}

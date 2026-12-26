@@ -1,3 +1,15 @@
+// Animated Splash Screen auto-dismiss (or tap to skip!)
+let splashDismissed = false;
+function dismissSplashScreen() {
+  if (splashDismissed) return;
+  splashDismissed = true;
+  const el = document.getElementById('splashScreen');
+  if (!el) return;
+  el.classList.add('hide');
+  setTimeout(() => el.remove(), 480);
+}
+setTimeout(dismissSplashScreen, 2100);
+
 // Start Game & Waiting Room Lobby Controller
 let lobbyModeView = 'main'; // 'main' | 'wait'
 let lobbySelectedMode = 'pvp'; // 'pvp' | 'pve' | 'raid'

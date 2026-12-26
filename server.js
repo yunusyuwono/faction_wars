@@ -511,7 +511,7 @@ function getLocalIPs() {
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
   const spriteCount = Object.keys(getAvailableSprites()).length;
-  console.log('=== Faction Wars LAN & Online Defense 5x20 ===');
+  console.log('=== Pocket Legions — LAN & Online Defense 5x20 ===');
   console.log(`- Lokal   : http://localhost:${PORT}`);
   for (const ip of getLocalIPs()) {
     console.log(`- LAN/HP  : http://${ip}:${PORT}`);

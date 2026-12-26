@@ -10,11 +10,20 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Faction Wars LAN 5x20</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>" />
+  <title>Pocket Legions</title>
+  <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
   <link rel="stylesheet" href="/css/main.css" />
 </head>
 <body>
+  <!-- Animated Splash Screen -->
+  <div id="splashScreen" class="splash-screen" onclick="dismissSplashScreen()">
+    <div class="splash-particles">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <img src="/assets/brand/logo.webp" alt="Pocket Legions" class="splash-logo" />
+    <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+    <div class="splash-hint">Ketuk untuk lanjut</div>
+  </div>
   <div class="topbar">
     <div class="team-stat">
       <span class="team-label-p1">P1</span>
@@ -148,7 +157,7 @@
   <div id="lobbyOverlay" class="overlay lobby-overlay show">
     <div class="settings-grid lobby-modal">
       <div class="lobby-header">
-        <div class="lobby-logo">⚔️ FACTION WARS <span>5×20</span></div>
+        <img src="/assets/brand/logo-sm.webp" alt="Pocket Legions" class="lobby-logo-img" />
         <div class="lobby-sub">Pilih buat ruangan baru atau masukkan kode dari teman</div>
       </div>
 
@@ -254,7 +263,7 @@
   <!-- Quick Guide Overlay (first-visit onboarding) -->
   <div id="guideOverlay" class="overlay" onclick="if (event.target === this) closeGuideModal()">
     <div class="settings-grid guide-modal">
-      <h2 style="font-size:20px; text-align:center;">⚔️ Panduan Cepat Faction Wars</h2>
+      <h2 style="font-size:20px; text-align:center;">⚔️ Panduan Cepat Pocket Legions</h2>
       <div class="guide-cards">
         <div class="guide-card">
           <div class="guide-title">1. Siklus Counter (+25% / -15%)</div>
