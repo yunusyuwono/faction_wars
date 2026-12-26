@@ -1596,6 +1596,10 @@
   background: rgba(250, 204, 21, 0.18);
   color: var(--gold);
 }
+.faction-pick-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 .deck.deck-compact-faction .mob-card {
   min-width: 124px;
   padding: 6px 8px;

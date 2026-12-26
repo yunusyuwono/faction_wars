@@ -5,25 +5,37 @@ const {
   FACTION_ULT_COOLDOWN,
   LEGENDARY_ULT_COOLDOWN,
   LEGENDARY_ULT_DAMAGE,
+  ULT_TOWER_DAMAGE_MULT,
 } = require('./constants');
 
-function triggerBombUlt(room, team, row, roomEmit) {
+function triggerBombUlt(room, team, row, targetCol, roomEmit) {
+  // Backwards compatibility if called as (room, team, row, roomEmit)
+  if (typeof targetCol === 'function') {
+    roomEmit = targetCol;
+    targetCol = null;
+  }
   const gs = room.gameState;
   gs.ultCooldowns[team].bomb = ROW_BOMB_COOLDOWN;
   if (gs.stats?.[team]) gs.stats[team].ultsUsed += 1;
   const hitUnits = [];
+  const hasCol = Number.isInteger(targetCol);
   for (const u of gs.units) {
     if (u.team !== team && u.row === row && u.hp > 0) {
-      u.hp -= ROW_BOMB_DAMAGE;
-      hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: ROW_BOMB_DAMAGE });
+      if (hasCol && Math.abs(Math.round(u.col) - targetCol) > 2) continue;
+      const dmg = u.mode === 'tower'
+        ? Math.round(ROW_BOMB_DAMAGE * ULT_TOWER_DAMAGE_MULT)
+        : ROW_BOMB_DAMAGE;
+      u.hp -= dmg;
+      hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
     }
   }
   roomEmit(room, 'ult_fx', {
     type: 'bomb',
     team,
     row,
+    col: hasCol ? targetCol : null,
     hitUnits,
-    label: `☄️ BOM BARIS! (${hitUnits.length} kena)`,
+    label: `☄️ BOM 1×5! (${hitUnits.length} kena)`,
   });
 }
 
@@ -133,8 +145,11 @@ function triggerLegendaryUlt(room, team, targetRow, roomEmit) {
   const hitUnits = [];
   for (const u of gs.units) {
     if (u.team !== team && rowsHit.includes(u.row) && u.hp > 0) {
-      u.hp -= LEGENDARY_ULT_DAMAGE;
-      hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: LEGENDARY_ULT_DAMAGE });
+      const dmg = u.mode === 'tower'
+        ? Math.round(LEGENDARY_ULT_DAMAGE * ULT_TOWER_DAMAGE_MULT)
+        : LEGENDARY_ULT_DAMAGE;
+      u.hp -= dmg;
+      hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
     }
   }
   roomEmit(room, 'ult_fx', {

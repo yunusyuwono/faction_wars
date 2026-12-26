@@ -100,8 +100,11 @@
       clearUltHighlight();
       let hlClass = null;
       let isArea = false;
-      if (selectedMode === 'bomb') hlClass = 'ult-hl-bomb';
-      else if (selectedMode === 'legendary_ult') hlClass = 'ult-hl-legendary';
+      let isBombStrip = false;
+      if (selectedMode === 'bomb') {
+        hlClass = 'ult-hl-bomb';
+        isBombStrip = true;
+      } else if (selectedMode === 'legendary_ult') hlClass = 'ult-hl-legendary';
       else if (selectedMode === 'faction_ult' && activeUltFaction) {
         hlClass = `ult-hl-${activeUltFaction}`;
         isArea = activeUltFaction === 'plant' || activeUltFaction === 'robot';
@@ -111,9 +114,11 @@
       gridEl.querySelectorAll('.cell').forEach((cell) => {
         const r = Number(cell.dataset.row);
         const c = Number(cell.dataset.col);
-        const match = isArea
-          ? Math.abs(r - row) <= 1 && Math.abs(c - col) <= 2
-          : r === row;
+        const match = isBombStrip
+          ? r === row && Math.abs(c - col) <= 2
+          : isArea
+            ? Math.abs(r - row) <= 1 && Math.abs(c - col) <= 2
+            : r === row;
         if (match) cell.classList.add(hlClass);
       });
     }
@@ -452,8 +457,8 @@
         tower: 'TOWER: tap sel zona tim (HP 1.3x, diam).',
         walker: 'WALKER: tap baris mana pun untuk maju (Cost 1.15x).',
         sell: 'JUAL: tap Tower atau Walker (masih di zona spawn) untuk refund 50%.',
-        bomb: '☄️ BOM: pilih BARIS yang mau diledakkan!',
-        legendary_ult: '⚡ LEG: pilih BARIS untuk tembak laser emas!',
+        bomb: '☄️ BOM: pilih AREA 1×5 (130 dmg, 60% ke Tower)!',
+        legendary_ult: '⚡ LEG: pilih BARIS laser emas (150 dmg, 60% ke Tower)!',
         faction_ult:
           activeUltFaction === 'plant'
             ? '🌿 HEAL: pilih AREA (3×5) kawan untuk disembuhkan!'
@@ -536,6 +541,9 @@
     }
 
     function selectMyFaction(faction) {
+      if (lastGameStatus === 'playing') {
+        return showErr('🔒 Faksi terkunci selama pertandingan berlangsung!');
+      }
       if (!myTeam) {
         teamFactions[1] = faction;
         renderFactionBar();
@@ -555,9 +563,15 @@
       const bar = document.getElementById('factionPickerBar');
       if (!bar) return;
       const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
+      const locked = lastGameStatus === 'playing';
       bar.style.display = deckMode === 'faction' ? 'flex' : 'none';
+      bar.classList.toggle('locked', locked);
       bar.querySelectorAll('.faction-pick-btn').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.faction === myFaction);
+        btn.disabled = locked && btn.dataset.faction !== myFaction;
+        btn.title = locked
+          ? 'Faksi terkunci selama pertandingan berlangsung'
+          : `Pilih faksi ${btn.dataset.faction}`;
       });
       const filterPills = document.getElementById('filterPills');
       if (filterPills) {

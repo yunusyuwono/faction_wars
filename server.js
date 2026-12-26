@@ -131,6 +131,9 @@ io.on('connection', (socket) => {
     const room = getCurrentRoom(socket);
     const team = socket.data.team;
     if (!room || !team) return;
+    if (room.gameState.status === 'playing') {
+      return socket.emit('error_msg', 'Faksi terkunci selama pertandingan berlangsung! Ubah sebelum mulai atau saat Restart.');
+    }
     if (!FACTIONS.includes(payload.faction)) return;
     room.factions[team] = payload.faction;
     roomEmit(room, 'factions_updated', { factions: room.factions });
@@ -233,10 +236,11 @@ io.on('connection', (socket) => {
     const room = getCurrentRoom(socket);
     const team = socket.data.team;
     if (!room || !team || room.gameState.status !== 'playing') return;
-    if (room.gameState.ultCooldowns[team].bomb > 0) return socket.emit('error_msg', 'Bom Baris masih cooldown.');
+    if (room.gameState.ultCooldowns[team].bomb > 0) return socket.emit('error_msg', 'Bom 1×5 masih cooldown.');
     const row = payload.row;
+    const col = Number.isInteger(payload.col) ? payload.col : null;
     if (!Number.isInteger(row) || row < 0 || row >= ROWS) return;
-    triggerBombUlt(room, team, row, roomEmit);
+    triggerBombUlt(room, team, row, col, roomEmit);
     broadcastRoomState(io, room, []);
   });
 

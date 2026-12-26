@@ -66,7 +66,11 @@ function runAiTurn(room, roomEmit) {
       }
     }
     if (gs.ultCooldowns[team].bomb <= 0 && p1Counts[bestEnemyRow] >= 2) {
-      triggerBombUlt(room, team, bestEnemyRow, roomEmit);
+      const rowEnemies = p1Units.filter((u) => u.row === bestEnemyRow);
+      const targetCol = Math.round(
+        rowEnemies.reduce((sum, u) => sum + u.col, 0) / rowEnemies.length
+      );
+      triggerBombUlt(room, team, bestEnemyRow, targetCol, roomEmit);
       return;
     }
   }

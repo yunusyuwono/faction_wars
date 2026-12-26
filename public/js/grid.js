@@ -43,7 +43,7 @@
     function onCellClick(row, col) {
       if (!myTeam) return showErr('Kamu sedang mode Spectator.');
       if (selectedMode === 'bomb') {
-        socket.emit('use_bomb', { row });
+        socket.emit('use_bomb', { row, col });
         setMode('tower');
         return;
       }

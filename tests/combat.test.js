@@ -75,3 +75,31 @@ test('economy rebalance constants applied', () => {
   assert.equal(PASSIVE_INCOME_INTERVAL, 1.5);
   assert.equal(MAX_CHESTS, 2);
 });
+
+test('option B ultimate nerf: bomb 1x5 130 dmg and leg 150 dmg with 60% to towers', () => {
+  const { triggerBombUlt, triggerLegendaryUlt } = require('../server/ultimates');
+  const room = {
+    gameState: {
+      ultCooldowns: { 1: { bomb: 0, faction: 0, legendary: 0 }, 2: { bomb: 0, faction: 0, legendary: 0 } },
+      stats: { 1: { ultsUsed: 0 }, 2: { ultsUsed: 0 } },
+      units: [
+        { id: 1, team: 1, isLegendary: true, mode: 'walker', row: 2, col: 2, hp: 500 },
+        { id: 2, team: 2, mode: 'walker', row: 2, col: 10, hp: 300 },
+        { id: 3, team: 2, mode: 'tower', row: 2, col: 11, hp: 300 },
+        { id: 4, team: 2, mode: 'walker', row: 2, col: 18, hp: 300 }, // outside 1x5 of col 10
+      ],
+    },
+  };
+  const noopEmit = () => {};
+  triggerBombUlt(room, 1, 2, 10, noopEmit);
+  assert.equal(room.gameState.units[1].hp, 170); // 300 - 130
+  assert.equal(room.gameState.units[2].hp, 222); // 300 - 78 (60% tower)
+  assert.equal(room.gameState.units[3].hp, 300); // untouched outside 1x5!
+  assert.equal(room.gameState.ultCooldowns[1].bomb, 35);
+
+  triggerLegendaryUlt(room, 1, 2, noopEmit);
+  assert.equal(room.gameState.units[1].hp, 20);  // 170 - 150
+  assert.equal(room.gameState.units[2].hp, 132); // 222 - 90 (60% tower)
+  assert.equal(room.gameState.units[3].hp, 150); // 300 - 150 (full lane)
+  assert.equal(room.gameState.ultCooldowns[1].legendary, 40);
+});
