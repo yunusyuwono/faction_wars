@@ -1414,12 +1414,30 @@
       background: rgba(8, 11, 16, 0.86);
       display: none;
       align-items: center;
-      justify-content: center;
+      justify-content: safe center;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       z-index: 50;
-      padding: 20px;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
       text-align: center;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    .overlay > * {
+      flex-shrink: 0;
+    }
+    #settingsOverlay .settings-grid,
+    #gameOverOverlay .settings-grid {
+      max-width: min(460px, 94vw);
+      max-height: calc(100dvh - 108px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
     }
 
     .overlay.show {
