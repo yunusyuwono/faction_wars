@@ -847,6 +847,63 @@
       border-color: #f2cc60;
     }
 
+    /* Dedicated separate layer for Legendary lane_spread waves/auras */
+    .lane-aura-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      overflow: hidden;
+    }
+    .lane-aura-fx {
+      position: absolute;
+      width: clamp(56px, 8.5vw, 118px);
+      height: 21%;
+      object-fit: contain;
+      transform: translate(-50%, -50%) scale(0.7);
+      pointer-events: none;
+      animation: laneAuraPop 0.36s ease-out forwards;
+      filter: drop-shadow(0 0 10px rgba(242, 204, 96, 0.7));
+    }
+    .lane-aura-fx.flip {
+      transform: translate(-50%, -50%) scaleX(-0.7) scaleY(0.7);
+      animation: laneAuraPopFlip 0.36s ease-out forwards;
+    }
+    @keyframes laneAuraPop {
+      0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.65); }
+      55% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.32); }
+    }
+    @keyframes laneAuraPopFlip {
+      0% { opacity: 0.95; transform: translate(-50%, -50%) scaleX(-0.65) scaleY(0.65); }
+      55% { opacity: 1; transform: translate(-50%, -50%) scaleX(-1.18) scaleY(1.18); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scaleX(-1.32) scaleY(1.32); }
+    }
+
+    /* Melee slash arc synced to Frame 3 (Release/Impact) */
+    .melee-slash-img {
+      position: absolute;
+      width: clamp(32px, 4.8vw, 58px);
+      height: clamp(32px, 4.8vw, 58px);
+      object-fit: contain;
+      pointer-events: none;
+      z-index: 7;
+      animation: slashPop 0.24s ease-out forwards;
+    }
+    .melee-slash-img.flip {
+      animation: slashPopFlip 0.24s ease-out forwards;
+    }
+    @keyframes slashPop {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.65); }
+      50% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.22); }
+    }
+    @keyframes slashPopFlip {
+      0% { opacity: 1; transform: translate(-50%, -50%) scaleX(-0.65) scaleY(0.65); }
+      50% { opacity: 1; transform: translate(-50%, -50%) scaleX(-1.12) scaleY(1.12); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scaleX(-1.22) scaleY(1.22); }
+    }
+
     .flying-proj-img {
       position: absolute;
       width: clamp(22px, 3.2vw, 38px);
@@ -1598,6 +1655,7 @@
       <div id="grid" class="grid"></div>
       <div id="unitsLayer" class="units-layer"></div>
       <div id="chestLayer" class="units-layer"></div>
+      <div id="laneAuraLayer" class="lane-aura-layer"></div>
       <div id="shotsLayer" class="shots-layer"></div>
     </div>
   </div>
@@ -2170,6 +2228,7 @@
     const gridEl = document.getElementById('grid');
     const unitsLayerEl = document.getElementById('unitsLayer');
     const chestLayerEl = document.getElementById('chestLayer');
+    const laneAuraLayerEl = document.getElementById('laneAuraLayer');
     const shotsLayerEl = document.getElementById('shotsLayer');
     const mobInfoOverlayEl = document.getElementById('mobInfoOverlay');
     const mobInfoCardEl = document.getElementById('mobInfoCard');
@@ -2730,6 +2789,62 @@
       'robot_drone', 'robot_sniper', 'robot_tesla_lord', 'robot_ion_cannon',
     ]);
 
+    const CUSTOM_MELEE_VFX = new Set([
+      'human_brawler', 'human_knight', 'human_valkyrie', 'human_riot',
+      'plant_vine_whip', 'plant_chomper', 'plant_elder_titan', 'plant_sprout', 'plant_ironbark',
+      'robot_sawbot', 'robot_brawler', 'robot_crusher', 'robot_omega',
+      'zombie_crawler', 'zombie_shambler', 'zombie_butcher', 'zombie_dread_lord',
+    ]);
+
+    const LEGENDARY_WAVE_AURA = new Set([
+      'human_valkyrie', 'plant_elder_titan', 'robot_omega', 'zombie_dread_lord',
+    ]);
+
+    function spawnMeleeVfx(s, targetRow) {
+      const midCol = (s.fromCol + s.toCol) / 2;
+      const midRow = (s.row + targetRow) / 2;
+      const isLeft = s.team === 2;
+
+      // Sync with Frame 3 (Release/Impact peak ~90ms into lunge animation)
+      setTimeout(() => {
+        if (CUSTOM_MELEE_VFX.has(s.mobId)) {
+          const slash = document.createElement('img');
+          slash.className = `melee-slash-img${isLeft ? ' flip' : ''}`;
+          slash.src = `/assets/projectiles/${s.mobId}/proj.png`;
+          slash.style.left = `${((midCol + 0.5) / cols) * 100}%`;
+          slash.style.top = `${((midRow + 0.5) / rows) * 100}%`;
+          shotsLayerEl.appendChild(slash);
+          setTimeout(() => slash.remove(), 260);
+
+          const imp = document.createElement('img');
+          imp.className = 'impact-vfx-img';
+          imp.src = `/assets/projectiles/${s.mobId}/impact.png`;
+          imp.style.left = `${((s.toCol + 0.5) / cols) * 100}%`;
+          imp.style.top = `${((targetRow + 0.5) / rows) * 100}%`;
+          shotsLayerEl.appendChild(imp);
+          setTimeout(() => imp.remove(), 300);
+        } else {
+          const clash = document.createElement('div');
+          clash.className = 'melee-clash';
+          clash.style.left = `${((midCol + 0.5) / cols) * 100}%`;
+          clash.style.top = `${((midRow + 0.5) / rows) * 100}%`;
+          shotsLayerEl.appendChild(clash);
+          setTimeout(() => clash.remove(), 200);
+        }
+
+        // Separate lane_spread wave/aura layer for the 4 melee Legendaries
+        if (LEGENDARY_WAVE_AURA.has(s.mobId) && (targetRow !== s.row || s.isCrit || Math.abs(s.toCol - s.fromCol) >= 1.2)) {
+          const wave = document.createElement('img');
+          wave.className = `lane-aura-fx${isLeft ? ' flip' : ''}`;
+          wave.src = `/assets/projectiles/${s.mobId}/wave.png`;
+          wave.style.left = `${((midCol + 0.5) / cols) * 100}%`;
+          wave.style.top = `${((targetRow + 0.5) / rows) * 100}%`;
+          laneAuraLayerEl.appendChild(wave);
+          setTimeout(() => wave.remove(), 380);
+        }
+      }, 90);
+    }
+
     function spawnImpactVfx(row, col, mobId) {
       if (!CUSTOM_PROJECTILES.has(mobId)) return;
       const img = document.createElement('img');
@@ -2820,15 +2935,8 @@
           drawBeam(s.row, s.fromCol, targetRow, s.toCol, `crit-wave ${s.faction || 'human'}`, 300);
         }
 
-        if (s.rangeType === 'melee' && !s.isCrit) {
-          const clash = document.createElement('div');
-          clash.className = 'melee-clash';
-          const midCol = (s.fromCol + s.toCol) / 2;
-          const midRow = (s.row + targetRow) / 2;
-          clash.style.left = `${((midCol + 0.5) / cols) * 100}%`;
-          clash.style.top = `${((midRow + 0.5) / rows) * 100}%`;
-          shotsLayerEl.appendChild(clash);
-          setTimeout(() => clash.remove(), 200);
+        if (s.rangeType === 'melee' || s.rangeType === 'short') {
+          spawnMeleeVfx(s, targetRow);
           continue;
         }
         drawBeam(s.row, s.fromCol, targetRow, s.toCol, `shot-line p${s.team}`, 170);
