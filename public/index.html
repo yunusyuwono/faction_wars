@@ -162,69 +162,90 @@
     <div id="deck" class="deck"></div>
   </div>
 
-  <!-- Start Game / Room Lobby Overlay -->
+  <!-- Start Game / Room Lobby Overlay (Single Clean Flow!) -->
   <div id="lobbyOverlay" class="overlay lobby-overlay show">
-    <div class="settings-grid lobby-modal">
-      <div class="lobby-header">
-        <button type="button" class="icon-btn lobby-reload-btn" title="Muat Ulang" aria-label="Reload" onclick="window.location.reload()">🔄</button>
-        <img src="/assets/brand/logo-sm.webp" alt="Pocket Legions" class="lobby-logo-img" />
-        <div class="lobby-sub">Pilih buat ruangan baru atau masukkan kode dari teman</div>
+    <div class="lobby-shell">
+      <div class="lobby-topbar">
+        <div class="lobby-brand">
+          <img src="/assets/brand/logo-sm.webp" alt="Pocket Legions" class="lobby-logo-inline" />
+          <div class="lobby-brand-text">
+            <div class="lb-title">Pocket Legions</div>
+            <div class="lb-sub">Defense 5×20 • PvP • PvE • Co-op Boss Raid</div>
+          </div>
+        </div>
+        <div class="lobby-top-actions">
+          <input id="playerNameInput" type="text" maxlength="14" class="lobby-name-input" placeholder="Nama kamu..." autocomplete="off" />
+          <button type="button" class="icon-btn" title="Panduan Singkat" onclick="openGuideModal()">❓</button>
+          <button type="button" class="icon-btn" title="Muat Ulang" onclick="window.location.reload()">🔄</button>
+        </div>
       </div>
 
-      <!-- View 1: Main Start Menu -->
-      <div id="lobbyMainView" class="lobby-view">
+      <!-- View 1: Main Start Menu (fits 1 landscape phone screen without scrolling!) -->
+      <div id="lobbyMainView" class="lobby-main-view">
         <div class="lobby-mode-grid">
           <button type="button" class="lobby-card pvp" onclick="lobbyCreateRoom('pvp')">
+            <div class="lc-glow"></div>
             <div class="lc-icon">⚔️</div>
-            <div class="lc-title">Buat Room PvP</div>
-            <div class="lc-desc">Lawan teman pakai kode ruangan</div>
+            <div class="lc-title">PvP Arena</div>
+            <div class="lc-desc">Duel 1v1 pakai kode room</div>
+            <span class="lc-cta">Buat Room →</span>
           </button>
           <button type="button" class="lobby-card pve" onclick="lobbyCreateRoom('pve')">
+            <div class="lc-glow"></div>
             <div class="lc-icon">🤖</div>
-            <div class="lc-title">Main PvE (AI)</div>
-            <div class="lc-desc">Solo lawan AI (Beginner → Master)</div>
+            <div class="lc-title">PvE vs AI</div>
+            <div class="lc-desc">Solo 5 level (Beginner–Master)</div>
+            <span class="lc-cta">Main Solo →</span>
           </button>
           <button type="button" class="lobby-card raid" onclick="lobbyCreateRoom('raid')">
+            <div class="lc-glow"></div>
             <div class="lc-icon">🐉</div>
             <div class="lc-title">Co-op Boss Raid</div>
-            <div class="lc-desc">Solo atau berdua lawan 3 Boss</div>
+            <div class="lc-desc">10 Wave + Final Boss kolosal</div>
+            <span class="lc-cta">Serbu Boss →</span>
           </button>
         </div>
 
-        <div class="lobby-join-box">
-          <div class="lj-label">🔑 Gabung ke Ruangan Teman</div>
-          <div class="lj-row">
-            <input
-              id="lobbyJoinInput"
-              type="text"
-              maxlength="8"
-              placeholder="Masukkan kode (cth: K7PQ)"
-              autocomplete="off"
-            />
-            <button type="button" class="secondary-btn" style="padding:0 14px; font-weight:800;" onclick="lobbyPeekRoom()">🔍 Cek</button>
-          </div>
-          <div id="lobbyRoomPreview" class="lobby-room-preview" style="display:none;"></div>
-          <div id="lobbyErrText" class="lobby-err"></div>
+        <div class="lobby-join-bar">
+          <span class="ljb-label">🔑 Punya kode?</span>
+          <input
+            id="lobbyJoinInput"
+            type="text"
+            maxlength="8"
+            placeholder="KODE ROOM (cth: K7PQ)"
+            autocomplete="off"
+          />
+          <button type="button" class="secondary-btn ljb-btn" onclick="lobbyPeekRoom()">🔍 Cek &amp; Gabung</button>
         </div>
+        <div id="lobbyRoomPreview" class="lobby-room-preview" style="display:none;"></div>
+        <div id="lobbyErrText" class="lobby-err"></div>
       </div>
 
-      <!-- View 2: Waiting Room (configure before Start!) -->
-      <div id="lobbyWaitView" class="lobby-view" style="display:none;">
-        <div class="lw-top-grid">
-          <div class="lw-room-box">
-            <div class="lw-small">KODE RUANGAN</div>
-            <div id="lwRoomCode" class="lw-code">MAIN</div>
+      <!-- View 2: Waiting Room (2-column landscape + sticky Start bar!) -->
+      <div id="lobbyWaitView" class="lobby-wait-view" style="display:none;">
+        <div class="lw-body">
+          <div class="lw-left">
+            <div class="lw-code-pill">
+              <span class="lw-small">KODE ROOM</span>
+              <span id="lwRoomCode" class="lw-code">----</span>
+            </div>
             <img id="lwQrImg" class="lw-qr" alt="QR Join" />
-            <div id="lwShareUrl" class="room-share-url">Memuat alamat LAN...</div>
-            <button type="button" class="secondary-btn" style="width:100%; font-size:11px; padding:6px;" onclick="copyRoomLink()">📋 Salin Link Main Berdua</button>
+            <div id="lwShareUrl" class="room-share-url">Memuat link...</div>
+            <button type="button" class="secondary-btn lw-copy-btn" onclick="copyRoomLink()">📋 Salin Link</button>
+            <div class="lw-players">
+              <span id="lwP1Status" class="lw-slot p1">P1: —</span>
+              <span id="lwP2Status" class="lw-slot p2">P2: —</span>
+            </div>
           </div>
 
-          <div class="lw-config-box">
-            <div class="lw-players">
-              <span id="lwP1Status" class="lw-slot p1">P1: Menunggu</span>
-              <span id="lwP2Status" class="lw-slot p2">P2: Menunggu</span>
+          <div class="lw-right">
+            <div class="lw-faction-banner" id="lwFactionBanner">
+              <div class="lfb-left">
+                <span class="lfb-label">Faksi Kamu</span>
+                <span id="lwFactionLabel" class="lfb-name">🪖 Human</span>
+              </div>
+              <button type="button" class="primary-btn lfb-btn" onclick="openFactionSelectModal(false)">🛡️ Pilih &amp; Lihat Stat</button>
             </div>
-
             <div class="lw-field">
               <label>Mode Bermain</label>
               <div class="opt-row" id="lwModeOpts"></div>
@@ -237,14 +258,15 @@
               <label>Pilih Raid Boss (Wave 10 Final Boss!)</label>
               <div class="opt-row" id="lwBossOpts" style="flex-wrap:wrap;"></div>
             </div>
-            <div class="lw-field">
-              <label>Faksi Kamu</label>
-              <div class="opt-row" id="lwFactionOpts" style="flex-wrap:wrap;"></div>
-            </div>
-            <div class="lw-field">
-              <label>Koin Awal / HP Markas</label>
-              <div class="opt-row" id="lwStarterOpts"></div>
-              <div class="opt-row" id="lwHpOpts" style="margin-top:4px;"></div>
+            <div class="lw-field-pair">
+              <div class="lw-field">
+                <label>Koin Awal</label>
+                <div class="opt-row" id="lwStarterOpts"></div>
+              </div>
+              <div class="lw-field">
+                <label>HP Markas</label>
+                <div class="opt-row" id="lwHpOpts"></div>
+              </div>
             </div>
             <div class="lw-field">
               <label>Mode Dek Kartu</label>
@@ -253,10 +275,10 @@
           </div>
         </div>
 
-        <div id="lwStartErr" class="lobby-err"></div>
-        <div class="lw-actions">
-          <button type="button" class="secondary-btn" onclick="lobbyBackToMain()">← Kembali</button>
-          <button type="button" id="btnLobbyStart" class="primary-btn" style="flex:1;" onclick="lobbyStartGame()">⚔️ MULAI PERMAINAN!</button>
+        <div class="lw-footer">
+          <button type="button" class="secondary-btn" onclick="lobbyBackToMain()">← Keluar Room</button>
+          <span id="lwStartErr" class="lobby-err" style="flex:1; text-align:center;"></span>
+          <button type="button" id="btnLobbyStart" class="primary-btn lw-start-btn" onclick="lobbyStartGame()">⚔️ MULAI PERMAINAN!</button>
         </div>
       </div>
     </div>

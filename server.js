@@ -7,9 +7,13 @@ const { Server } = require('socket.io');
 const {
   mobs,
   mobMap,
+  modeModifiers,
+  assetManifest,
   ROWS,
   COLS,
   TICK_RATE,
+  STARTER_OPTIONS,
+  BASE_HP_OPTIONS,
   FACTIONS,
   ARENA_THEMES,
   AI_LEVELS,
@@ -87,16 +91,46 @@ setInterval(() => {
 const roomEmit = (room, ev, payload) => io.to(room.code).emit(ev, payload);
 
 io.on('connection', (socket) => {
-  const queryRoom = sanitizeRoomCode(socket.handshake.query?.room || '');
-  joinSocketToRoom(io, socket, queryRoom || DEFAULT_ROOM_CODE);
+  // Send static catalog immediately — DO NOT auto-join ghost MAIN room!
+  socket.emit('welcome', {
+    rows: ROWS,
+    cols: COLS,
+    starterOptions: STARTER_OPTIONS,
+    baseHpOptions: BASE_HP_OPTIONS,
+    aiLevels: Object.entries(AI_LEVELS).map(([id, cfg]) => ({ id, label: cfg.label })),
+    mobs,
+    modeModifiers,
+    assetManifest,
+    availableSprites: getAvailableSprites(),
+  });
 
-  socket.on('create_room', () => {
-    joinSocketToRoom(io, socket, generateRoomCode());
+  socket.on('leave_room', () => {
+    const prevCode = socket.data.roomCode;
+    if (!prevCode) return;
+    const prevRoom = rooms.get(prevCode);
+    socket.leave(prevCode);
+    socket.data.roomCode = null;
+    socket.data.team = null;
+    if (prevRoom) {
+      if (prevRoom.players[1] === socket.id) prevRoom.players[1] = null;
+      if (prevRoom.players[2] === socket.id) prevRoom.players[2] = null;
+      if (!prevRoom.players[1] && !prevRoom.players[2]) prevRoom.emptySince = Date.now();
+      if (prevRoom.gameState.status === 'playing' || prevRoom.gameState.status === 'countdown') {
+        prevRoom.gameState.status = 'waiting';
+      }
+      broadcastRoomState(io, prevRoom, []);
+    }
+  });
+
+  socket.on('create_room', (payload = {}) => {
+    socket.data.playerName = payload.playerName || socket.data.playerName || '';
+    joinSocketToRoom(io, socket, generateRoomCode(), socket.data.playerName);
   });
 
   socket.on('create_lobby', (payload = {}) => {
+    socket.data.playerName = payload.playerName || socket.data.playerName || '';
     const code = generateRoomCode();
-    joinSocketToRoom(io, socket, code);
+    joinSocketToRoom(io, socket, code, socket.data.playerName);
     const room = getCurrentRoom(socket);
     if (!room) return;
     const mode = payload.mode;
@@ -166,6 +200,7 @@ io.on('connection', (socket) => {
         1: Boolean(room.players[1]),
         2: Boolean(room.players[2]),
       },
+      playerNames: room.playerNames || { 1: 'P1', 2: 'P2' },
       factions: room.factions,
     });
   });
@@ -174,7 +209,8 @@ io.on('connection', (socket) => {
     const code = sanitizeRoomCode(payload.roomCode || '');
     if (!code) return socket.emit('error_msg', 'Kode room tidak valid.');
     if (!rooms.has(code)) return socket.emit('error_msg', `Room "${code}" tidak ditemukan. Cek lagi kode dari Host!`);
-    joinSocketToRoom(io, socket, code);
+    socket.data.playerName = payload.playerName || socket.data.playerName || '';
+    joinSocketToRoom(io, socket, code, socket.data.playerName);
   });
 
   socket.on('claim_team', (payload = {}) => {

@@ -499,19 +499,24 @@
       const ov = document.getElementById('factionSelectOverlay');
       if (ov) ov.classList.remove('show');
       const chosen = preMatchFactionDraft || 'human';
-      if (!myTeam) {
-        return showErr('Ambil slot P1 atau P2 dulu.');
+      if (myTeam) {
+        teamFactions[myTeam] = chosen;
+        socket.emit('set_faction', { faction: chosen });
+      } else {
+        teamFactions[1] = chosen;
       }
-      const payload = { ...draftSettings, deckMode: 'faction' };
-      if (myTeam === 1) payload.p1Faction = chosen;
-      else payload.p2Faction = chosen;
-
+      renderFactionBar();
+      updateDeck();
+      if (typeof renderLobbyWaitUi === 'function' && lobbyModeView === 'wait') {
+        renderLobbyWaitUi();
+        return;
+      }
       if (factionSelectShouldRestart || lastGameStatus === 'ended') {
         factionSelectShouldRestart = false;
+        const payload = { ...draftSettings, deckMode: 'faction' };
+        if (myTeam === 1) payload.p1Faction = chosen;
+        else payload.p2Faction = chosen;
         socket.emit('restart_game', payload);
-      } else {
-        socket.emit('set_deck_mode', { deckMode: 'faction' });
-        socket.emit('set_faction', { faction: chosen });
       }
     }
 

@@ -103,6 +103,7 @@ function getOrCreateRoom(code) {
       matchSettings,
       arena: 'general',
       factions: { 1: 'human', 2: 'zombie' },
+      playerNames: { 1: 'P1', 2: 'P2' },
       players: { 1: null, 2: null },
       nextUnitId: 1,
       pendingSpawns: [],
@@ -191,6 +192,7 @@ function broadcastRoomState(io, room, shots = []) {
       1: Boolean(room.players[1]),
       2: Boolean(room.players[2]),
     },
+    playerNames: room.playerNames || { 1: 'P1', 2: 'P2' },
     stats: gs.status === 'ended' ? gs.stats : undefined,
     units: gs.units.map((u) => ({
       id: u.id,
@@ -277,7 +279,13 @@ function assignTeamInRoom(socket, room, team) {
   }
 }
 
-function joinSocketToRoom(io, socket, requestedCode) {
+function sanitizePlayerName(raw, fallback) {
+  if (!raw || typeof raw !== 'string') return fallback;
+  const cleaned = raw.trim().replace(/[<>]/g, '').slice(0, 14);
+  return cleaned || fallback;
+}
+
+function joinSocketToRoom(io, socket, requestedCode, playerName = '') {
   const prevCode = socket.data.roomCode;
   if (prevCode) {
     const prevRoom = rooms.get(prevCode);
@@ -300,11 +308,14 @@ function joinSocketToRoom(io, socket, requestedCode) {
   let initialTeam = null;
   if (!room.players[1]) initialTeam = 1;
   else if (!room.players[2]) initialTeam = 2;
-  if (initialTeam) room.players[initialTeam] = socket.id;
+  if (initialTeam) {
+    room.players[initialTeam] = socket.id;
+    room.playerNames[initialTeam] = sanitizePlayerName(playerName || socket.data.playerName, `P${initialTeam}`);
+  }
   socket.data.team = initialTeam;
 
   console.log(
-    `[JOIN] ${socket.id.slice(0, 6)} -> Room:${room.code} ${initialTeam ? `P${initialTeam}` : 'Spectator'} | IP:${socket.handshake.address}`
+    `[JOIN] ${socket.id.slice(0, 6)} (${room.playerNames[initialTeam] || 'Spec'}) -> Room:${room.code} ${initialTeam ? `P${initialTeam}` : 'Spectator'} | IP:${socket.handshake.address}`
   );
 
   socket.emit('init', {
@@ -315,6 +326,7 @@ function joinSocketToRoom(io, socket, requestedCode) {
     baseMaxHp: room.gameState.baseMaxHp,
     matchSettings: room.matchSettings,
     factions: room.factions,
+    playerNames: room.playerNames,
     arena: room.arena,
     starterOptions: STARTER_OPTIONS,
     baseHpOptions: BASE_HP_OPTIONS,
@@ -335,6 +347,7 @@ function getCurrentRoom(socket) {
 module.exports = {
   rooms,
   sanitizeRoomCode,
+  sanitizePlayerName,
   generateRoomCode,
   randomChestTimer,
   createInitialState,

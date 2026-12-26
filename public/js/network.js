@@ -1,3 +1,26 @@
+    socket.on('welcome', (data) => {
+      rows = data.rows;
+      cols = data.cols;
+      if (data.starterOptions) starterOptions = data.starterOptions;
+      if (data.baseHpOptions) baseHpOptions = data.baseHpOptions;
+      if (data.aiLevels) aiLevels = data.aiLevels;
+      mobs = data.mobs || [];
+      mobMap = new Map(mobs.map((m) => [m.id, m]));
+      modeModifiers = data.modeModifiers || {};
+      assetManifest = data.assetManifest || { mobs: {} };
+      availableSprites = data.availableSprites || {};
+      selectedMobId = mobs[0]?.id || null;
+      buildGrid();
+      buildDeck();
+      renderSettingButtons();
+      renderAiButtons();
+      showLobbyMain();
+      // If opened via ?room=CODE or QR scan, preview room settings first before joining!
+      if (initialUrlRoom) {
+        lobbyPeekRoom(initialUrlRoom);
+      }
+    });
+
     socket.on('init', (data) => {
       if (data.roomCode) updateRoomUi(data.roomCode);
       myTeam = data.team;
@@ -13,6 +36,7 @@
         gameMode = data.matchSettings.gameMode || 'pvp';
       }
       if (data.factions) teamFactions = { ...data.factions };
+      if (data.playerNames) roomPlayerNames = { ...data.playerNames };
       if (data.arena) applyArenaTheme(data.arena, false);
       mobs = data.mobs || [];
       mobMap = new Map(mobs.map((m) => [m.id, m]));
@@ -21,7 +45,6 @@
       availableSprites = data.availableSprites || {};
       selectedMobId = mobs[0]?.id || null;
 
-      // Clear old unit DOM cache on reconnect
       unitElements.clear();
       unitStateCache.clear();
       unitsLayerEl.innerHTML = '';
@@ -32,17 +55,10 @@
       renderSettingButtons();
       renderAiButtons();
       updateSpectatorBar();
-
-      // Keep players in the clean Start Game / Room Lobby until Host clicks MULAI!
-      if (lobbyHasAutoEnteredWait) {
-        showLobbyWait();
-      } else {
-        showLobbyMain();
-      }
+      showLobbyWait();
     });
 
     socket.on('lobby_created', () => {
-      lobbyHasAutoEnteredWait = true;
       showLobbyWait();
     });
 
@@ -440,20 +456,28 @@
         }
       }
 
+      if (state.playerNames) roomPlayerNames = { ...state.playerNames };
+      const p1Label = document.querySelector('.team-label-p1');
+      const p2Label = document.querySelector('.team-label-p2');
+      if (p1Label) p1Label.textContent = roomPlayerNames[1] || 'P1';
+      if (p2Label) p2Label.textContent = state.gameMode === 'raid' ? 'BOSS' : (state.aiLevel ? 'AI' : (roomPlayerNames[2] || 'P2'));
+
       // Auto-dismiss lobby as soon as match starts countdown or playing; update player slots while waiting
       if (state.status === 'countdown' || state.status === 'playing') {
         hideLobby();
       } else if (state.status === 'waiting') {
         const p1El = document.getElementById('lwP1Status');
         const p2El = document.getElementById('lwP2Status');
-        if (p1El) p1El.textContent = state.playersConnected?.[1] ? 'P1: ✅ Siap' : 'P1: Menunggu...';
+        const n1 = roomPlayerNames[1] || 'P1';
+        const n2 = roomPlayerNames[2] || 'P2';
+        if (p1El) p1El.textContent = state.playersConnected?.[1] ? `${n1} ✅` : 'P1: Kosong';
         if (p2El) {
           if (state.gameMode === 'raid') {
-            p2El.textContent = state.playersConnected?.[2] ? 'P2 (Co-op): ✅ Siap' : 'P2 (Co-op): Opsional';
+            p2El.textContent = state.playersConnected?.[2] ? `${n2} ✅ (Co-op)` : 'Co-op: Opsional';
           } else if (state.aiLevel) {
-            p2El.textContent = `P2: 🤖 AI (${state.aiLevel})`;
+            p2El.textContent = `🤖 AI (${state.aiLevel})`;
           } else {
-            p2El.textContent = state.playersConnected?.[2] ? 'P2: ✅ Siap' : 'P2: Menunggu...';
+            p2El.textContent = state.playersConnected?.[2] ? `${n2} ✅` : 'P2: Menunggu...';
           }
         }
       }

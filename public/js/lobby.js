@@ -15,12 +15,31 @@ function dismissSplashScreen() {
   el.classList.add('hide');
   setTimeout(() => el.remove(), 480);
 }
-setTimeout(dismissSplashScreen, 2100);
+setTimeout(dismissSplashScreen, 1950);
 
-// Start Game & Waiting Room Lobby Controller
+// Unified Start Game & Waiting Room Lobby Controller
 let lobbyModeView = 'main'; // 'main' | 'wait'
 let lobbySelectedMode = 'pvp'; // 'pvp' | 'pve' | 'raid'
-let lobbyHasAutoEnteredWait = Boolean(initialUrlRoom);
+let pendingJoinRoomCode = null;
+let roomPlayerNames = { 1: 'P1', 2: 'P2' };
+
+function getPlayerName() {
+  const input = document.getElementById('playerNameInput');
+  const val = (input?.value || localStorage.getItem('pl_player_name') || '').trim().slice(0, 14);
+  return val;
+}
+
+(function initPlayerNameInput() {
+  const input = document.getElementById('playerNameInput');
+  if (!input) return;
+  try {
+    const saved = localStorage.getItem('pl_player_name') || '';
+    if (saved) input.value = saved;
+  } catch {}
+  input.addEventListener('input', () => {
+    try { localStorage.setItem('pl_player_name', input.value.trim().slice(0, 14)); } catch {}
+  });
+})();
 
 function showLobbyMain() {
   lobbyModeView = 'main';
@@ -59,15 +78,14 @@ function setLobbyErr(msg) {
 
 function lobbyCreateRoom(mode) {
   lobbySelectedMode = mode;
-  setLobbyErr('');
+  setLobbyErr('Membuat ruangan...');
   socket.emit('create_lobby', {
     mode,
+    playerName: getPlayerName(),
     aiLevel: mode === 'pve' ? (draftSettings.aiLevel || 'normal') : null,
     arena: currentArenaTheme,
   });
 }
-
-let pendingJoinRoomCode = null;
 
 function lobbyPeekRoom(explicitCode = null) {
   const input = document.getElementById('lobbyJoinInput');
@@ -103,27 +121,22 @@ function renderRoomPreview(data) {
       : data.aiLevel
         ? `🤖 PvE (AI: ${data.aiLevel})`
         : '⚔️ PvP (2 Pemain)';
-  const deckLabel = data.deckMode === 'mix' ? '🎲 Mix Bebas (36)' : '🎯 1 Faksi (9)';
-  const statusLabel =
-    data.status === 'waiting'
-      ? '⏳ Menunggu Pemain'
-      : data.status === 'playing'
-        ? '🔥 Sedang Bermain'
-        : 'Selesai';
-  const slotP2 = data.playersConnected?.[2] ? 'Penuh (masuk sbg Spectator)' : 'Kosong (P2)';
+  const deckLabel = data.deckMode === 'mix' ? '🎲 Mix (36)' : '🎯 1 Faksi (9)';
+  const hostName = data.playerNames?.[1] || 'P1';
+  const slotP2 = data.playersConnected?.[2] ? 'Penuh (Spectator)' : 'Kosong (P2)';
 
   box.style.display = 'flex';
   box.innerHTML = `
     <div class="lrp-head">
       <span class="lrp-code">🔑 ${data.roomCode}</span>
-      <span class="lrp-status">${statusLabel}</span>
+      <span class="lrp-status">Host: ${hostName}</span>
     </div>
     <div class="lrp-grid">
       <div><span>Mode:</span> <b>${modeLabel}</b></div>
       <div><span>Arena:</span> <b>${(data.arena || 'general').toUpperCase()}</b></div>
-      <div><span>Koin Awal:</span> <b>💰${data.starterPoints}</b></div>
-      <div><span>HP Markas:</span> <b>❤️${data.baseMaxHp}</b></div>
-      <div><span>Dek Kartu:</span> <b>${deckLabel}</b></div>
+      <div><span>Koin:</span> <b>💰${data.starterPoints}</b></div>
+      <div><span>HP:</span> <b>❤️${data.baseMaxHp}</b></div>
+      <div><span>Dek:</span> <b>${deckLabel}</b></div>
       <div><span>Slot P2:</span> <b>${slotP2}</b></div>
     </div>
     <div class="lrp-actions">
@@ -143,8 +156,10 @@ function lobbyCancelPreview() {
 function lobbyConfirmJoin() {
   if (!pendingJoinRoomCode) return;
   setLobbyErr('Bergabung...');
-  lobbyHasAutoEnteredWait = true;
-  socket.emit('join_room', { roomCode: pendingJoinRoomCode });
+  socket.emit('join_room', {
+    roomCode: pendingJoinRoomCode,
+    playerName: getPlayerName(),
+  });
 }
 
 function lobbyJoinByCode() {
@@ -152,7 +167,13 @@ function lobbyJoinByCode() {
 }
 
 function lobbyBackToMain() {
-  lobbyHasAutoEnteredWait = false;
+  socket.emit('leave_room');
+  pendingJoinRoomCode = null;
+  const prevBox = document.getElementById('lobbyRoomPreview');
+  if (prevBox) prevBox.style.display = 'none';
+  const url = new URL(window.location.href);
+  url.searchParams.delete('room');
+  window.history.replaceState({}, '', url.toString());
   showLobbyMain();
 }
 
@@ -180,7 +201,7 @@ async function refreshLobbyShareUi() {
   if (qrEl) {
     qrEl.style.display = 'block';
     qrEl.onerror = () => { qrEl.style.display = 'none'; };
-    qrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=148x148&margin=5&data=${encodeURIComponent(shareUrl)}`;
+    qrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=128x128&margin=4&data=${encodeURIComponent(shareUrl)}`;
   }
 }
 
@@ -192,12 +213,19 @@ function renderLobbyWaitUi() {
   else if (draftSettings.aiLevel) lobbySelectedMode = 'pve';
   else lobbySelectedMode = 'pvp';
 
+  const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
+  const fLabel = document.getElementById('lwFactionLabel');
+  if (fLabel) {
+    const fNames = { plant: '🌿 Plant', zombie: '🧟 Zombie', human: '🪖 Human', robot: '🤖 Robot' };
+    fLabel.textContent = fNames[myFaction] || '🪖 Human';
+  }
+
   const modeEl = document.getElementById('lwModeOpts');
   if (modeEl) {
     modeEl.innerHTML = '';
     for (const m of [
       { id: 'pvp', label: '⚔️ PvP' },
-      { id: 'pve', label: '🤖 PvE (AI)' },
+      { id: 'pve', label: '🤖 PvE' },
       { id: 'raid', label: '🐉 Co-op' },
     ]) {
       const b = document.createElement('button');
@@ -263,10 +291,10 @@ function renderLobbyWaitUi() {
     bossOpts.innerHTML = '';
     const activeBossId = draftSettings.raidBossId || 'boss_human_king_arthur';
     for (const boss of [
-      { id: 'boss_human_king_arthur', label: '🛡️ Arthur (12k HP)' },
-      { id: 'boss_plant_worldtree_wyrm', label: '🌿 Yggdrasil (14k HP)' },
-      { id: 'boss_zombie_grave_behemoth', label: '☠️ Plague (13k HP)' },
-      { id: 'boss_robot_clockwork_leviathan', label: '⚙️ Chrono (16k HP)' },
+      { id: 'boss_human_king_arthur', label: '🛡️ Arthur (12k)' },
+      { id: 'boss_plant_worldtree_wyrm', label: '🌿 Yggdrasil (14k)' },
+      { id: 'boss_zombie_grave_behemoth', label: '☠️ Plague (13k)' },
+      { id: 'boss_robot_clockwork_leviathan', label: '⚙️ Chrono (16k)' },
     ]) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -278,35 +306,6 @@ function renderLobbyWaitUi() {
         renderLobbyWaitUi();
       };
       bossOpts.appendChild(b);
-    }
-  }
-
-  const fOpts = document.getElementById('lwFactionOpts');
-  if (fOpts) {
-    const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
-    fOpts.innerHTML = '';
-    for (const f of [
-      { id: 'plant', label: '🌿 Plant' },
-      { id: 'zombie', label: '🧟 Zombie' },
-      { id: 'human', label: '🪖 Human' },
-      { id: 'robot', label: '🤖 Robot' },
-    ]) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'opt-btn' + (myFaction === f.id ? ' active' : '');
-      b.textContent = f.label;
-      b.onclick = () => {
-        if (myTeam) {
-          teamFactions[myTeam] = f.id;
-          socket.emit('set_faction', { faction: f.id });
-        } else {
-          teamFactions[1] = f.id;
-        }
-        renderLobbyWaitUi();
-        renderFactionBar();
-        updateDeck();
-      };
-      fOpts.appendChild(b);
     }
   }
 
@@ -340,7 +339,7 @@ function renderLobbyWaitUi() {
   if (dkOpts) {
     dkOpts.innerHTML = '';
     for (const opt of [
-      { id: 'faction', label: '🎯 1 Faksi' },
+      { id: 'faction', label: '🎯 1 Faksi (9)' },
       { id: 'mix', label: '🎲 Mix (36)' },
     ]) {
       const b = document.createElement('button');
@@ -352,7 +351,6 @@ function renderLobbyWaitUi() {
     }
   }
 
-  // Host (P1) controls settings & Start; Join Player (P2) reads settings & picks faction
   const isHost = myTeam !== 2;
   for (const id of ['lwModeOpts', 'lwAiOpts', 'lwBossOpts', 'lwStarterOpts', 'lwHpOpts', 'lwDeckOpts']) {
     const el = document.getElementById(id);
@@ -362,10 +360,10 @@ function renderLobbyWaitUi() {
   const startBtn = document.getElementById('btnLobbyStart');
   if (startBtn) {
     startBtn.disabled = !isHost;
-    startBtn.textContent = isHost ? '⚔️ MULAI PERMAINAN!' : '⏳ Menunggu Host Memulai...';
+    startBtn.textContent = isHost ? '⚔️ MULAI!' : '⏳ Tunggu Host...';
   }
 }
 
 document.getElementById('lobbyJoinInput')?.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') lobbyJoinByCode();
+  if (e.key === 'Enter') lobbyPeekRoom();
 });
