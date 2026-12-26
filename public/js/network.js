@@ -33,14 +33,17 @@
       renderAiButtons();
       updateSpectatorBar();
 
-      // Show Quick Guide once on first visit; otherwise open Pre-Match Faction Select
-      try {
-        if (!localStorage.getItem('fw_seen_guide')) {
-          openGuideModal();
-        } else if (deckMode === 'faction') {
-          openFactionSelectModal(false);
-        }
-      } catch {}
+      // Keep players in the clean Start Game / Room Lobby until Host clicks MULAI!
+      if (lobbyHasAutoEnteredWait) {
+        showLobbyWait();
+      } else {
+        showLobbyMain();
+      }
+    });
+
+    socket.on('lobby_created', () => {
+      lobbyHasAutoEnteredWait = true;
+      showLobbyWait();
     });
 
     socket.on('factions_updated', (data) => {
@@ -61,6 +64,7 @@
       renderSettingButtons();
       renderAiButtons();
       updateDeck();
+      if (lobbyModeView === 'wait' && typeof renderLobbyWaitUi === 'function') renderLobbyWaitUi();
     });
 
     socket.on('hazard_fx', (ev) => {
@@ -238,7 +242,10 @@
       updateDeck();
     });
 
-    socket.on('error_msg', showErr);
+    socket.on('error_msg', (msg) => {
+      showErr(msg);
+      if (typeof setLobbyErr === 'function') setLobbyErr(msg);
+    });
 
     socket.on('state_update', (state) => {
       lastPoints = state.points;
@@ -409,6 +416,24 @@
           cel.style.top = `${((ch.row + 0.5) / rows) * 100}%`;
           cel.innerHTML = `<div class="chest-icon">🎁</div><div class="chest-val">+${ch.reward}</div>`;
           chestLayerEl.appendChild(cel);
+        }
+      }
+
+      // Auto-dismiss lobby as soon as match starts countdown or playing; update player slots while waiting
+      if (state.status === 'countdown' || state.status === 'playing') {
+        hideLobby();
+      } else if (state.status === 'waiting') {
+        const p1El = document.getElementById('lwP1Status');
+        const p2El = document.getElementById('lwP2Status');
+        if (p1El) p1El.textContent = state.playersConnected?.[1] ? 'P1: ✅ Siap' : 'P1: Menunggu...';
+        if (p2El) {
+          if (state.gameMode === 'raid') {
+            p2El.textContent = state.playersConnected?.[2] ? 'P2 (Co-op): ✅ Siap' : 'P2 (Co-op): Opsional';
+          } else if (state.aiLevel) {
+            p2El.textContent = `P2: 🤖 AI (${state.aiLevel})`;
+          } else {
+            p2El.textContent = state.playersConnected?.[2] ? 'P2: ✅ Siap' : 'P2: Menunggu...';
+          }
         }
       }
 

@@ -1913,3 +1913,125 @@
 .scorecard-table th:first-child, .scorecard-table td:first-child { text-align: left; color: var(--muted); font-weight: 700; }
 .scorecard-table .p1-col { color: var(--p1-light); font-weight: 800; }
 .scorecard-table .p2-col { color: var(--p2-light); font-weight: 800; }
+
+/* === Start Game & Room Lobby Overlay === */
+.lobby-overlay {
+  background: radial-gradient(circle at top, rgba(22, 32, 48, 0.94), rgba(8, 11, 16, 0.96));
+  backdrop-filter: blur(6px);
+  z-index: 60;
+}
+.lobby-modal {
+  max-width: 720px;
+  width: 95vw;
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  gap: 12px;
+  padding: 14px;
+}
+.lobby-header { text-align: center; }
+.lobby-logo {
+  font-size: clamp(20px, 4vw, 28px);
+  font-weight: 900;
+  color: var(--gold);
+  letter-spacing: 0.06em;
+}
+.lobby-logo span {
+  font-size: 0.58em;
+  color: var(--accent-light);
+  vertical-align: middle;
+}
+.lobby-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.lobby-view { display: flex; flex-direction: column; gap: 12px; }
+.lobby-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+@media (max-width: 560px) {
+  .lobby-mode-grid { grid-template-columns: 1fr; }
+}
+.lobby-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.lobby-card:hover { transform: translateY(-2px); border-color: var(--gold); box-shadow: 0 0 12px rgba(242, 204, 96, 0.3); }
+.lobby-card.pvp { border-color: rgba(88, 166, 255, 0.55); }
+.lobby-card.pve { border-color: rgba(86, 211, 100, 0.55); }
+.lobby-card.raid { border-color: rgba(248, 81, 73, 0.65); }
+.lc-icon { font-size: 26px; line-height: 1; }
+.lc-title { font-size: 14px; font-weight: 900; }
+.lc-desc { font-size: 11px; color: var(--muted); text-align: center; }
+.lobby-join-box {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lj-label { font-size: 12px; font-weight: 800; color: var(--gold); text-align: left; }
+.lj-row { display: flex; gap: 8px; }
+.lj-row input {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.lobby-err { font-size: 12px; font-weight: 700; color: #ff7b72; min-height: 16px; }
+.lw-top-grid {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 10px;
+  text-align: left;
+}
+@media (max-width: 600px) {
+  .lw-top-grid { grid-template-columns: 1fr; }
+}
+.lw-room-box {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.lw-small { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 0.08em; }
+.lw-code { font-size: 26px; font-weight: 900; letter-spacing: 0.16em; color: var(--gold); line-height: 1.05; }
+.lw-qr { width: 128px; height: 128px; border-radius: 8px; background: #fff; padding: 4px; }
+.lw-config-box { display: flex; flex-direction: column; gap: 8px; }
+.lw-players { display: flex; gap: 6px; flex-wrap: wrap; }
+.lw-slot {
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+}
+.lw-slot.p1 { color: var(--p1-light); border-color: rgba(86, 211, 100, 0.45); }
+.lw-slot.p2 { color: var(--p2-light); border-color: rgba(248, 81, 73, 0.45); }
+.lw-field label { font-size: 10px; font-weight: 800; color: var(--muted); display: block; margin-bottom: 3px; }
+.lw-actions { display: flex; gap: 8px; }

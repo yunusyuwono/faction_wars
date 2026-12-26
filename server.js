@@ -93,9 +93,55 @@ io.on('connection', (socket) => {
     joinSocketToRoom(io, socket, generateRoomCode());
   });
 
+  socket.on('create_lobby', (payload = {}) => {
+    const code = generateRoomCode();
+    joinSocketToRoom(io, socket, code);
+    const room = getCurrentRoom(socket);
+    if (!room) return;
+    const mode = payload.mode;
+    if (mode === 'raid') {
+      room.matchSettings.gameMode = 'raid';
+      room.matchSettings.aiLevel = null;
+    } else if (mode === 'pve') {
+      room.matchSettings.gameMode = 'pvp';
+      room.matchSettings.aiLevel = payload.aiLevel && AI_LEVELS[payload.aiLevel] ? payload.aiLevel : 'normal';
+    } else {
+      room.matchSettings.gameMode = 'pvp';
+      room.matchSettings.aiLevel = null;
+    }
+    if (payload.arena && ARENA_THEMES.includes(payload.arena)) {
+      room.arena = payload.arena;
+      roomEmit(room, 'arena_updated', { arena: room.arena });
+    }
+    room.gameState.status = 'waiting';
+    roomEmit(room, 'settings_updated', {
+      starterPoints: room.matchSettings.starterPoints,
+      baseMaxHp: room.matchSettings.baseMaxHp,
+      aiLevel: room.matchSettings.aiLevel,
+      deckMode: room.matchSettings.deckMode,
+      gameMode: room.matchSettings.gameMode,
+      factions: room.factions,
+    });
+    socket.emit('lobby_created', { roomCode: code, mode: mode || 'pvp' });
+    broadcastRoomState(io, room, []);
+  });
+
+  socket.on('start_game', (payload = {}) => {
+    const room = getCurrentRoom(socket);
+    const team = socket.data.team;
+    if (!room || !team) return socket.emit('error_msg', 'Ambil slot P1/P2 dulu sebelum mulai.');
+    const isRaid = (payload.gameMode || room.matchSettings.gameMode) === 'raid';
+    const hasAi = Boolean(payload.aiLevel || room.matchSettings.aiLevel);
+    if (!isRaid && !hasAi && !(room.players[1] && room.players[2])) {
+      return socket.emit('error_msg', 'Menunggu Pemain 2 masuk pakai kode room, atau pilih mode PvE (AI) / Co-op!');
+    }
+    resetRoomGame(io, room, payload);
+  });
+
   socket.on('join_room', (payload = {}) => {
     const code = sanitizeRoomCode(payload.roomCode || '');
     if (!code) return socket.emit('error_msg', 'Kode room tidak valid.');
+    if (!rooms.has(code)) return socket.emit('error_msg', `Room "${code}" tidak ditemukan. Cek lagi kode dari Host!`);
     joinSocketToRoom(io, socket, code);
   });
 

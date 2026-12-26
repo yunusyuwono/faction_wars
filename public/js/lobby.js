@@ -1,0 +1,241 @@
+// Start Game & Waiting Room Lobby Controller
+let lobbyModeView = 'main'; // 'main' | 'wait'
+let lobbySelectedMode = 'pvp'; // 'pvp' | 'pve' | 'raid'
+let lobbyHasAutoEnteredWait = Boolean(initialUrlRoom);
+
+function showLobbyMain() {
+  lobbyModeView = 'main';
+  const ov = document.getElementById('lobbyOverlay');
+  const mainV = document.getElementById('lobbyMainView');
+  const waitV = document.getElementById('lobbyWaitView');
+  if (ov) ov.classList.add('show');
+  if (mainV) mainV.style.display = 'flex';
+  if (waitV) waitV.style.display = 'none';
+  setLobbyErr('');
+}
+
+function showLobbyWait() {
+  lobbyModeView = 'wait';
+  const ov = document.getElementById('lobbyOverlay');
+  const mainV = document.getElementById('lobbyMainView');
+  const waitV = document.getElementById('lobbyWaitView');
+  if (ov) ov.classList.add('show');
+  if (mainV) mainV.style.display = 'none';
+  if (waitV) waitV.style.display = 'flex';
+  renderLobbyWaitUi();
+  refreshLobbyShareUi();
+}
+
+function hideLobby() {
+  const ov = document.getElementById('lobbyOverlay');
+  if (ov) ov.classList.remove('show');
+}
+
+function setLobbyErr(msg) {
+  const e1 = document.getElementById('lobbyErrText');
+  const e2 = document.getElementById('lwStartErr');
+  if (e1) e1.textContent = msg || '';
+  if (e2) e2.textContent = msg || '';
+}
+
+function lobbyCreateRoom(mode) {
+  lobbySelectedMode = mode;
+  setLobbyErr('');
+  socket.emit('create_lobby', {
+    mode,
+    aiLevel: mode === 'pve' ? (draftSettings.aiLevel || 'normal') : null,
+    arena: currentArenaTheme,
+  });
+}
+
+function lobbyJoinByCode() {
+  const input = document.getElementById('lobbyJoinInput');
+  const code = (input?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!code) {
+    setLobbyErr('Masukkan kode ruangan dulu (contoh: K7PQ).');
+    return;
+  }
+  setLobbyErr('Menghubungkan...');
+  lobbyHasAutoEnteredWait = true;
+  socket.emit('join_room', { roomCode: code });
+}
+
+function lobbyBackToMain() {
+  lobbyHasAutoEnteredWait = false;
+  showLobbyMain();
+}
+
+function lobbyStartGame() {
+  setLobbyErr('');
+  const payload = {
+    ...draftSettings,
+    gameMode: lobbySelectedMode === 'raid' ? 'raid' : 'pvp',
+    aiLevel: lobbySelectedMode === 'pve' ? (draftSettings.aiLevel || 'normal') : null,
+  };
+  const chosenFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
+  if (myTeam === 1) payload.p1Faction = chosenFaction;
+  else if (myTeam === 2) payload.p2Faction = chosenFaction;
+  socket.emit('start_game', payload);
+}
+
+async function refreshLobbyShareUi() {
+  const codeEl = document.getElementById('lwRoomCode');
+  const urlEl = document.getElementById('lwShareUrl');
+  const qrEl = document.getElementById('lwQrImg');
+  if (codeEl) codeEl.textContent = currentRoomCode;
+  const shareUrl = await getShareableRoomUrl();
+  if (urlEl) urlEl.textContent = shareUrl;
+  if (qrEl) {
+    qrEl.style.display = 'block';
+    qrEl.onerror = () => { qrEl.style.display = 'none'; };
+    qrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=148x148&margin=5&data=${encodeURIComponent(shareUrl)}`;
+  }
+}
+
+function renderLobbyWaitUi() {
+  const codeEl = document.getElementById('lwRoomCode');
+  if (codeEl) codeEl.textContent = currentRoomCode;
+
+  if (gameMode === 'raid') lobbySelectedMode = 'raid';
+  else if (draftSettings.aiLevel) lobbySelectedMode = 'pve';
+  else lobbySelectedMode = 'pvp';
+
+  const modeEl = document.getElementById('lwModeOpts');
+  if (modeEl) {
+    modeEl.innerHTML = '';
+    for (const m of [
+      { id: 'pvp', label: '⚔️ PvP' },
+      { id: 'pve', label: '🤖 PvE (AI)' },
+      { id: 'raid', label: '🐉 Co-op' },
+    ]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-btn' + (lobbySelectedMode === m.id ? ' active' : '');
+      b.textContent = m.label;
+      b.onclick = () => {
+        lobbySelectedMode = m.id;
+        if (m.id === 'raid') {
+          draftSettings.gameMode = 'raid';
+          draftSettings.aiLevel = null;
+          socket.emit('set_game_mode', { gameMode: 'raid' });
+          socket.emit('set_ai', { aiLevel: null });
+        } else if (m.id === 'pve') {
+          draftSettings.gameMode = 'pvp';
+          draftSettings.aiLevel = draftSettings.aiLevel || 'normal';
+          socket.emit('set_game_mode', { gameMode: 'pvp' });
+          socket.emit('set_ai', { aiLevel: draftSettings.aiLevel });
+        } else {
+          draftSettings.gameMode = 'pvp';
+          draftSettings.aiLevel = null;
+          socket.emit('set_game_mode', { gameMode: 'pvp' });
+          socket.emit('set_ai', { aiLevel: null });
+        }
+        renderLobbyWaitUi();
+      };
+      modeEl.appendChild(b);
+    }
+  }
+
+  const aiField = document.getElementById('lwAiField');
+  const aiOpts = document.getElementById('lwAiOpts');
+  if (aiField && aiOpts) {
+    aiField.style.display = lobbySelectedMode === 'pve' ? 'block' : 'none';
+    aiOpts.innerHTML = '';
+    const levels = (aiLevels && aiLevels.length)
+      ? aiLevels
+      : [
+          { id: 'beginner', label: 'Beginner' },
+          { id: 'easy', label: 'Easy' },
+          { id: 'normal', label: 'Normal' },
+          { id: 'hard', label: 'Hard' },
+          { id: 'master', label: 'Master' },
+        ];
+    for (const lv of levels) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-btn' + (draftSettings.aiLevel === lv.id ? ' active' : '');
+      b.textContent = lv.label;
+      b.onclick = () => {
+        draftSettings.aiLevel = lv.id;
+        socket.emit('set_ai', { aiLevel: lv.id });
+        renderLobbyWaitUi();
+      };
+      aiOpts.appendChild(b);
+    }
+  }
+
+  const fOpts = document.getElementById('lwFactionOpts');
+  if (fOpts) {
+    const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
+    fOpts.innerHTML = '';
+    for (const f of [
+      { id: 'plant', label: '🌿 Plant' },
+      { id: 'zombie', label: '🧟 Zombie' },
+      { id: 'human', label: '🪖 Human' },
+      { id: 'robot', label: '🤖 Robot' },
+    ]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-btn' + (myFaction === f.id ? ' active' : '');
+      b.textContent = f.label;
+      b.onclick = () => {
+        if (myTeam) {
+          teamFactions[myTeam] = f.id;
+          socket.emit('set_faction', { faction: f.id });
+        } else {
+          teamFactions[1] = f.id;
+        }
+        renderLobbyWaitUi();
+        renderFactionBar();
+        updateDeck();
+      };
+      fOpts.appendChild(b);
+    }
+  }
+
+  const stOpts = document.getElementById('lwStarterOpts');
+  if (stOpts) {
+    stOpts.innerHTML = '';
+    for (const val of starterOptions) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-btn' + (draftSettings.starterPoints === val ? ' active' : '');
+      b.textContent = `💰${val}`;
+      b.onclick = () => { draftSettings.starterPoints = val; renderLobbyWaitUi(); };
+      stOpts.appendChild(b);
+    }
+  }
+
+  const hpOpts = document.getElementById('lwHpOpts');
+  if (hpOpts) {
+    hpOpts.innerHTML = '';
+    for (const val of baseHpOptions) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-btn' + (draftSettings.baseMaxHp === val ? ' active' : '');
+      b.textContent = `❤️${val}`;
+      b.onclick = () => { draftSettings.baseMaxHp = val; renderLobbyWaitUi(); };
+      hpOpts.appendChild(b);
+    }
+  }
+
+  const dkOpts = document.getElementById('lwDeckOpts');
+  if (dkOpts) {
+    dkOpts.innerHTML = '';
+    for (const opt of [
+      { id: 'faction', label: '🎯 1 Faksi' },
+      { id: 'mix', label: '🎲 Mix (36)' },
+    ]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-btn' + (draftSettings.deckMode === opt.id ? ' active' : '');
+      b.textContent = opt.label;
+      b.onclick = () => setDeckModeDraft(opt.id);
+      dkOpts.appendChild(b);
+    }
+  }
+}
+
+document.getElementById('lobbyJoinInput')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') lobbyJoinByCode();
+});

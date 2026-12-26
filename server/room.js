@@ -257,8 +257,10 @@ function assignTeamInRoom(socket, room, team) {
   socket.emit('team_assigned', { team });
 
   if (room.players[1] && isP2Active(room)) {
-    if (room.gameState.status === 'waiting') room.gameState.status = 'playing';
-  } else if (room.gameState.status === 'playing') {
+    if (room.gameState.status === 'waiting') {
+      // Wait for explicit start_game from lobby so players can pick factions & settings first!
+    }
+  } else if (room.gameState.status === 'playing' || room.gameState.status === 'countdown') {
     room.gameState.status = 'waiting';
   }
 }
@@ -311,9 +313,6 @@ function joinSocketToRoom(io, socket, requestedCode) {
     availableSprites: getAvailableSprites(),
   });
 
-  if (room.players[1] && isP2Active(room) && room.gameState.status === 'waiting') {
-    room.gameState.status = 'playing';
-  }
   broadcastRoomState(io, room, []);
 }
 

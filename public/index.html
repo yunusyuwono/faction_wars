@@ -144,6 +144,100 @@
     <div id="deck" class="deck"></div>
   </div>
 
+  <!-- Start Game / Room Lobby Overlay -->
+  <div id="lobbyOverlay" class="overlay lobby-overlay show">
+    <div class="settings-grid lobby-modal">
+      <div class="lobby-header">
+        <div class="lobby-logo">⚔️ FACTION WARS <span>5×20</span></div>
+        <div class="lobby-sub">Pilih buat ruangan baru atau masukkan kode dari teman</div>
+      </div>
+
+      <!-- View 1: Main Start Menu -->
+      <div id="lobbyMainView" class="lobby-view">
+        <div class="lobby-mode-grid">
+          <button type="button" class="lobby-card pvp" onclick="lobbyCreateRoom('pvp')">
+            <div class="lc-icon">⚔️</div>
+            <div class="lc-title">Buat Room PvP</div>
+            <div class="lc-desc">Lawan teman pakai kode ruangan</div>
+          </button>
+          <button type="button" class="lobby-card pve" onclick="lobbyCreateRoom('pve')">
+            <div class="lc-icon">🤖</div>
+            <div class="lc-title">Main PvE (AI)</div>
+            <div class="lc-desc">Solo lawan AI (Beginner → Master)</div>
+          </button>
+          <button type="button" class="lobby-card raid" onclick="lobbyCreateRoom('raid')">
+            <div class="lc-icon">🐉</div>
+            <div class="lc-title">Co-op Boss Raid</div>
+            <div class="lc-desc">Solo atau berdua lawan 3 Boss</div>
+          </button>
+        </div>
+
+        <div class="lobby-join-box">
+          <div class="lj-label">🔑 Gabung ke Ruangan Teman</div>
+          <div class="lj-row">
+            <input
+              id="lobbyJoinInput"
+              type="text"
+              maxlength="8"
+              placeholder="Masukkan kode (cth: K7PQ)"
+              autocomplete="off"
+            />
+            <button type="button" class="primary-btn" onclick="lobbyJoinByCode()">Gabung</button>
+          </div>
+          <div id="lobbyErrText" class="lobby-err"></div>
+        </div>
+      </div>
+
+      <!-- View 2: Waiting Room (configure before Start!) -->
+      <div id="lobbyWaitView" class="lobby-view" style="display:none;">
+        <div class="lw-top-grid">
+          <div class="lw-room-box">
+            <div class="lw-small">KODE RUANGAN</div>
+            <div id="lwRoomCode" class="lw-code">MAIN</div>
+            <img id="lwQrImg" class="lw-qr" alt="QR Join" />
+            <div id="lwShareUrl" class="room-share-url">Memuat alamat LAN...</div>
+            <button type="button" class="secondary-btn" style="width:100%; font-size:11px; padding:6px;" onclick="copyRoomLink()">📋 Salin Link Main Berdua</button>
+          </div>
+
+          <div class="lw-config-box">
+            <div class="lw-players">
+              <span id="lwP1Status" class="lw-slot p1">P1: Menunggu</span>
+              <span id="lwP2Status" class="lw-slot p2">P2: Menunggu</span>
+            </div>
+
+            <div class="lw-field">
+              <label>Mode Bermain</label>
+              <div class="opt-row" id="lwModeOpts"></div>
+            </div>
+            <div class="lw-field" id="lwAiField" style="display:none;">
+              <label>Level AI</label>
+              <div class="opt-row" id="lwAiOpts" style="flex-wrap:wrap;"></div>
+            </div>
+            <div class="lw-field">
+              <label>Faksi Kamu</label>
+              <div class="opt-row" id="lwFactionOpts" style="flex-wrap:wrap;"></div>
+            </div>
+            <div class="lw-field">
+              <label>Koin Awal / HP Markas</label>
+              <div class="opt-row" id="lwStarterOpts"></div>
+              <div class="opt-row" id="lwHpOpts" style="margin-top:4px;"></div>
+            </div>
+            <div class="lw-field">
+              <label>Mode Dek Kartu</label>
+              <div class="opt-row" id="lwDeckOpts"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="lwStartErr" class="lobby-err"></div>
+        <div class="lw-actions">
+          <button type="button" class="secondary-btn" onclick="lobbyBackToMain()">← Kembali</button>
+          <button type="button" id="btnLobbyStart" class="primary-btn" style="flex:1;" onclick="lobbyStartGame()">⚔️ MULAI PERMAINAN!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Dramatic Event Banner -->
   <div id="eventBanner" class="event-banner"></div>
 
@@ -320,6 +414,7 @@
   <script src="/js/units.js"></script>
   <script src="/js/grid.js"></script>
   <script src="/js/ui.js"></script>
+  <script src="/js/lobby.js"></script>
   <script src="/js/network.js"></script>
 </body>
 </html>
