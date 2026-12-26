@@ -8,7 +8,7 @@
     function createUnitElement(u) {
       const mob = mobMap.get(u.mobId);
       const el = document.createElement('div');
-      el.className = `unit p${u.team} ${u.mode}${mob?.rarity === 'legendary' ? ' legendary' : ''}`;
+      el.className = `unit p${u.team} ${u.mode}${mob?.rarity === 'legendary' ? ' legendary' : ''}${u.isBoss ? ' boss-unit' : ''}`;
       el.innerHTML = `<div class="unit-statuses"></div><div class="unit-hp"><div class="unit-hp-fill"></div></div><div class="unit-visual"></div>`;
       unitStateCache.set(u.id, { tempState: null, until: 0, lastUrl: null, lastUnit: u });
       applyUnitAppearance(el, u, u.mode === 'tower' ? 'tower' : 'idle');

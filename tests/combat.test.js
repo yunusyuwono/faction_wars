@@ -111,6 +111,6 @@ test('coop boss raid waves and spark bot roster complete (36 mobs, 9 per faction
     assert.equal(mobs.filter((m) => m.faction === f).length, 9, `${f} must have 9 mobs`);
   }
   assert.equal(COUNTDOWN_SECONDS, 3.0);
-  assert.equal(RAID_BOSS_WAVES.length, 3);
+  assert.equal(RAID_BOSS_WAVES.length, 4);
   assert.ok(mobMap.get('robot_spark_bot'));
 });

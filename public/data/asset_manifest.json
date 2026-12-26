@@ -38,6 +38,10 @@
     "human_star_sniper": { "folder": "/assets/mobs/human_star_sniper", "scale": 1.18, "offset_y": -2, "tint_p2": "hue-rotate(180deg)" },
     "robot_tesla_lord": { "folder": "/assets/mobs/robot_tesla_lord", "scale": 1.2, "offset_y": -2, "tint_p2": "hue-rotate(180deg)" },
     "robot_ion_cannon": { "folder": "/assets/mobs/robot_ion_cannon", "scale": 1.22, "offset_y": -2, "tint_p2": "hue-rotate(180deg)" },
-    "robot_spark_bot": { "folder": "/assets/mobs/robot_spark_bot", "scale": 0.94, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" }
+    "robot_spark_bot": { "folder": "/assets/mobs/robot_spark_bot", "scale": 0.94, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
+    "boss_human_king_arthur": { "folder": "/assets/mobs/boss_human_king_arthur", "scale": 1.65, "offset_y": -8 },
+    "boss_plant_worldtree_wyrm": { "folder": "/assets/mobs/boss_plant_worldtree_wyrm", "scale": 1.72, "offset_y": -10 },
+    "boss_zombie_grave_behemoth": { "folder": "/assets/mobs/boss_zombie_grave_behemoth", "scale": 1.68, "offset_y": -8 },
+    "boss_robot_clockwork_leviathan": { "folder": "/assets/mobs/boss_robot_clockwork_leviathan", "scale": 1.72, "offset_y": -8 }
   }
 }

@@ -36,7 +36,7 @@ const { randomChestTimer, broadcastRoomState } = require('./room');
 function spawnRaidWave(room, waveCfg, roomEmit) {
   const gs = room.gameState;
   gs.raidWave = waveCfg.wave;
-  const bossMob = mobMap.get(waveCfg.bossMobId);
+  const bossMob = mobMap.get(waveCfg.fallbackMobId || waveCfg.bossMobId);
   if (!bossMob) return;
   const stats = computeUnitStats(bossMob, 'walker', 0);
   const bossRow = 2;
@@ -44,14 +44,18 @@ function spawnRaidWave(room, waveCfg, roomEmit) {
     id: room.nextUnitId++,
     team: 2,
     ...stats,
+    mobId: waveCfg.bossMobId,
     name: waveCfg.bossName,
     maxHp: waveCfg.bossHp,
     hp: waveCfg.bossHp,
     damage: waveCfg.bossDmg,
-    moveSpeed: 0.42,
+    maxRange: waveCfg.bossMobId === 'boss_robot_clockwork_leviathan' ? 8 : 3,
+    laneSpread: 2,
+    moveSpeed: 0.36,
     bounty: 250 * waveCfg.wave,
     isLegendary: true,
     isBoss: true,
+    bossSpecialTimer: 6.0,
     row: bossRow,
     col: COLS - 1,
     attackTimer: 0,
@@ -63,6 +67,86 @@ function spawnRaidWave(room, waveCfg, roomEmit) {
     hp: waveCfg.bossHp,
     mobId: waveCfg.bossMobId,
   });
+}
+
+function tickBossSpecials(room, roomEmit) {
+  const gs = room.gameState;
+  const boss = gs.units.find((u) => u.isBoss && u.hp > 0);
+  if (!boss) return;
+
+  const hpPct = boss.hp / boss.maxHp;
+
+  // Zombie Boss Enrage (<25% HP)
+  if (boss.mobId === 'boss_zombie_grave_behemoth' && hpPct <= 0.25 && boss.statuses) {
+    boss.damage = Math.max(boss.damage, 112);
+  }
+  // Robot Boss Meltdown Protocol (<30% HP): faster advance!
+  if (boss.mobId === 'boss_robot_clockwork_leviathan' && hpPct <= 0.30) {
+    boss.moveSpeed = 0.62;
+  }
+
+  boss.bossSpecialTimer = (boss.bossSpecialTimer ?? 6.0) - DT;
+  if (boss.bossSpecialTimer > 0) return;
+  boss.bossSpecialTimer = 8.5;
+
+  if (boss.mobId === 'boss_human_king_arthur' && hpPct <= 0.50) {
+    // Solar Judgment: blast 2 random lanes!
+    const r1 = Math.floor(Math.random() * ROWS);
+    const r2 = (r1 + 2) % ROWS;
+    const hitUnits = [];
+    for (const u of gs.units) {
+      if (u.team === 1 && u.hp > 0 && (u.row === r1 || u.row === r2)) {
+        u.hp -= 85;
+        hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 85 });
+      }
+    }
+    roomEmit(room, 'ult_fx', { type: 'legendary', team: 2, rows: [r1, r2], hitUnits, label: '☀️ SOLAR JUDGMENT!' });
+  } else if (boss.mobId === 'boss_plant_worldtree_wyrm' && hpPct <= 0.60) {
+    // Photosynthesis Surge: heals per empty lane (cut if burned/frozen!)
+    const burnedOrFrozen = boss.statuses && (boss.statuses.burn > 0 || boss.statuses.frozen > 0);
+    if (!burnedOrFrozen) {
+      let emptyLanes = 0;
+      for (let r = 0; r < ROWS; r++) {
+        if (!gs.units.some((u) => u.team === 1 && u.hp > 0 && u.row === r)) emptyLanes++;
+      }
+      if (emptyLanes > 0) {
+        const heal = emptyLanes * 65;
+        boss.hp = Math.min(boss.maxHp, boss.hp + heal);
+        roomEmit(room, 'ult_fx', {
+          type: 'faction',
+          faction: 'plant',
+          team: 2,
+          rows: [],
+          healedUnits: [{ id: boss.id, row: boss.row, col: Number(boss.col.toFixed(2)), heal }],
+          label: `🌿 PHOTOSYNTHESIS (+${heal} HP)!`,
+        });
+      }
+    }
+  } else if (boss.mobId === 'boss_zombie_grave_behemoth') {
+    // Endless Tide: raise 2 crawlers/shamblers!
+    for (const r of [1, 3]) {
+      const m = mobMap.get(Math.random() < 0.5 ? 'zombie_crawler' : 'zombie_shambler');
+      if (m) {
+        const st = computeUnitStats(m, 'walker', 0);
+        gs.units.push({ id: room.nextUnitId++, team: 2, ...st, row: r, col: Math.min(COLS - 1, Math.round(boss.col) + 1), attackTimer: 0 });
+      }
+    }
+    roomEmit(room, 'ult_fx', { type: 'faction', faction: 'zombie', team: 2, rows: [1, 3], hitUnits: [], label: '☠️ ENDLESS TIDE!' });
+  } else if (boss.mobId === 'boss_robot_clockwork_leviathan' && hpPct <= 0.65) {
+    // Overclocked Ion Beam: blast 1 full lane + brief stun!
+    const laneCounts = [0, 0, 0, 0, 0];
+    for (const u of gs.units) if (u.team === 1 && u.hp > 0) laneCounts[u.row]++;
+    const targetRow = laneCounts.indexOf(Math.max(...laneCounts));
+    const hitUnits = [];
+    for (const u of gs.units) {
+      if (u.team === 1 && u.hp > 0 && u.row === targetRow) {
+        u.hp -= 110;
+        if (u.statuses) u.statuses.stun = Math.max(u.statuses.stun, 1.0);
+        hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 110 });
+      }
+    }
+    roomEmit(room, 'ult_fx', { type: 'faction', faction: 'robot', team: 2, rows: [targetRow], hitUnits, label: `⚡ ION BEAM LANE ${targetRow + 1}!` });
+  }
 }
 
 function tickRaidWaves(room, roomEmit) {
@@ -146,6 +230,7 @@ function tickRoom(io, room) {
 
   if (isRaid) {
     tickRaidWaves(room, roomEmit);
+    tickBossSpecials(room, roomEmit);
   } else if (room.matchSettings.aiLevel && !room.players[2]) {
     gs.aiTimer -= DT;
     if (gs.aiTimer <= 0) {

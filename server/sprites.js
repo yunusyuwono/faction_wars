@@ -1,14 +1,18 @@
 const fs = require('fs');
 const path = require('path');
-const { ROOT_DIR, mobs, SPRITE_STATES } = require('./constants');
+const { ROOT_DIR, mobs, RAID_BOSS_WAVES, SPRITE_STATES } = require('./constants');
 
 const mobsAssetsDir = path.join(ROOT_DIR, 'public', 'assets', 'mobs');
 fs.mkdirSync(mobsAssetsDir, { recursive: true });
 
 function scanSprites() {
   const available = {};
-  for (const mob of mobs) {
-    const mobDir = path.join(mobsAssetsDir, mob.id);
+  const ids = [
+    ...mobs.map((m) => m.id),
+    ...RAID_BOSS_WAVES.map((w) => w.bossMobId),
+  ];
+  for (const mobId of ids) {
+    const mobDir = path.join(mobsAssetsDir, mobId);
     if (!fs.existsSync(mobDir)) continue;
     let files;
     try {
@@ -25,13 +29,13 @@ function scanSprites() {
         files.find((f) => f.toLowerCase() === `${st}.webp`) ||
         files.find((f) => f.toLowerCase() === `${st}.gif`);
       if (match) {
-        states[st] = `/assets/mobs/${mob.id}/${match}`;
+        states[st] = `/assets/mobs/${mobId}/${match}`;
       }
     }
     if (!states.idle) {
-      states.idle = `/assets/mobs/${mob.id}/${files[0]}`;
+      states.idle = `/assets/mobs/${mobId}/${files[0]}`;
     }
-    available[mob.id] = states;
+    available[mobId] = states;
   }
   return available;
 }
