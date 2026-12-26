@@ -841,16 +841,18 @@
       const bar = document.getElementById('factionPickerBar');
       if (!bar) return;
       const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
-      const locked = lastGameStatus === 'playing';
-      bar.style.display = deckMode === 'faction' ? 'flex' : 'none';
-      bar.classList.toggle('locked', locked);
-      bar.querySelectorAll('.faction-pick-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.faction === myFaction);
-        btn.disabled = locked && btn.dataset.faction !== myFaction;
-        btn.title = locked
-          ? 'Faksi terkunci selama pertandingan berlangsung'
-          : `Pilih faksi ${btn.dataset.faction}`;
-      });
+      const labels = {
+        plant: '🌿 Plant',
+        zombie: '🧟 Zombie',
+        human: '🪖 Human',
+        robot: '🤖 Robot',
+      };
+      bar.style.display = 'flex';
+      if (deckMode === 'mix') {
+        bar.innerHTML = `<span class="faction-active-badge mix">🎲 Mix Mode</span>`;
+      } else {
+        bar.innerHTML = `<span class="faction-active-badge faction-${myFaction}">${labels[myFaction] || myFaction}</span>`;
+      }
       const filterPills = document.getElementById('filterPills');
       if (filterPills) {
         filterPills.style.display = deckMode === 'mix' ? '' : 'none';
@@ -907,7 +909,8 @@
     }
 
     function updateDeck() {
-      const mod = modeModifiers[selectedMode];
+      // Always use tower/walker modifier (even while in sell/bomb/ult mode!) so cards stay filtered & priced!
+      const mod = modeModifiers[selectedMode] || modeModifiers[lastSpawnMode] || modeModifiers.tower;
       if (!mod) return;
       const myPts = myTeam ? (lastPoints[myTeam] || 0) : 0;
       const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
