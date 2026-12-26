@@ -11,6 +11,115 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Match history & adaptive AI learning files (saved ONLY at end of match)
+const MATCH_HISTORY_PATH = path.join(__dirname, 'data', 'match_history.json');
+const AI_PROFILE_PATH = path.join(__dirname, 'data', 'ai_profile.json');
+
+function loadJsonSafe(filePath, fallback) {
+  try {
+    if (!fs.existsSync(filePath)) return fallback;
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
+let matchHistory = loadJsonSafe(MATCH_HISTORY_PATH, []);
+let aiProfile = loadJsonSafe(AI_PROFILE_PATH, {
+  matchesAnalyzed: 0,
+  mobScores: {},   // mobId -> { wins, uses }
+  factionWins: { plant: 0, zombie: 0, human: 0, robot: 0 },
+});
+
+function createEmptyTeamStats() {
+  return {
+    spawns: 0,
+    kills: 0,
+    deaths: 0,
+    chestsCollected: 0,
+    ultsUsed: 0,
+    maxCombo: 0,
+    totalDamage: 0,
+    crits: 0,
+    reactions: 0,
+    byMob: {},
+    byFaction: { plant: 0, zombie: 0, human: 0, robot: 0 },
+  };
+}
+
+function recordMatchResult(room) {
+  const gs = room.gameState;
+  const entry = {
+    timestamp: new Date().toISOString(),
+    roomCode: room.code,
+    arena: room.arena,
+    durationSec: Math.floor(gs.elapsed),
+    overdriveReached: gs.overdrive,
+    winner: gs.winner,
+    aiLevel: room.matchSettings.aiLevel,
+    settings: {
+      starterPoints: room.matchSettings.starterPoints,
+      baseMaxHp: room.matchSettings.baseMaxHp,
+    },
+    stats: gs.stats,
+  };
+  matchHistory.push(entry);
+  if (matchHistory.length > 200) matchHistory = matchHistory.slice(-200);
+
+  // Update adaptive AI learning profile from winning team's picks
+  if (gs.winner === 1 || gs.winner === 2) {
+    const winStats = gs.stats[gs.winner];
+    const loseTeam = gs.winner === 1 ? 2 : 1;
+    const loseStats = gs.stats[loseTeam];
+    aiProfile.matchesAnalyzed += 1;
+    for (const [mobId, count] of Object.entries(winStats.byMob)) {
+      if (!aiProfile.mobScores[mobId]) aiProfile.mobScores[mobId] = { wins: 0, uses: 0 };
+      aiProfile.mobScores[mobId].wins += count;
+      aiProfile.mobScores[mobId].uses += count;
+    }
+    for (const [mobId, count] of Object.entries(loseStats.byMob)) {
+      if (!aiProfile.mobScores[mobId]) aiProfile.mobScores[mobId] = { wins: 0, uses: 0 };
+      aiProfile.mobScores[mobId].uses += count;
+    }
+    let topF = null;
+    let topC = 0;
+    for (const [f, c] of Object.entries(winStats.byFaction)) {
+      if (c > topC) { topF = f; topC = c; }
+    }
+    if (topF && aiProfile.factionWins[topF] !== undefined) {
+      aiProfile.factionWins[topF] += 1;
+    }
+  }
+
+  try {
+    fs.writeFileSync(MATCH_HISTORY_PATH, JSON.stringify(matchHistory, null, 2), 'utf8');
+    fs.writeFileSync(AI_PROFILE_PATH, JSON.stringify(aiProfile, null, 2), 'utf8');
+    console.log(`[STATS] Match saved (${room.code}) winner=${gs.winner} total=${matchHistory.length}`);
+  } catch (err) {
+    console.error('[STATS] Failed to save:', err.message);
+  }
+}
+
+app.get('/api/stats', (_req, res) => {
+  const topMobs = Object.entries(aiProfile.mobScores)
+    .map(([mobId, s]) => ({
+      mobId,
+      winRate: s.uses > 0 ? Number((s.wins / s.uses).toFixed(2)) : 0,
+      uses: s.uses,
+    }))
+    .sort((a, b) => b.winRate - a.winRate || b.uses - a.uses)
+    .slice(0, 10);
+  res.json({
+    totalMatches: matchHistory.length,
+    aiProfile: {
+      matchesAnalyzed: aiProfile.matchesAnalyzed,
+      factionWins: aiProfile.factionWins,
+      topMobs,
+    },
+    recentMatches: matchHistory.slice(-10),
+  });
+});
+
 // Load static JSON configs
 const mobs = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'data', 'mobs.json'), 'utf8')
@@ -46,11 +155,11 @@ const ARENA_THEMES = [
   'ice_peaks',
 ];
 const AI_LEVELS = {
-  beginner: { label: 'Beginner', interval: 4.5, incomeMult: 0.7, legChance: 0.08, ultChance: 0.0, smartLane: 0.25 },
-  easy:     { label: 'Easy',     interval: 3.4, incomeMult: 0.9, legChance: 0.16, ultChance: 0.15, smartLane: 0.45 },
-  normal:   { label: 'Normal',   interval: 2.5, incomeMult: 1.0, legChance: 0.28, ultChance: 0.35, smartLane: 0.65 },
-  hard:     { label: 'Hard',     interval: 1.75, incomeMult: 1.15, legChance: 0.42, ultChance: 0.6, smartLane: 0.85 },
-  master:   { label: 'Master',   interval: 1.15, incomeMult: 1.35, legChance: 0.58, ultChance: 0.9, smartLane: 1.0 },
+  beginner: { label: 'Beginner', interval: 4.5, incomeMult: 0.7, legChance: 0.08, ultChance: 0.0, smartLane: 0.25, counterPick: 0.0 },
+  easy:     { label: 'Easy',     interval: 3.4, incomeMult: 0.9, legChance: 0.16, ultChance: 0.15, smartLane: 0.45, counterPick: 0.2 },
+  normal:   { label: 'Normal',   interval: 2.4, incomeMult: 1.0, legChance: 0.30, ultChance: 0.38, smartLane: 0.68, counterPick: 0.45 },
+  hard:     { label: 'Hard',     interval: 1.5, incomeMult: 1.25, legChance: 0.50, ultChance: 0.70, smartLane: 0.88, counterPick: 0.75 },
+  master:   { label: 'Master',   interval: 0.85, incomeMult: 1.55, legChance: 0.72, ultChance: 0.95, smartLane: 1.0, counterPick: 0.95 },
 };
 
 const ARENA_HAZARDS = {
@@ -208,6 +317,8 @@ function createInitialState(settings) {
       2: { count: 0, timer: 0 },
     },
     cooldowns: { 1: {}, 2: {} },
+    stats: { 1: createEmptyTeamStats(), 2: createEmptyTeamStats() },
+    matchSaved: false,
     units: [],
   };
 }
@@ -354,6 +465,9 @@ function applyOnHitStatuses(room, attacker, target, isCrit) {
   }
 
   if (reaction && room) {
+    if (room.gameState.stats?.[attacker.team]) {
+      room.gameState.stats[attacker.team].reactions += 1;
+    }
     roomEmit(room, 'reaction_fx', {
       team: attacker.team,
       row: target.row,
@@ -468,6 +582,7 @@ function resetRoomGame(room, newSettings) {
 function triggerBombUlt(room, team, row) {
   const gs = room.gameState;
   gs.ultCooldowns[team].bomb = ROW_BOMB_COOLDOWN;
+  if (gs.stats?.[team]) gs.stats[team].ultsUsed += 1;
   const hitUnits = [];
   for (const u of gs.units) {
     if (u.team !== team && u.row === row && u.hp > 0) {
@@ -487,6 +602,7 @@ function triggerBombUlt(room, team, row) {
 function triggerFactionUlt(room, team, f, targetRow = null, targetCol = null) {
   const gs = room.gameState;
   gs.ultCooldowns[team].faction = FACTION_ULT_COOLDOWN;
+  if (gs.stats?.[team]) gs.stats[team].ultsUsed += 1;
   const hitUnits = [];
   const healedUnits = [];
   const rowsHit = [];
@@ -585,6 +701,7 @@ function triggerLegendaryUlt(room, team, targetRow = null) {
   const legs = gs.units.filter((u) => u.team === team && u.isLegendary && u.hp > 0);
   if (legs.length === 0) return false;
   gs.ultCooldowns[team].legendary = LEGENDARY_ULT_COOLDOWN;
+  if (gs.stats?.[team]) gs.stats[team].ultsUsed += 1;
   const rowsHit =
     Number.isInteger(targetRow) && targetRow >= 0 && targetRow < ROWS
       ? [targetRow]
@@ -607,6 +724,19 @@ function triggerLegendaryUlt(room, team, targetRow = null) {
   return true;
 }
 
+function getCounterFactionFor(targetFaction) {
+  for (const [atk, def] of Object.entries(FACTION_BEATS)) {
+    if (def === targetFaction) return atk;
+  }
+  return null;
+}
+
+function getLearnedMobWeight(mobId) {
+  const s = aiProfile.mobScores[mobId];
+  if (!s || s.uses < 3) return 1.0;
+  return 0.6 + (s.wins / s.uses) * 1.4; // boosts proven winning mobs
+}
+
 function runAiTurn(room) {
   const gs = room.gameState;
   const levelKey = room.matchSettings.aiLevel;
@@ -616,49 +746,72 @@ function runAiTurn(room) {
 
   const team = 2;
   const uinfo = getTeamFactionCounts(room, team);
+  const p1Units = gs.units.filter((u) => u.team === 1 && u.hp > 0);
 
+  // Smart targeted ultimates
   if (Math.random() < cfg.ultChance) {
-    if (uinfo.legCount > 0 && gs.ultCooldowns[team].legendary <= 0) {
-      triggerLegendaryUlt(room, team);
+    const p1Counts = [0, 0, 0, 0, 0];
+    for (const u of p1Units) p1Counts[u.row]++;
+    const bestEnemyRow = p1Counts.indexOf(Math.max(...p1Counts));
+
+    if (uinfo.legCount > 0 && gs.ultCooldowns[team].legendary <= 0 && p1Counts[bestEnemyRow] >= 1) {
+      triggerLegendaryUlt(room, team, bestEnemyRow);
       return;
     }
     if (uinfo.readyFactions.length > 0 && gs.ultCooldowns[team].faction <= 0) {
       const f = uinfo.readyFactions[Math.floor(Math.random() * uinfo.readyFactions.length)];
-      triggerFactionUlt(room, team, f);
-      return;
-    }
-    if (gs.ultCooldowns[team].bomb <= 0) {
-      const p1Counts = [0, 0, 0, 0, 0];
-      for (const u of gs.units) {
-        if (u.team === 1 && u.hp > 0) p1Counts[u.row]++;
-      }
-      const bestRow = p1Counts.indexOf(Math.max(...p1Counts));
-      if (p1Counts[bestRow] >= 2) {
-        triggerBombUlt(room, team, bestRow);
+      if (f === 'plant') {
+        const wounded = gs.units
+          .filter((u) => u.team === team && u.hp > 0 && u.hp < u.maxHp * 0.85)
+          .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        if (wounded) {
+          triggerFactionUlt(room, team, f, wounded.row, Math.round(wounded.col));
+          return;
+        }
+      } else if (f === 'robot' && p1Units.length > 0) {
+        const threat = [...p1Units].sort((a, b) => b.col - a.col)[0];
+        triggerFactionUlt(room, team, f, threat.row, Math.round(threat.col));
+        return;
+      } else if (f === 'zombie' && p1Counts[bestEnemyRow] >= 2) {
+        triggerFactionUlt(room, team, f, bestEnemyRow, null);
+        return;
+      } else if (f === 'human') {
+        triggerFactionUlt(room, team, f, bestEnemyRow, null);
         return;
       }
     }
+    if (gs.ultCooldowns[team].bomb <= 0 && p1Counts[bestEnemyRow] >= 2) {
+      triggerBombUlt(room, team, bestEnemyRow);
+      return;
+    }
   }
 
+  // Pick lane: prioritize most dangerous P1 threat, then bonus chest, then random
   let row = Math.floor(Math.random() * ROWS);
+  let dominantEnemyFaction = null;
   if (Math.random() < cfg.smartLane) {
     let bestThreat = -1;
     let threatRow = -1;
-    for (const u of gs.units) {
-      if (u.team === 1 && u.hp > 0 && u.col > bestThreat) {
+    let threatUnit = null;
+    for (const u of p1Units) {
+      if (u.col > bestThreat) {
         bestThreat = u.col;
         threatRow = u.row;
+        threatUnit = u;
       }
     }
-    if (threatRow !== -1 && bestThreat >= 6) {
+    if (threatRow !== -1 && bestThreat >= 4) {
       row = threatRow;
-    } else if (gs.chests.length > 0 && Math.random() < 0.55) {
+      dominantEnemyFaction = threatUnit?.faction || null;
+    } else if (gs.chests.length > 0 && Math.random() < 0.65) {
       row = gs.chests[0].row;
     }
   }
 
+  // Smart formation: melee/short towers at cols 16-17, ranged towers at cols 18-19
   const ownTowers = gs.units.filter((u) => u.team === team && u.mode === 'tower');
-  const mode = ownTowers.length < 5 && Math.random() < 0.38 ? 'tower' : 'walker';
+  const wantTower = ownTowers.length < (levelKey === 'master' ? 8 : 5) && Math.random() < 0.42;
+  const mode = wantTower ? 'tower' : 'walker';
 
   const affordable = mobs.filter((m) => {
     if ((gs.cooldowns[team][m.id] || 0) > 0) return false;
@@ -666,15 +819,35 @@ function runAiTurn(room) {
   });
   if (affordable.length === 0) return;
 
-  const legendaries = affordable.filter((m) => m.rarity === 'legendary');
-  const chosen =
-    legendaries.length > 0 && Math.random() < cfg.legChance
-      ? legendaries[Math.floor(Math.random() * legendaries.length)]
-      : affordable[Math.floor(Math.random() * affordable.length)];
+  // Counter-faction selection + adaptive win-rate weighting
+  let pool = affordable;
+  if (dominantEnemyFaction && Math.random() < cfg.counterPick) {
+    const counterF = getCounterFactionFor(dominantEnemyFaction);
+    const counters = affordable.filter((m) => m.faction === counterF);
+    if (counters.length > 0) pool = counters;
+  }
+
+  const legendaries = pool.filter((m) => m.rarity === 'legendary');
+  let chosen;
+  if (legendaries.length > 0 && Math.random() < cfg.legChance) {
+    chosen = legendaries[Math.floor(Math.random() * legendaries.length)];
+  } else {
+    // Weighted pick using learned match history scores
+    const weights = pool.map((m) => getLearnedMobWeight(m.id));
+    const totalW = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * totalW;
+    chosen = pool[pool.length - 1];
+    for (let i = 0; i < pool.length; i++) {
+      r -= weights[i];
+      if (r <= 0) { chosen = pool[i]; break; }
+    }
+  }
 
   let spawnCol = COLS - 1;
   if (mode === 'tower') {
-    const candidates = [19, 18, 17, 16].filter(
+    const isFront = chosen.range_type === 'melee' || chosen.range_type === 'short';
+    const order = isFront ? [16, 17, 18, 19] : [19, 18, 17, 16];
+    const candidates = order.filter(
       (c) => !gs.units.some((u) => u.mode === 'tower' && u.row === row && Math.round(u.col) === c)
     );
     if (candidates.length === 0) return;
@@ -684,6 +857,13 @@ function runAiTurn(room) {
   const stats = computeUnitStats(chosen, mode);
   gs.points[team] -= stats.cost;
   gs.cooldowns[team][chosen.id] = stats.spawnCooldown;
+  if (gs.stats?.[team]) {
+    gs.stats[team].spawns += 1;
+    gs.stats[team].byMob[chosen.id] = (gs.stats[team].byMob[chosen.id] || 0) + 1;
+    if (gs.stats[team].byFaction[chosen.faction] !== undefined) {
+      gs.stats[team].byFaction[chosen.faction] += 1;
+    }
+  }
   gs.units.push({
     id: room.nextUnitId++,
     team,
@@ -864,6 +1044,10 @@ function tickRoom(room) {
       const berserkMult = isBerserk ? 1.2 : 1.0;
       const finalDamage = Math.max(1, Math.round(u.damage * factionMult * berserkMult * (isCrit ? u.critMultiplier : 1.0)));
       target.hp -= finalDamage;
+      if (gs.stats?.[u.team]) {
+        gs.stats[u.team].totalDamage += finalDamage;
+        if (isCrit) gs.stats[u.team].crits += 1;
+      }
       applyOnHitStatuses(room, u, target, isCrit);
       u.attackTimer = u.attackCooldown;
       shots.push({
@@ -918,9 +1102,14 @@ function tickRoom(room) {
     if (u.hp <= 0) {
       const killerTeam = u.team === 1 ? 2 : 1;
       gs.points[killerTeam] += u.bounty;
+      if (gs.stats?.[killerTeam]) gs.stats[killerTeam].kills += 1;
+      if (gs.stats?.[u.team]) gs.stats[u.team].deaths += 1;
       const cb = gs.combo[killerTeam];
       cb.count += 1;
       cb.timer = COMBO_WINDOW;
+      if (gs.stats?.[killerTeam] && cb.count > gs.stats[killerTeam].maxCombo) {
+        gs.stats[killerTeam].maxCombo = cb.count;
+      }
       if (cb.count >= 4) {
         const bonus = (cb.count - 3) * 15;
         gs.points[killerTeam] += bonus;
@@ -957,6 +1146,7 @@ function tickRoom(room) {
       if (cIdx !== -1) {
         const picked = gs.chests.splice(cIdx, 1)[0];
         gs.points[u.team] += picked.reward;
+        if (gs.stats?.[u.team]) gs.stats[u.team].chestsCollected += 1;
         roomEmit(room, 'chest_collected', {
           team: u.team,
           row: picked.row,
@@ -980,6 +1170,10 @@ function tickRoom(room) {
       gs.winner = 'draw';
     } else {
       gs.winner = gs.baseHp[2] <= 0 ? 1 : 2;
+    }
+    if (!gs.matchSaved) {
+      gs.matchSaved = true;
+      recordMatchResult(room);
     }
   }
 
@@ -1231,6 +1425,13 @@ io.on('connection', (socket) => {
 
     gs.points[assignedTeam] -= stats.cost;
     gs.cooldowns[assignedTeam][mobId] = stats.spawnCooldown;
+    if (gs.stats?.[assignedTeam]) {
+      gs.stats[assignedTeam].spawns += 1;
+      gs.stats[assignedTeam].byMob[mobId] = (gs.stats[assignedTeam].byMob[mobId] || 0) + 1;
+      if (gs.stats[assignedTeam].byFaction[stats.faction] !== undefined) {
+        gs.stats[assignedTeam].byFaction[stats.faction] += 1;
+      }
+    }
     gs.units.push({
       id: room.nextUnitId++,
       team: assignedTeam,
