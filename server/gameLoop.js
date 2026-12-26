@@ -81,6 +81,7 @@ function spawnRaidWave(room, waveNum, roomEmit) {
       isLegendary: true,
       isBoss: true,
       bossSpecialTimer: 5.5,
+      bossUltTimer: 12.0,
       row: 2,
       col: COLS - 1,
       attackTimer: 0,
@@ -132,6 +133,66 @@ function tickBossSpecials(room, roomEmit) {
   // Robot Boss Meltdown Protocol (<30% HP): faster advance!
   if (boss.mobId === 'boss_robot_clockwork_leviathan' && hpPct <= 0.30) {
     boss.moveSpeed = 0.62;
+  }
+
+  // Dedicated Boss Ultimate (ALL 5 LANES!) every 14s
+  boss.bossUltTimer = (boss.bossUltTimer ?? 12.0) - DT;
+  if (boss.bossUltTimer <= 0) {
+    boss.bossUltTimer = 14.0;
+    const allRows = [0, 1, 2, 3, 4];
+    const hitUnits = [];
+    if (boss.mobId === 'boss_human_king_arthur') {
+      for (const u of gs.units) {
+        if (u.team === 1 && u.hp > 0) {
+          const dmg = u.mode === 'tower' ? 135 : 180;
+          u.hp -= dmg;
+          hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
+        }
+      }
+      roomEmit(room, 'ult_fx', { type: 'legendary', team: 2, rows: allRows, hitUnits, label: '👑 EXCALIBUR JUDGMENT (ALL 5 LANES)!' });
+    } else if (boss.mobId === 'boss_plant_worldtree_wyrm') {
+      for (const u of gs.units) {
+        if (u.team === 1 && u.hp > 0) {
+          u.hp -= 140;
+          if (u.statuses) {
+            u.statuses.poison = Math.max(u.statuses.poison, 4.0);
+            u.statuses.slow = Math.max(u.statuses.slow, 3.0);
+          }
+          hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 140 });
+        }
+      }
+      boss.hp = Math.min(boss.maxHp, boss.hp + 650);
+      roomEmit(room, 'ult_fx', { type: 'faction', faction: 'plant', team: 2, rows: allRows, hitUnits, healedUnits: [{ id: boss.id, row: boss.row, col: Number(boss.col.toFixed(2)), heal: 650 }], label: '🌸 WORLDTREE CATACLYSM (+650 HP)!' });
+    } else if (boss.mobId === 'boss_zombie_grave_behemoth') {
+      for (const u of gs.units) {
+        if (u.team === 1 && u.hp > 0) {
+          u.hp -= 165;
+          if (u.statuses) {
+            u.statuses.poison = Math.max(u.statuses.poison, 4.0);
+            u.statuses.frozen = Math.max(u.statuses.frozen, 2.0);
+          }
+          hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 165 });
+        }
+      }
+      for (const r of [0, 2, 4]) {
+        const m = mobMap.get('zombie_shambler');
+        if (m) {
+          const st = computeUnitStats(m, 'walker', 0);
+          gs.units.push({ id: room.nextUnitId++, team: 2, ...st, row: r, col: Math.min(COLS - 1, Math.round(boss.col) + 1), attackTimer: 0 });
+        }
+      }
+      roomEmit(room, 'ult_fx', { type: 'faction', faction: 'zombie', team: 2, rows: allRows, hitUnits, label: '💀 SOUL APOCALYPSE (ALL 5 LANES)!' });
+    } else if (boss.mobId === 'boss_robot_clockwork_leviathan') {
+      for (const u of gs.units) {
+        if (u.team === 1 && u.hp > 0) {
+          u.hp -= 210;
+          if (u.statuses) u.statuses.stun = Math.max(u.statuses.stun, 1.5);
+          hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: 210 });
+        }
+      }
+      roomEmit(room, 'ult_fx', { type: 'faction', faction: 'robot', team: 2, rows: allRows, hitUnits, label: '⚡ CHRONO ANNIHILATION (STUN ALL 5 LANES)!' });
+    }
+    return;
   }
 
   boss.bossSpecialTimer = (boss.bossSpecialTimer ?? 6.0) - DT;
@@ -422,6 +483,15 @@ function tickRoom(io, room) {
       const berserkMult = isBerserk ? 1.2 : 1.0;
       const finalDamage = Math.max(1, Math.round(u.damage * factionMult * berserkMult * (isCrit ? u.critMultiplier : 1.0)));
       target.hp -= finalDamage;
+      // Colossal Raid Boss basic attacks cleave up to ALL 5 lanes (60% splash dmg to adjacent lanes!)
+      if (u.isBoss) {
+        const splashDmg = Math.max(1, Math.round(finalDamage * 0.6));
+        for (const other of gs.units) {
+          if (other.id !== target.id && other.team !== u.team && other.hp > 0 && Math.abs(other.col - target.col) <= 2.5) {
+            other.hp -= splashDmg;
+          }
+        }
+      }
       if (gs.stats?.[u.team]) {
         gs.stats[u.team].totalDamage += finalDamage;
         if (isCrit) gs.stats[u.team].crits += 1;

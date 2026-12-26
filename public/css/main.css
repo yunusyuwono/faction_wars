@@ -2061,17 +2061,18 @@
 .lrp-actions { display: flex; gap: 8px; }
 .opt-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-/* === Raid Boss Visual Aura === */
+/* === Raid Boss Visual Aura (Colossal 2-3 Lane Scale!) === */
 .unit.boss-unit {
   z-index: 6 !important;
 }
 .unit.boss-unit .unit-visual img {
-  filter: drop-shadow(0 0 10px rgba(248, 81, 73, 0.85)) drop-shadow(0 0 4px rgba(242, 204, 96, 0.9));
+  filter: drop-shadow(0 0 14px rgba(248, 81, 73, 0.92)) drop-shadow(0 0 6px rgba(242, 204, 96, 0.95));
 }
 .unit.boss-unit .unit-hp {
-  width: 68px;
-  height: 7px;
-  border: 1px solid var(--gold);
+  width: 112px;
+  height: 9px;
+  border: 1.5px solid var(--gold);
+  transform: translateY(-28px);
 }
 .unit.boss-unit .unit-hp-fill {
   background: linear-gradient(90deg, #f85149, #f2cc60) !important;
