@@ -253,9 +253,18 @@ function getFactionDamageMult(attackerFaction, defenderFaction) {
   return 1.0;
 }
 
+/**
+ * Natural RPG damage range roll (default 88% to 115% of base value).
+ */
+function rollDamageVariance(baseDamage, minMult = 0.88, maxMult = 1.15) {
+  const mult = minMult + Math.random() * (maxMult - minMult);
+  return Math.max(1, Math.round(baseDamage * mult));
+}
+
 module.exports = {
   getFactionAdvantage,
   getFactionDamageMult,
+  rollDamageVariance,
   computeLinearBarrierMult,
   computeRadialFalloffMult,
   computeUnitStats,

@@ -76,15 +76,19 @@ test('economy rebalance constants applied', () => {
   assert.equal(MAX_CHESTS, 2);
 });
 
-test('option B ultimate nerf + linear/radial barrier falloff', () => {
+test('option B ultimate nerf + linear/radial barrier falloff + damage variance', () => {
   const { triggerBombUlt, triggerLegendaryUlt } = require('../server/ultimates');
-  const { computeLinearBarrierMult, computeRadialFalloffMult } = require('../server/combat');
+  const { computeLinearBarrierMult, computeRadialFalloffMult, rollDamageVariance } = require('../server/combat');
   assert.equal(computeLinearBarrierMult(0), 1.0);
   assert.equal(computeLinearBarrierMult(1), 0.8);
   assert.equal(computeLinearBarrierMult(2), 0.65);
   assert.equal(computeRadialFalloffMult(0, 0), 1.0);
   assert.ok(computeRadialFalloffMult(0, 1) < 1.0);
   assert.ok(computeRadialFalloffMult(0, 2) < computeRadialFalloffMult(0, 1));
+  for (let i = 0; i < 30; i++) {
+    const r = rollDamageVariance(100);
+    assert.ok(r >= 88 && r <= 115, `expected 88..115, got ${r}`);
+  }
 
   const room = {
     gameState: {
@@ -92,23 +96,30 @@ test('option B ultimate nerf + linear/radial barrier falloff', () => {
       stats: { 1: { ultsUsed: 0 }, 2: { ultsUsed: 0 } },
       units: [
         { id: 1, team: 1, faction: 'human', isLegendary: true, mode: 'walker', row: 2, col: 2, hp: 500 },
-        { id: 2, team: 2, faction: 'robot', mode: 'walker', row: 2, col: 10, hp: 300 }, // center of bomb & front of lane
-        { id: 3, team: 2, faction: 'robot', mode: 'tower', row: 2, col: 11, hp: 300 },  // 1 col away & 2nd in line
-        { id: 4, team: 2, faction: 'robot', mode: 'walker', row: 2, col: 18, hp: 300 }, // outside bomb 1x5, 3rd in line
+        { id: 2, team: 2, faction: 'robot', mode: 'walker', row: 2, col: 10, hp: 300 },
+        { id: 3, team: 2, faction: 'robot', mode: 'tower', row: 2, col: 11, hp: 300 },
+        { id: 4, team: 2, faction: 'robot', mode: 'walker', row: 2, col: 18, hp: 300 },
       ],
     },
   };
   const noopEmit = () => {};
   triggerBombUlt(room, 1, 2, 10, noopEmit);
-  assert.equal(room.gameState.units[1].hp, 170); // 300 - 130 (center 100%)
-  assert.equal(room.gameState.units[2].hp, 239); // 300 - round(130 * 0.78 * 0.6) = 61
+  const bombDmgCenter = 300 - room.gameState.units[1].hp;
+  const bombDmgEdge = 300 - room.gameState.units[2].hp;
+  assert.ok(bombDmgCenter >= 114 && bombDmgCenter <= 150, `bomb center=${bombDmgCenter}`);
+  assert.ok(bombDmgEdge >= 53 && bombDmgEdge <= 70, `bomb edge tower=${bombDmgEdge}`);
   assert.equal(room.gameState.units[3].hp, 300); // untouched outside 1x5!
   assert.equal(room.gameState.ultCooldowns[1].bomb, 35);
 
+  const hp1Before = room.gameState.units[1].hp;
+  const hp2Before = room.gameState.units[2].hp;
   triggerLegendaryUlt(room, 1, 2, noopEmit);
-  assert.equal(room.gameState.units[1].hp, 20);  // 170 - 150 (frontline 100%)
-  assert.equal(room.gameState.units[2].hp, 167); // 239 - round(150 * 0.80 * 0.6) = 72
-  assert.equal(room.gameState.units[3].hp, 202); // 300 - round(150 * 0.65) = 98 (backline barrier!)
+  const legDmgFront = hp1Before - room.gameState.units[1].hp;
+  const legDmgMidTower = hp2Before - room.gameState.units[2].hp;
+  const legDmgBack = 300 - room.gameState.units[3].hp;
+  assert.ok(legDmgFront >= 132 && legDmgFront <= 173, `leg front=${legDmgFront}`);
+  assert.ok(legDmgMidTower >= 63 && legDmgMidTower <= 83, `leg mid tower=${legDmgMidTower}`);
+  assert.ok(legDmgBack >= 85 && legDmgBack <= 113, `leg back=${legDmgBack}`);
   assert.equal(room.gameState.ultCooldowns[1].legendary, 40);
 });
 

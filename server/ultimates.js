@@ -11,6 +11,7 @@ const {
   computeLinearBarrierMult,
   computeRadialFalloffMult,
   getFactionDamageMult,
+  rollDamageVariance,
 } = require('./combat');
 
 function triggerBombUlt(room, team, row, targetCol, roomEmit) {
@@ -28,7 +29,7 @@ function triggerBombUlt(room, team, row, targetCol, roomEmit) {
       if (hasCol && Math.abs(Math.round(u.col) - targetCol) > 2) continue;
       const radialMult = hasCol ? computeRadialFalloffMult(0, Math.round(u.col) - targetCol) : 1.0;
       const towerMult = u.mode === 'tower' ? ULT_TOWER_DAMAGE_MULT : 1.0;
-      const dmg = Math.max(1, Math.round(ROW_BOMB_DAMAGE * radialMult * towerMult));
+      const dmg = rollDamageVariance(ROW_BOMB_DAMAGE * radialMult * towerMult);
       u.hp -= dmg;
       hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
     }
@@ -92,7 +93,7 @@ function triggerFactionUlt(room, team, f, targetRow, targetCol, roomEmit) {
     targets.forEach((u, idx) => {
       const barrierMult = computeLinearBarrierMult(idx);
       const factionMult = getFactionDamageMult('zombie', u.faction);
-      const dmg = Math.max(1, Math.round(100 * barrierMult * factionMult));
+      const dmg = rollDamageVariance(100 * barrierMult * factionMult);
       u.hp -= dmg;
       if (u.statuses) u.statuses.poison = Math.max(u.statuses.poison, 4.5);
       hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
@@ -137,7 +138,7 @@ function triggerFactionUlt(room, team, f, targetRow, targetCol, roomEmit) {
         ? computeRadialFalloffMult(u.row - targetRow, Math.round(u.col) - targetCol)
         : 1.0;
       const factionMult = getFactionDamageMult('robot', u.faction);
-      const dmg = Math.max(1, Math.round(85 * radialMult * factionMult));
+      const dmg = rollDamageVariance(85 * radialMult * factionMult);
       u.hp -= dmg;
       if (u.statuses) u.statuses.stun = Math.max(u.statuses.stun, 1.5);
       hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
@@ -167,7 +168,7 @@ function triggerLegendaryUlt(room, team, targetRow, roomEmit) {
       const barrierMult = computeLinearBarrierMult(idx);
       const towerMult = u.mode === 'tower' ? ULT_TOWER_DAMAGE_MULT : 1.0;
       const factionMult = getFactionDamageMult(casterFaction, u.faction);
-      const dmg = Math.max(1, Math.round(LEGENDARY_ULT_DAMAGE * barrierMult * towerMult * factionMult));
+      const dmg = rollDamageVariance(LEGENDARY_ULT_DAMAGE * barrierMult * towerMult * factionMult);
       u.hp -= dmg;
       hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg });
     });

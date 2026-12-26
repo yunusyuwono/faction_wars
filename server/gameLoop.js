@@ -25,6 +25,7 @@ const { recordMatchResult } = require('./storage');
 const {
   getFactionAdvantage,
   getFactionDamageMult,
+  rollDamageVariance,
   computeLinearBarrierMult,
   computeUnitStats,
   applyOnHitStatuses,
@@ -372,13 +373,14 @@ function tickRoom(io, room) {
       for (const u of gs.units) {
         if (u.hp <= 0) continue;
         if (hazard.isHazard(u.row, u.col)) {
-          u.hp -= hazard.damage;
+          const hDmg = rollDamageVariance(hazard.damage);
+          u.hp -= hDmg;
           if (u.statuses) {
             if (room.arena === 'volcano') u.statuses.burn = Math.max(u.statuses.burn, 2.5);
             if (room.arena === 'toxic_swamp') u.statuses.poison = Math.max(u.statuses.poison, 3.0);
             if (room.arena === 'ice_peaks') u.statuses.frozen = Math.max(u.statuses.frozen, 2.0);
           }
-          hits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: hazard.damage });
+          hits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg: hDmg });
         }
       }
       if (hits.length > 0) {
@@ -483,7 +485,7 @@ function tickRoom(io, room) {
       const factionMult = advantage === 1 ? FACTION_ADV_MULT : advantage === -1 ? FACTION_DIS_MULT : 1.0;
       const isBerserk = u.hp > 0 && u.hp <= u.maxHp * 0.35 && (u.rangeType === 'melee' || u.isLegendary);
       const berserkMult = isBerserk ? 1.2 : 1.0;
-      const finalDamage = Math.max(1, Math.round(u.damage * factionMult * berserkMult * (isCrit ? u.critMultiplier : 1.0)));
+      const finalDamage = rollDamageVariance(u.damage * factionMult * berserkMult * (isCrit ? u.critMultiplier : 1.0));
       target.hp -= finalDamage;
       // Colossal Raid Boss basic attacks cleave up to ALL 5 lanes with barrier reduction behind frontline!
       if (u.isBoss) {
@@ -493,7 +495,7 @@ function tickRoom(io, room) {
         others.forEach((other, idx) => {
           const barrierMult = computeLinearBarrierMult(idx + 1); // behind frontline!
           const fm = getFactionDamageMult(u.faction, other.faction);
-          const splashDmg = Math.max(1, Math.round(u.damage * 0.65 * barrierMult * fm));
+          const splashDmg = rollDamageVariance(u.damage * 0.65 * barrierMult * fm);
           other.hp -= splashDmg;
         });
       }
@@ -524,7 +526,7 @@ function tickRoom(io, room) {
       const enemyTeam = u.team === 1 ? 2 : 1;
       const enemyBaseCol = enemyTeam === 1 ? 0 : COLS - 1;
       const shielded = gs.shieldTimer[enemyTeam] > 0;
-      const finalDamage = shielded ? 0 : Math.max(1, Math.round(u.damage * (isCrit ? u.critMultiplier : 1.0)));
+      const finalDamage = shielded ? 0 : rollDamageVariance(u.damage * (isCrit ? u.critMultiplier : 1.0));
       if (!shielded) {
         gs.baseHp[enemyTeam] = Math.max(0, gs.baseHp[enemyTeam] - finalDamage);
       }
