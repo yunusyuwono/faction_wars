@@ -225,3 +225,35 @@ test('smart AFK detector distinguishes away vs active coin-saving strategy', () 
   assert.equal(r2.gameState.status, 'ended');
   assert.equal(r2.gameState.endReason, 'afk_forfeit');
 });
+
+test('tower combinations have 16 recipes (4 per faction), activate on adjacency, and emit denied when broken', () => {
+  const { towerCombinations, evaluateTowerCombinations, MAX_COMBO_DMG_BONUS } = require('../server/combinations');
+  assert.equal(towerCombinations.length, 16);
+  for (const f of ['human', 'plant', 'robot', 'zombie']) {
+    assert.equal(towerCombinations.filter((r) => r.faction === f).length, 4);
+  }
+  const events = [];
+  const emit = (_r, ev, p) => events.push({ ev, p });
+  const room = {
+    gameState: {
+      towerLinks: [],
+      units: [
+        { id: 1, team: 1, mobId: 'human_riot', mode: 'tower', row: 2, col: 2, hp: 200, maxHp: 200 },
+        { id: 2, team: 1, mobId: 'human_rifle', mode: 'tower', row: 2, col: 1, hp: 150, maxHp: 150 },
+      ],
+    },
+  };
+  const links1 = evaluateTowerCombinations(room, emit);
+  assert.equal(links1.length, 1);
+  assert.equal(links1[0].id, 'human_firing_line');
+  assert.ok(room.gameState.units[0].comboDmgBonus > 0);
+  assert.ok(room.gameState.units[0].comboDmgBonus <= MAX_COMBO_DMG_BONUS);
+  assert.ok(events.some((e) => e.ev === 'tower_combo_event' && e.p.type === 'activated'));
+
+  // Remove one tower -> triggers COMBO DENIED!
+  events.length = 0;
+  room.gameState.units.pop();
+  const links2 = evaluateTowerCombinations(room, emit);
+  assert.equal(links2.length, 0);
+  assert.ok(events.some((e) => e.ev === 'tower_combo_event' && e.p.type === 'denied'));
+});

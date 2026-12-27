@@ -313,6 +313,20 @@
       showBanner(`P${ev.team}: ${ev.label}`, ev.type === 'legendary' ? 'legendary' : 'overdrive', 1900);
     });
 
+    socket.on('tower_combo_event', (ev) => {
+      if (ev.type === 'activated') {
+        playTone(520, 780, 0.14, 'triangle', 0.055, 0);
+        const first = ev.cells?.[0];
+        if (first) showFloatingText(first.row, first.col, `🔗 ${ev.name}!`, 'legendary');
+        showBanner(`🔗 P${ev.team} COMBO: ${ev.name}!`, 'legendary', 1600);
+      } else if (ev.type === 'denied') {
+        playTone(260, 140, 0.18, 'sawtooth', 0.055, 0);
+        const first = ev.cells?.[0];
+        if (first) showFloatingText(first.row, first.col, 'COMBO DENIED!', 'crit');
+        showBanner(`💥 COMBO DENIED: ${ev.name}!`, 'alert', 1600);
+      }
+    });
+
     socket.on('tower_sold', (ev) => {
       if (ev.team === myTeam) {
         playSellSfx();
@@ -489,6 +503,40 @@
       }
 
       renderShots(state.shots);
+
+      // Render glowing SVG Tower Combination link lines on laneAuraLayer
+      const links = Array.isArray(state.towerLinks) ? state.towerLinks : [];
+      const linkSig = links.map((l) => `${l.team}:${l.id}:${l.cells.map((c) => `${c.row}_${c.col}`).join('.')}`).join('|');
+      if (window._lastTowerLinkSig !== linkSig && typeof laneAuraLayerEl !== 'undefined' && laneAuraLayerEl) {
+        window._lastTowerLinkSig = linkSig;
+        const oldSvg = laneAuraLayerEl.querySelector('#towerLinksSvg');
+        if (oldSvg) oldSvg.remove();
+        if (links.length > 0) {
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('id', 'towerLinksSvg');
+          svg.setAttribute('viewBox', '0 0 1000 250');
+          svg.setAttribute('preserveAspectRatio', 'none');
+          svg.setAttribute('class', 'tower-links-svg');
+          for (const l of links) {
+            for (let i = 0; i < l.cells.length - 1; i++) {
+              const a = l.cells[i];
+              const b = l.cells[i + 1];
+              const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+              line.setAttribute('x1', String(((a.col + 0.5) / cols) * 1000));
+              line.setAttribute('y1', String(((a.row + 0.5) / rows) * 250));
+              line.setAttribute('x2', String(((b.col + 0.5) / cols) * 1000));
+              line.setAttribute('y2', String(((b.row + 0.5) / rows) * 250));
+              line.setAttribute('stroke', l.color || '#facc15');
+              line.setAttribute('stroke-width', '5');
+              line.setAttribute('stroke-linecap', 'round');
+              line.setAttribute('stroke-dasharray', '10 8');
+              line.setAttribute('class', 'combo-link-line');
+              svg.appendChild(line);
+            }
+          }
+          laneAuraLayerEl.appendChild(svg);
+        }
+      }
 
       // Render Bonus Chests (up to 4 in war zone)
       const chests = Array.isArray(state.chests) ? state.chests : [];

@@ -6,3 +6,7 @@ Thumbs.db
 data/match_history.json
 data/ai_profile.json
 data/leaderboard.json
+exports/
+public/assets/mobs25D/
+public/assets/mobs/*/idle_*.png
+public/assets/mobs/*/*.zip

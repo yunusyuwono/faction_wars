@@ -41,6 +41,7 @@ const {
   canWalkerAdvance,
 } = require('./combat');
 const { runAiTurn } = require('./ai');
+const { evaluateTowerCombinations } = require('./combinations');
 const { randomChestTimer, broadcastRoomState } = require('./room');
 
 function spawnMiniBoss(room, mobId, label, hpMult, dmgMult, row) {
@@ -485,7 +486,14 @@ function tickRoom(io, room) {
     }
   }
 
+  if (gs.tick % 10 === 0) {
+    evaluateTowerCombinations(room, roomEmit);
+  }
+
   for (const u of gs.units) {
+    if (u.comboRegenPerSec > 0 && u.hp > 0 && u.hp < u.maxHp) {
+      u.hp = Math.min(u.maxHp, u.hp + u.comboRegenPerSec * DT);
+    }
     if (u.statuses) {
       for (const k of ['stun', 'poison', 'slow', 'frozen', 'burn']) {
         if (u.statuses[k] > 0) u.statuses[k] = Math.max(0, u.statuses[k] - DT);
@@ -537,8 +545,12 @@ function tickRoom(io, room) {
       const tagMult = computeTagDamageMult(u, target);
       const isBerserk = u.hp > 0 && u.hp <= u.maxHp * 0.35 && (u.rangeType === 'melee' || u.isLegendary);
       const berserkMult = isBerserk ? 1.2 : 1.0;
-      const finalDamage = rollDamageVariance(u.damage * tagMult * berserkMult * (isCrit ? u.critMultiplier : 1.0));
+      const comboDmgMult = 1 + (u.comboDmgBonus || 0);
+      const finalDamage = rollDamageVariance(u.damage * tagMult * berserkMult * comboDmgMult * (isCrit ? u.critMultiplier : 1.0));
       target.hp -= finalDamage;
+      if (u.comboSlowChance > 0 && target.statuses && Math.random() < u.comboSlowChance) {
+        target.statuses.slow = Math.max(target.statuses.slow, 2.0);
+      }
       // Colossal Raid Boss DUAL ATTACKS (attack1 = 3-lane cleave, attack2 = deep multi-lane/column sweep!)
       let attackVariant = 1;
       if (u.isBoss) {

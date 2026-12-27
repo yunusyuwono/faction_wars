@@ -85,6 +85,7 @@ function createInitialState(settings) {
     },
     cooldowns: { 1: {}, 2: {} },
     stats: { 1: createEmptyTeamStats(), 2: createEmptyTeamStats() },
+    towerLinks: [],
     matchSaved: false,
     units: [],
   };
@@ -185,6 +186,7 @@ function broadcastRoomState(io, room, shots = []) {
     points: gs.points,
     baseHp: gs.baseHp,
     chests: gs.chests,
+    towerLinks: gs.towerLinks || [],
     ultStatus,
     aiLevel: room.matchSettings.aiLevel,
     deckMode: room.matchSettings.deckMode,
