@@ -613,9 +613,7 @@ io.on('connection', (socket) => {
     const room = getCurrentRoom(socket);
     if (!room) return;
     room.matchSettings.aiLevel = payload.aiLevel && AI_LEVELS[payload.aiLevel] ? payload.aiLevel : null;
-    if (room.players[1] && isP2Active(room) && room.gameState.status === 'waiting') {
-      room.gameState.status = 'playing';
-    } else if (!isP2Active(room) && room.gameState.status === 'playing') {
+    if (!isP2Active(room) && room.gameState.status === 'playing') {
       room.gameState.status = 'waiting';
     }
     roomEmit(room, 'settings_updated', {
@@ -623,6 +621,8 @@ io.on('connection', (socket) => {
       baseMaxHp: room.matchSettings.baseMaxHp,
       aiLevel: room.matchSettings.aiLevel,
       deckMode: room.matchSettings.deckMode,
+      gameMode: room.matchSettings.gameMode,
+      raidBossId: room.matchSettings.raidBossId,
       factions: room.factions,
     });
     broadcastRoomState(io, room, []);
