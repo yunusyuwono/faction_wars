@@ -1092,20 +1092,6 @@
       justify-content: center;
     }
 
-    .unit.sprite-mode.p1::after,
-    .unit.sprite-mode.p2::after {
-      content: "";
-      position: absolute;
-      bottom: 0;
-      left: 14%;
-      right: 14%;
-      height: 3px;
-      border-radius: 999px;
-      pointer-events: none;
-    }
-    .unit.sprite-mode.p1::after { background: rgba(126, 231, 135, 0.85); box-shadow: 0 0 6px #3fb950; }
-    .unit.sprite-mode.p2::after { background: rgba(255, 161, 152, 0.85); box-shadow: 0 0 6px #f85149; }
-
     .mob-card.legendary {
       border-color: #d29922;
       box-shadow: 0 0 8px rgba(242, 204, 96, 0.32);
