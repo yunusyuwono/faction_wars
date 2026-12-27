@@ -405,6 +405,13 @@
         ultTitle: '🤖 EMP & Shield (3+ unit)',
         ultDesc: '85 dmg + Stun 1.5s di area 3×5 + Markas kebal 3.5s • CD 20s.',
       },
+      worm: {
+        name: '🐛 Worm',
+        traits: 'stealth, swarm, heavy, aerial',
+        counters: 'swarm, shielded, heavy',
+        ultTitle: '🌋 Magma Eruption (3+ unit)',
+        ultDesc: '95 dmg + Burn 3.5s di area 3×5 • CD 20s.',
+      },
     };
 
     const MOB_STATUS_TAGS = {
@@ -563,6 +570,7 @@
       robot:  { label: 'Robot 🤖' },
       zombie: { label: 'Zombie 🧟' },
       human:  { label: 'Human 🪖' },
+      worm:   { label: 'Worm 🐛' },
     };
 
     function openMobInfo(mobId) {

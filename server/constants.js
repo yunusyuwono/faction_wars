@@ -21,7 +21,7 @@ const TICK_RATE = 20;
 const DT = 1 / TICK_RATE;
 const STARTER_OPTIONS = [350, 700, 1200];
 const BASE_HP_OPTIONS = [1000, 1500, 2500];
-const FACTIONS = ['plant', 'zombie', 'human', 'robot'];
+const FACTIONS = ['plant', 'zombie', 'human', 'robot', 'worm'];
 const ARENA_THEMES = [
   'general',
   'plant',
@@ -183,6 +183,21 @@ const RAID_BOSS_CATALOG = {
     midMobs: ['robot_brawler', 'robot_drone', 'robot_crusher'],
     lateMobs: ['robot_sniper', 'robot_crusher', 'robot_drone'],
     miniBosses: ['robot_tesla_lord', 'robot_omega', 'robot_ion_cannon'],
+  },
+  boss_worm_obsidian_magma_wyrm: {
+    id: 'boss_worm_obsidian_magma_wyrm',
+    faction: 'worm',
+    fallbackMobId: 'worm_dread_tunneler',
+    name: 'Obsidian Magma Wyrm',
+    label: '🌋 Magma Wyrm (Worm)',
+    maxHp: 15500,
+    damage: 175,
+    range: 4,
+    speed: 0.33,
+    earlyMobs: ['worm_sand_wyrmling', 'worm_pebble_hopper'],
+    midMobs: ['worm_spore_burrower', 'worm_acid_spitter', 'worm_coil_jumper'],
+    lateMobs: ['worm_spine_lasher', 'worm_acid_spitter', 'worm_coil_jumper'],
+    miniBosses: ['worm_magma_broodling', 'worm_dread_tunneler', 'worm_hive_skimmer'],
   },
 };
 

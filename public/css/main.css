@@ -2829,3 +2829,13 @@
   from { background-position: 0 0; }
   to { background-position: 64px 0; }
 }
+
+.mob-card.faction-worm,
+.faction-select-card.faction-worm {
+  border-color: rgba(249, 115, 22, 0.45);
+  background: linear-gradient(180deg, rgba(124, 45, 18, 0.32), rgba(22, 27, 34, 0.92));
+}
+.faction-active-badge.faction-worm {
+  border-color: rgba(249, 115, 22, 0.65);
+  color: #fdba74;
+}

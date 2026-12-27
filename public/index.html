@@ -178,6 +178,7 @@
         <button class="filter-pill" data-filter="zombie" onclick="setFilter('zombie')">🧟</button>
         <button class="filter-pill" data-filter="human" onclick="setFilter('human')">🪖</button>
         <button class="filter-pill" data-filter="robot" onclick="setFilter('robot')">🤖</button>
+        <button class="filter-pill" data-filter="worm" onclick="setFilter('worm')">🐛</button>
         <button class="filter-pill leg" data-filter="legendary" onclick="setFilter('legendary')">★</button>
       </div>
     </div>
@@ -440,6 +441,11 @@
           <img class="fs-sprite" src="/assets/mobs/robot_omega/idle.png" alt="Robot" />
           <div class="fs-name">🤖 Robot</div>
           <div class="fs-hint">🏷️ shielded • heavy</div>
+        </button>
+        <button type="button" class="faction-select-card faction-worm" data-faction="worm" onclick="pickPreMatchFaction('worm')">
+          <img class="fs-sprite" src="/assets/mobs/worm_dread_tunneler/idle.png" alt="Worm" />
+          <div class="fs-name">🐛 Worm</div>
+          <div class="fs-hint">🏷️ stealth • swarm</div>
         </button>
       </div>
       <div id="factionPreviewPanel" class="faction-preview-panel"></div>

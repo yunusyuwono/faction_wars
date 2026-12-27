@@ -147,7 +147,7 @@ function getTeamDir(team) {
 }
 
 function getTeamFactionCounts(room, team) {
-  const counts = { plant: 0, zombie: 0, human: 0, robot: 0 };
+  const counts = { plant: 0, zombie: 0, human: 0, robot: 0, worm: 0 };
   let legCount = 0;
   for (const u of room.gameState.units) {
     if (u.team !== team || u.hp <= 0) continue;

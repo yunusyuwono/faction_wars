@@ -122,18 +122,20 @@ test('option B ultimate nerf + linear/radial barrier falloff + damage variance',
   assert.equal(room.gameState.ultCooldowns[1].legendary, 40);
 });
 
-test('coop boss raid waves and spark bot roster complete (36 mobs, 9 per faction)', () => {
+test('coop boss raid waves and full 5-faction roster complete (45 mobs, 9 per faction)', () => {
   const { mobs, RAID_BOSS_WAVES, RAID_TOTAL_WAVES, RAID_BOSS_CATALOG, COUNTDOWN_SECONDS } = require('../server/constants');
-  assert.equal(mobs.length, 36);
-  for (const f of ['plant', 'zombie', 'human', 'robot']) {
+  assert.equal(mobs.length, 45);
+  for (const f of ['plant', 'zombie', 'human', 'robot', 'worm']) {
     assert.equal(mobs.filter((m) => m.faction === f).length, 9, `${f} must have 9 mobs`);
   }
   assert.equal(COUNTDOWN_SECONDS, 3.0);
   assert.equal(RAID_TOTAL_WAVES, 10);
-  assert.equal(RAID_BOSS_WAVES.length, 4);
+  assert.equal(RAID_BOSS_WAVES.length, 5);
   assert.ok(RAID_BOSS_CATALOG.boss_human_king_arthur.maxHp >= 12000);
   assert.ok(RAID_BOSS_CATALOG.boss_robot_clockwork_leviathan.maxHp >= 16000);
+  assert.ok(RAID_BOSS_CATALOG.boss_worm_obsidian_magma_wyrm.maxHp >= 15000);
   assert.ok(mobMap.get('robot_spark_bot'));
+  assert.ok(mobMap.get('worm_sand_wyrmling'));
 });
 
 test('universal trait tags cover all 36 mobs and respect cap (+25%)', () => {
@@ -236,12 +238,12 @@ test('combination system has 32 faction recipes (4T+2W+2H each) + 2 universal sy
     MAX_COMBO_DMG_BONUS,
   } = require('../server/combinations');
 
-  assert.equal(towerCombinations.length, 16);
-  assert.equal(walkerCombinations.length, 8);
-  assert.equal(hybridCombinations.length, 8);
+  assert.equal(towerCombinations.length, 20);
+  assert.equal(walkerCombinations.length, 10);
+  assert.equal(hybridCombinations.length, 10);
   assert.equal(universalCombinations.length, 2);
 
-  for (const f of ['human', 'plant', 'robot', 'zombie']) {
+  for (const f of ['human', 'plant', 'robot', 'zombie', 'worm']) {
     assert.equal(towerCombinations.filter((r) => r.faction === f).length, 4);
     assert.equal(walkerCombinations.filter((r) => r.faction === f).length, 2);
     assert.equal(hybridCombinations.filter((r) => r.faction === f).length, 2);

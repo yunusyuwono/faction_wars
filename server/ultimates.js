@@ -161,6 +161,39 @@ function triggerFactionUlt(room, team, f, targetRow, targetCol, roomEmit) {
         barrier: radialMult < 1 ? Math.round(radialMult * 100) : null,
       });
     }
+  } else if (f === 'worm') {
+    let enemies;
+    if (Number.isInteger(targetRow) && Number.isInteger(targetCol)) {
+      enemies = gs.units.filter(
+        (u) =>
+          u.team !== team &&
+          u.hp > 0 &&
+          Math.abs(u.row - targetRow) <= 1 &&
+          Math.abs(Math.round(u.col) - targetCol) <= 2
+      );
+      label = `🌋 MAGMA ERUPTION! (${enemies.length} kena + Burn 3.5s)`;
+    } else {
+      enemies = gs.units
+        .filter((u) => u.team !== team && u.hp > 0)
+        .sort((a, b) => (team === 1 ? a.col - b.col : b.col - a.col))
+        .slice(0, 5);
+      label = `🌋 MAGMA BURROW! (${enemies.length} kena + Burn 3.5s)`;
+    }
+    for (const u of enemies) {
+      const radialMult = (Number.isInteger(targetRow) && Number.isInteger(targetCol))
+        ? computeRadialFalloffMult(u.row - targetRow, Math.round(u.col) - targetCol)
+        : 1.0;
+      const dmg = rollDamageVariance(95 * radialMult);
+      u.hp -= dmg;
+      if (u.statuses) u.statuses.burn = Math.max(u.statuses.burn, 3.5);
+      hitUnits.push({
+        id: u.id,
+        row: u.row,
+        col: Number(u.col.toFixed(2)),
+        dmg,
+        barrier: radialMult < 1 ? Math.round(radialMult * 100) : null,
+      });
+    }
   }
   roomEmit(room, 'ult_fx', { type: 'faction', faction: f, team, rows: rowsHit, hitUnits, healedUnits, label });
 }

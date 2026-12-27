@@ -298,6 +298,16 @@
             setUnitTempState(h.id, 'hurt', 300);
             showFloatingText(h.row, h.col, `-${h.dmg}`, 'emp');
           });
+        } else if (ev.faction === 'worm') {
+          playTone(140, 62, 0.42, 'sawtooth', 0.09);
+          flashArena('rgba(249, 115, 22, 0.44)');
+          (ev.rows && ev.rows.length ? ev.rows : [2]).forEach((r) => spawnLaneBeam(r, 'fire', ev.team === 2));
+          (ev.hitUnits || []).forEach((h) => {
+            spawnRichBurst(h.row, h.col, 'fire');
+            triggerUnitAnim(h.id, 'hit-flash');
+            setUnitTempState(h.id, 'hurt', 320);
+            showFloatingText(h.row, h.col, `🔥-${h.dmg}`, 'crit');
+          });
         } else {
           // Human Frenzy Rally
           playTone(392, 587, 0.22, 'triangle', 0.08, 0);
@@ -440,7 +450,7 @@
 
         const fList = Array.isArray(u.readyFactions) ? u.readyFactions : (u.readyFaction ? [u.readyFaction] : []);
         const fWrap = document.getElementById('factionUltsWrap');
-        const fIcons = { plant: '🌿', zombie: '🧟', human: '🪖', robot: '🤖' };
+        const fIcons = { plant: '🌿', zombie: '🧟', human: '🪖', robot: '🤖', worm: '🌋' };
         const key = `${fList.join(',')}|${u.factionCd > 0 ? Math.ceil(u.factionCd) : 0}`;
         if (key !== lastReadyFactionsKey) {
           lastReadyFactionsKey = key;

@@ -18,7 +18,12 @@
     { "id": "zombie_bone_wall",        "faction": "zombie", "name": "Bone Wall",          "pattern": "vertical",   "units": ["zombie_shambler", "zombie_shambler"],                     "dmgBonus": 0.08, "regenPerSec": 5, "slowChance": 0,    "atkSpeedBonus": 0,    "color": "#a78bfa" },
     { "id": "zombie_toxic_trench",     "faction": "zombie", "name": "Toxic Trench",       "pattern": "horizontal", "units": ["zombie_shambler", "zombie_spitter"],                      "dmgBonus": 0.14, "regenPerSec": 0, "slowChance": 0.25, "atkSpeedBonus": 0,    "color": "#84cc16" },
     { "id": "zombie_cursed_line",      "faction": "zombie", "name": "Cursed Line",        "pattern": "horizontal", "units": ["zombie_butcher", "zombie_bone_lancer"],                   "dmgBonus": 0.15, "regenPerSec": 0, "slowChance": 0,    "atkSpeedBonus": 0.10, "color": "#c084fc" },
-    { "id": "zombie_plague_choir",     "faction": "zombie", "name": "Plague Choir",       "pattern": "any",        "units": ["zombie_crawler", "zombie_plague_mage", "zombie_soul_archer"], "dmgBonus": 0.16, "regenPerSec": 4, "slowChance": 0.25, "atkSpeedBonus": 0, "color": "#a855f7" }
+    { "id": "zombie_plague_choir",     "faction": "zombie", "name": "Plague Choir",       "pattern": "any",        "units": ["zombie_crawler", "zombie_plague_mage", "zombie_soul_archer"], "dmgBonus": 0.16, "regenPerSec": 4, "slowChance": 0.25, "atkSpeedBonus": 0, "color": "#a855f7" },
+
+    { "id": "worm_chitin_wall",        "faction": "worm",   "name": "Chitin Wall",        "pattern": "vertical",   "units": ["worm_spine_lasher", "worm_spine_lasher"],                "dmgBonus": 0.10, "regenPerSec": 4, "slowChance": 0,    "atkSpeedBonus": 0,    "color": "#f97316" },
+    { "id": "worm_acid_burrow",        "faction": "worm",   "name": "Acid Burrow",        "pattern": "horizontal", "units": ["worm_spore_burrower", "worm_acid_spitter"],              "dmgBonus": 0.15, "regenPerSec": 0, "slowChance": 0.25, "atkSpeedBonus": 0,    "color": "#fb923c" },
+    { "id": "worm_hopper_ambush",      "faction": "worm",   "name": "Hopper Ambush",      "pattern": "vertical",   "units": ["worm_pebble_hopper", "worm_coil_jumper"],                "dmgBonus": 0.14, "regenPerSec": 0, "slowChance": 0,    "atkSpeedBonus": 0.12, "color": "#ea580c" },
+    { "id": "worm_obsidian_brood",     "faction": "worm",   "name": "Obsidian Brood",     "pattern": "any",        "units": ["worm_dread_tunneler", "worm_hive_skimmer", "worm_magma_broodling"], "dmgBonus": 0.18, "regenPerSec": 4, "slowChance": 0.20, "atkSpeedBonus": 0.10, "color": "#f59e0b" }
   ],
   "walker": [
     { "id": "human_vanguard_charge",   "faction": "human",  "name": "Vanguard Charge",    "units": ["human_riot", "human_knight"],         "dmgBonus": 0.10, "moveSpeedBonus": 0.15, "atkSpeedBonus": 0,    "color": "#60a5fa" },
@@ -31,7 +36,10 @@
     { "id": "robot_ironclad_advance",  "faction": "robot",  "name": "Ironclad Advance",   "units": ["robot_brawler", "robot_sniper"],      "dmgBonus": 0.14, "moveSpeedBonus": 0,    "atkSpeedBonus": 0,    "color": "#38bdf8" },
 
     { "id": "zombie_swarm_frenzy",     "faction": "zombie", "name": "Swarm Frenzy",       "units": ["zombie_crawler", "zombie_shambler"],  "dmgBonus": 0.10, "moveSpeedBonus": 0.15, "atkSpeedBonus": 0.10, "color": "#a78bfa" },
-    { "id": "zombie_meatshield_march", "faction": "zombie", "name": "Meatshield March",   "units": ["zombie_butcher", "zombie_spitter"],   "dmgBonus": 0.14, "moveSpeedBonus": 0,    "atkSpeedBonus": 0,    "slowChance": 0.20, "color": "#84cc16" }
+    { "id": "zombie_meatshield_march", "faction": "zombie", "name": "Meatshield March",   "units": ["zombie_butcher", "zombie_spitter"],   "dmgBonus": 0.14, "moveSpeedBonus": 0,    "atkSpeedBonus": 0,    "slowChance": 0.20, "color": "#84cc16" },
+
+    { "id": "worm_tunnel_swarm",       "faction": "worm",   "name": "Tunnel Swarm",       "units": ["worm_sand_wyrmling", "worm_pebble_hopper"], "dmgBonus": 0.10, "moveSpeedBonus": 0.15, "atkSpeedBonus": 0.10, "color": "#fb923c" },
+    { "id": "worm_magma_surge",        "faction": "worm",   "name": "Magma Surge",        "units": ["worm_coil_jumper", "worm_spine_lasher"],    "dmgBonus": 0.14, "moveSpeedBonus": 0,    "atkSpeedBonus": 0.10, "color": "#f97316" }
   ],
   "hybrid": [
     { "id": "human_rally_point",       "faction": "human",  "name": "Rally Point",        "tower": "human_riot",        "walker": "human_knight",       "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.12, "color": "#60a5fa" },
@@ -44,7 +52,10 @@
     { "id": "robot_sync_boost",        "faction": "robot",  "name": "Sync Boost",         "tower": "robot_drone",       "walker": "robot_spark_bot",    "duration": 4.0, "cooldown": 8.0, "healPct": 0,    "atkSpeedBonus": 0.15, "moveSpeedBonus": 0.12, "color": "#38bdf8" },
 
     { "id": "zombie_overcharge",       "faction": "zombie", "name": "Overcharge Conduit", "tower": "zombie_plague_mage","walker": "zombie_crawler",     "duration": 4.0, "cooldown": 8.0, "healPct": 0,    "dmgBonus": 0.15, "moveSpeedBonus": 0.12, "color": "#a855f7" },
-    { "id": "zombie_toxic_resupply",   "faction": "zombie", "name": "Toxic Resupply",     "tower": "zombie_spitter",    "walker": "zombie_dread_lord",  "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.10, "color": "#84cc16" }
+    { "id": "zombie_toxic_resupply",   "faction": "zombie", "name": "Toxic Resupply",     "tower": "zombie_spitter",    "walker": "zombie_dread_lord",  "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.10, "color": "#84cc16" },
+
+    { "id": "worm_spore_trail",        "faction": "worm",   "name": "Spore Trail",        "tower": "worm_spore_burrower", "walker": "worm_sand_wyrmling",   "duration": 4.0, "cooldown": 8.0, "healPct": 0,    "dmgBonus": 0.14, "moveSpeedBonus": 0.12, "color": "#fb923c" },
+    { "id": "worm_magma_refill",       "faction": "worm",   "name": "Magma Refill",       "tower": "worm_acid_spitter",   "walker": "worm_dread_tunneler",  "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.12, "color": "#f97316" }
   ],
   "universal": [
     { "id": "swarm_solidarity",        "name": "Swarm Solidarity", "tag": "swarm", "minCount": 3, "moveSpeedBonus": 0.15, "color": "#f59e0b" },

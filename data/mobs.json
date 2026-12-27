@@ -864,5 +864,223 @@
       "shielded"
     ],
     "tag_bonus_multiplier": 1.18
+  },
+  {
+    "id": "worm_sand_wyrmling",
+    "name": "Sand Wyrmling",
+    "faction": "worm",
+    "range_type": "melee",
+    "rarity": "common",
+    "min_range": 0,
+    "max_range": 1,
+    "base_cost": 40,
+    "base_hp": 145,
+    "base_damage": 20,
+    "attack_cooldown": 0.82,
+    "move_speed": 1.12,
+    "spawn_cooldown": 1.8,
+    "tags": [
+      "swarm",
+      "stealth"
+    ],
+    "strong_vs_tags": [
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.18
+  },
+  {
+    "id": "worm_pebble_hopper",
+    "name": "Pebble Hopper",
+    "faction": "worm",
+    "range_type": "short",
+    "rarity": "common",
+    "min_range": 0,
+    "max_range": 2,
+    "base_cost": 55,
+    "base_hp": 180,
+    "base_damage": 24,
+    "attack_cooldown": 0.98,
+    "move_speed": 1.05,
+    "spawn_cooldown": 2.2,
+    "tags": [
+      "swarm",
+      "aerial"
+    ],
+    "strong_vs_tags": [
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.18
+  },
+  {
+    "id": "worm_spore_burrower",
+    "name": "Spore Burrower",
+    "faction": "worm",
+    "range_type": "mid",
+    "rarity": "common",
+    "min_range": 1,
+    "max_range": 5,
+    "base_cost": 70,
+    "base_hp": 175,
+    "base_damage": 22,
+    "attack_cooldown": 1.25,
+    "move_speed": 0.72,
+    "spawn_cooldown": 2.6,
+    "tags": [
+      "stealth",
+      "regen"
+    ],
+    "strong_vs_tags": [
+      "heavy"
+    ],
+    "tag_bonus_multiplier": 1.18
+  },
+  {
+    "id": "worm_acid_spitter",
+    "name": "Acid Spitter Worm",
+    "faction": "worm",
+    "range_type": "mid",
+    "rarity": "rare",
+    "min_range": 1,
+    "max_range": 6,
+    "base_cost": 100,
+    "base_hp": 215,
+    "base_damage": 38,
+    "attack_cooldown": 1.35,
+    "move_speed": 0.7,
+    "spawn_cooldown": 3.4,
+    "tags": [
+      "arcane",
+      "stealth"
+    ],
+    "strong_vs_tags": [
+      "shielded",
+      "heavy"
+    ],
+    "tag_bonus_multiplier": 1.18
+  },
+  {
+    "id": "worm_coil_jumper",
+    "name": "Coil Jumper",
+    "faction": "worm",
+    "range_type": "short",
+    "rarity": "rare",
+    "min_range": 0,
+    "max_range": 3,
+    "lane_spread": 1,
+    "base_cost": 115,
+    "base_hp": 270,
+    "base_damage": 42,
+    "attack_cooldown": 1.15,
+    "move_speed": 1.0,
+    "spawn_cooldown": 3.8,
+    "tags": [
+      "aerial",
+      "stealth"
+    ],
+    "strong_vs_tags": [
+      "aerial",
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.18
+  },
+  {
+    "id": "worm_spine_lasher",
+    "name": "Spine Lasher",
+    "faction": "worm",
+    "range_type": "melee",
+    "rarity": "rare",
+    "min_range": 0,
+    "max_range": 2,
+    "lane_spread": 1,
+    "base_cost": 125,
+    "base_hp": 420,
+    "base_damage": 46,
+    "attack_cooldown": 1.2,
+    "move_speed": 0.65,
+    "spawn_cooldown": 4.0,
+    "tags": [
+      "heavy",
+      "shielded"
+    ],
+    "strong_vs_tags": [
+      "swarm",
+      "stealth"
+    ],
+    "tag_bonus_multiplier": 1.18
+  },
+  {
+    "id": "worm_dread_tunneler",
+    "name": "Dread Tunnelers",
+    "faction": "worm",
+    "range_type": "melee",
+    "rarity": "legendary",
+    "min_range": 0,
+    "max_range": 2,
+    "lane_spread": 1,
+    "base_cost": 265,
+    "base_hp": 960,
+    "base_damage": 112,
+    "attack_cooldown": 1.25,
+    "move_speed": 0.85,
+    "spawn_cooldown": 10.5,
+    "tags": [
+      "heavy",
+      "stealth"
+    ],
+    "strong_vs_tags": [
+      "shielded",
+      "arcane"
+    ],
+    "tag_bonus_multiplier": 1.25
+  },
+  {
+    "id": "worm_hive_skimmer",
+    "name": "Hive Skimmer",
+    "faction": "worm",
+    "range_type": "long",
+    "rarity": "legendary",
+    "min_range": 1,
+    "max_range": 9,
+    "lane_spread": 1,
+    "base_cost": 275,
+    "base_hp": 540,
+    "base_damage": 105,
+    "attack_cooldown": 1.35,
+    "move_speed": 0.92,
+    "spawn_cooldown": 11.0,
+    "tags": [
+      "aerial",
+      "arcane"
+    ],
+    "strong_vs_tags": [
+      "swarm",
+      "aerial"
+    ],
+    "tag_bonus_multiplier": 1.25
+  },
+  {
+    "id": "worm_magma_broodling",
+    "name": "Magma Broodling",
+    "faction": "worm",
+    "range_type": "mid",
+    "rarity": "legendary",
+    "min_range": 1,
+    "max_range": 6,
+    "lane_spread": 1,
+    "base_cost": 285,
+    "base_hp": 680,
+    "base_damage": 122,
+    "attack_cooldown": 1.45,
+    "move_speed": 0.72,
+    "spawn_cooldown": 11.5,
+    "tags": [
+      "heavy",
+      "regen"
+    ],
+    "strong_vs_tags": [
+      "heavy",
+      "regen"
+    ],
+    "tag_bonus_multiplier": 1.25
   }
 ]
