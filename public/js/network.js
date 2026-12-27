@@ -452,6 +452,8 @@
         }
         el.style.left = `${((u.col + 0.5) / cols) * 100}%`;
         el.style.top = `${((u.row + 0.5) / rows) * 100}%`;
+        // 2.5D painter's algorithm depth sort: lower lane units stand in front of upper lanes
+        el.style.zIndex = String(10 + Math.round(u.row * 4) + (u.isBoss ? 8 : u.isLegendary ? 2 : 0));
         const inSpawnZone = u.team === 1 ? Math.round(u.col) <= 3 : Math.round(u.col) >= 16;
         const canSellThis = selectedMode === 'sell' && u.team === myTeam && (u.mode === 'tower' || (u.mode === 'walker' && inSpawnZone));
         el.classList.toggle('sellable-unit', canSellThis);
