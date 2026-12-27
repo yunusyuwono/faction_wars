@@ -23,6 +23,14 @@
       if (cache && cache.tempState && now < cache.until) {
         return cache.tempState;
       }
+      const st = Array.isArray(u.statuses) ? u.statuses : [];
+      if (availableSprites[u.mobId]?.sheet25d) {
+        if (st.includes('frozen')) return 'frozen';
+        if (st.includes('stun')) return 'stun';
+        if (st.includes('burn')) return 'burn';
+        if (st.includes('poison')) return 'poison';
+        if (st.includes('berserk')) return 'berserk';
+      }
       if (u.mode === 'tower') return 'tower';
       if (u.moving) return 'walk';
       return 'idle';
@@ -42,8 +50,9 @@
     }
 
     function spawnDeadGhost(u) {
+      const sheetUrl = availableSprites[u.mobId]?.sheet25d || null;
       const deadUrl = getSpriteUrlForState(u.mobId, 'dead');
-      if (!deadUrl) return;
+      if (!sheetUrl && !deadUrl) return;
       const ghost = document.createElement('div');
       ghost.className = 'dead-ghost';
       ghost.style.left = `${((u.col + 0.5) / cols) * 100}%`;
@@ -52,6 +61,15 @@
       const scale = manifest.scale || 1;
       const offsetY = manifest.offset_y || 0;
       const flip = u.team === 2 && assetManifest.flip_p2 !== false ? -1 : 1;
+      if (sheetUrl) {
+        const div = document.createElement('div');
+        div.className = 'sheet25d-sprite st-dead';
+        div.style.cssText = `background-image:url('${sheetUrl}'); transform:translateY(${offsetY}px) scale(${flip * scale}, ${scale});`;
+        ghost.appendChild(div);
+        unitsLayerEl.appendChild(ghost);
+        setTimeout(() => ghost.remove(), 660);
+        return;
+      }
       const tint = u.team === 2 && manifest.tint_p2 ? `filter:${manifest.tint_p2};` : '';
       const isCartoon = deadUrl.toLowerCase().endsWith('.png');
       const img = document.createElement('img');
@@ -71,9 +89,38 @@
       const faction = mob?.faction || 'human';
       const fallback = FACTION_FALLBACK[faction] || FACTION_FALLBACK.human;
       const spriteUrl = getSpriteUrlForState(u.mobId, desiredState);
+      const sheetUrl = availableSprites[u.mobId]?.sheet25d || null;
       const visualEl = el.querySelector('.unit-visual');
       const manifest = assetManifest?.mobs?.[u.mobId] || {};
       const cache = unitStateCache.get(u.id);
+
+      if (sheetUrl) {
+        const flip = u.team === 2 && assetManifest.flip_p2 !== false ? -1 : 1;
+        const scale = manifest.scale || 1;
+        const offsetY = manifest.offset_y || 0;
+        el.classList.add('sprite-mode', 'sheet25d-mode');
+        el.style.background = '';
+        el.style.borderColor = '';
+        let sheetEl = visualEl.querySelector('.sheet25d-sprite');
+        if (!sheetEl || cache?.lastUrl !== sheetUrl) {
+          visualEl.innerHTML = '';
+          sheetEl = document.createElement('div');
+          sheetEl.className = 'sheet25d-sprite';
+          sheetEl.style.backgroundImage = `url('${sheetUrl}')`;
+          visualEl.appendChild(sheetEl);
+          if (cache) cache.lastUrl = sheetUrl;
+        }
+        const desiredCls = `sheet25d-sprite st-${desiredState}`;
+        if (sheetEl.className !== desiredCls) {
+          if (desiredState === 'attack') {
+            sheetEl.className = 'sheet25d-sprite';
+            void sheetEl.offsetWidth;
+          }
+          sheetEl.className = desiredCls;
+        }
+        sheetEl.style.transform = `translateY(${offsetY}px) scale(${flip * scale}, ${scale})`;
+        return;
+      }
 
       if (spriteUrl) {
         if (cache && cache.lastUrl === spriteUrl) {

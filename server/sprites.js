@@ -35,6 +35,10 @@ function scanSprites() {
     if (!states.idle) {
       states.idle = `/assets/mobs/${mobId}/${files[0]}`;
     }
+    const sheet25d = files.find((f) => f.toLowerCase() === 'sheet25d.webp');
+    if (sheet25d) {
+      states.sheet25d = `/assets/mobs/${mobId}/${sheet25d}`;
+    }
     available[mobId] = states;
   }
   return available;
