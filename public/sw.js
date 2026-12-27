@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocket-legions-v2';
+const CACHE_NAME = 'pocket-legions-v3';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/assets/brand/logo.webp',
@@ -25,10 +25,14 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
   // Never cache Socket.io or API calls
   if (url.pathname.startsWith('/socket.io') || url.pathname.startsWith('/api/')) return;
-  // Network-first for HTML/JS/CSS so updates always arrive fast
+  // Network-first for HTML/JS/CSS; always return a valid Response to avoid TypeError
   e.respondWith(
-    fetch(e.request).catch(() => caches.match(e.request))
+    fetch(e.request).catch(async () => {
+      const cached = await caches.match(e.request);
+      return cached || new Response('', { status: 504, statusText: 'Offline' });
+    })
   );
 });
