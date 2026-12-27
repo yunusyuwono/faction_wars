@@ -11,15 +11,14 @@ const {
 } = require('../server/combat');
 const { mobMap, PASSIVE_INCOME_INTERVAL, MAX_CHESTS, LEGENDARY_COST_SCALE_PER_ALIVE } = require('../server/constants');
 
-test('faction counter cycle plant > robot > zombie > human > plant', () => {
-  assert.equal(getFactionAdvantage('plant', 'robot'), 1);
-  assert.equal(getFactionAdvantage('robot', 'zombie'), 1);
-  assert.equal(getFactionAdvantage('zombie', 'human'), 1);
-  assert.equal(getFactionAdvantage('human', 'plant'), 1);
-
-  assert.equal(getFactionAdvantage('robot', 'plant'), -1);
-  assert.equal(getFactionAdvantage('plant', 'plant'), 0);
-  assert.equal(getFactionAdvantage('plant', 'zombie'), 0);
+test('faction > faction RPS is disabled in favor of pure Universal Trait Tags', () => {
+  const { getFactionDamageMult } = require('../server/combat');
+  assert.equal(getFactionAdvantage('plant', 'robot'), 0);
+  assert.equal(getFactionAdvantage('robot', 'zombie'), 0);
+  assert.equal(getFactionAdvantage('zombie', 'human'), 0);
+  assert.equal(getFactionAdvantage('human', 'plant'), 0);
+  assert.equal(getFactionDamageMult('plant', 'robot'), 1.0);
+  assert.equal(getFactionDamageMult('robot', 'plant'), 1.0);
 });
 
 test('plant_pea renamed to Acorn Piper', () => {

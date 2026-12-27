@@ -533,12 +533,11 @@ function tickRoom(io, room) {
     }
 
     if (target) {
-      const advantage = getFactionAdvantage(u.faction, target.faction);
-      const factionMult = advantage === 1 ? FACTION_ADV_MULT : advantage === -1 ? FACTION_DIS_MULT : 1.0;
+      const advantage = 0;
       const tagMult = computeTagDamageMult(u, target);
       const isBerserk = u.hp > 0 && u.hp <= u.maxHp * 0.35 && (u.rangeType === 'melee' || u.isLegendary);
       const berserkMult = isBerserk ? 1.2 : 1.0;
-      const finalDamage = rollDamageVariance(u.damage * factionMult * tagMult * berserkMult * (isCrit ? u.critMultiplier : 1.0));
+      const finalDamage = rollDamageVariance(u.damage * tagMult * berserkMult * (isCrit ? u.critMultiplier : 1.0));
       target.hp -= finalDamage;
       // Colossal Raid Boss basic attacks cleave up to ALL 5 lanes with barrier reduction behind frontline!
       if (u.isBoss) {
@@ -547,8 +546,8 @@ function tickRoom(io, room) {
           .sort((a, b) => (u.team === 1 ? a.col - b.col : b.col - a.col));
         others.forEach((other, idx) => {
           const barrierMult = computeLinearBarrierMult(idx + 1); // behind frontline!
-          const fm = getFactionDamageMult(u.faction, other.faction);
-          const splashDmg = rollDamageVariance(u.damage * 0.65 * barrierMult * fm);
+          const tm = computeTagDamageMult(u, other);
+          const splashDmg = rollDamageVariance(u.damage * 0.65 * barrierMult * tm);
           other.hp -= splashDmg;
         });
       }

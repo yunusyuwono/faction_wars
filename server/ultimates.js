@@ -110,7 +110,7 @@ function triggerFactionUlt(room, team, f, targetRow, targetCol, roomEmit) {
         barrier: barrierMult < 1 ? Math.round(barrierMult * 100) : null,
       });
     });
-    label = `🧟 PLAGUE LANE ${row + 1}! (Barrier + Faksi)`;
+    label = `🧟 PLAGUE LANE ${row + 1}! (Barrier + Tags)`;
   } else if (f === 'human') {
     gs.frenzyTimer[team] = 5.0;
     if (Number.isInteger(targetRow) && targetRow >= 0 && targetRow < ROWS) {

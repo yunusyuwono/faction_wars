@@ -7,12 +7,8 @@ const {
   TAG_BONUS_CAP,
 } = require('./constants');
 
-function getFactionAdvantage(attackerFaction, defenderFaction) {
-  if (!attackerFaction || !defenderFaction || attackerFaction === defenderFaction) {
-    return 0;
-  }
-  if (FACTION_BEATS[attackerFaction] === defenderFaction) return 1;
-  if (FACTION_BEATS[defenderFaction] === attackerFaction) return -1;
+function getFactionAdvantage() {
+  // Replaced by Universal Trait Tags (computeTagDamageMult)
   return 0;
 }
 
@@ -250,10 +246,8 @@ function computeRadialFalloffMult(rowDist, colDist) {
   return 0.45;
 }
 
-function getFactionDamageMult(attackerFaction, defenderFaction) {
-  const adv = getFactionAdvantage(attackerFaction, defenderFaction);
-  if (adv === 1) return 1.25;
-  if (adv === -1) return 0.85;
+function getFactionDamageMult() {
+  // Replaced by Universal Trait Tags (computeTagDamageMult)
   return 1.0;
 }
 
