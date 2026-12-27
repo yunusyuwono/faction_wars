@@ -311,10 +311,14 @@
     ]);
 
     const ANIM_VFX_MOBS = new Set([
+      // Batch 5 (16 Common)
       'zombie_shambler', 'zombie_crawler', 'zombie_butcher', 'zombie_spitter',
       'plant_sprout', 'plant_ironbark', 'plant_chomper', 'plant_pea',
       'robot_spark_bot', 'robot_sawbot', 'robot_brawler', 'robot_sniper',
       'human_riot', 'human_brawler', 'human_knight', 'human_archer',
+      // Batch 4 (2 remaining Common + 6 multi-lane Rare)
+      'human_rifle', 'zombie_bone_lancer', 'human_mortar', 'zombie_brute_gun',
+      'plant_thorn_dart', 'plant_vine_whip', 'robot_drone', 'robot_crusher',
     ]);
 
     function spawnAnimVfxStrip(row, col, mobId, isLeft = false, delayMs = 0) {
