@@ -329,6 +329,23 @@
     const MAX_ACTIVE_VFX_STRIPS = IS_MOBILE_FX ? 10 : 22;
     let activeVfxStripCount = 0;
 
+    function spawnStrip4(row, col, url, extraCls = '', isLeft = false, delayMs = 0, durationMs = 420) {
+      if (activeVfxStripCount >= MAX_ACTIVE_VFX_STRIPS) return;
+      activeVfxStripCount++;
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = `vfx-strip-4 ${extraCls}${isLeft ? ' flip' : ''}`;
+        el.style.left = `${((col + 0.5) / cols) * 100}%`;
+        el.style.top = `${((row + 0.5) / rows) * 100}%`;
+        el.style.backgroundImage = `url('${url}')`;
+        shotsLayerEl.appendChild(el);
+        setTimeout(() => {
+          el.remove();
+          activeVfxStripCount = Math.max(0, activeVfxStripCount - 1);
+        }, durationMs);
+      }, delayMs);
+    }
+
     function spawnAnimVfxStrip(row, col, mobId, isLeft = false, delayMs = 0) {
       if (!ANIM_VFX_MOBS.has(mobId)) return false;
       if (activeVfxStripCount >= MAX_ACTIVE_VFX_STRIPS) return true;
@@ -428,7 +445,19 @@
         playShootSfx(s.rangeType, s.isLegendary, s.isCrit);
         triggerUnitAnim(s.attackerId, s.team === 1 ? 'lunge-p1' : 'lunge-p2');
         setUnitTempState(s.attackerId, s.attackVariant === 2 ? 'attack2' : 'attack', s.attackVariant === 2 ? 560 : 390);
-        if (s.attackVariant === 2) {
+        if (s.mobId && s.mobId.startsWith('boss_')) {
+          const isV2 = s.attackVariant === 2;
+          spawnStrip4(
+            targetRow,
+            isV2 ? (s.fromCol + s.toCol) / 2 : s.toCol,
+            `/assets/projectiles/${s.mobId}/${isV2 ? 'attack2_strip.webp' : 'attack1_strip.webp'}`,
+            'boss-vfx',
+            s.team === 2,
+            130,
+            480
+          );
+          if (isV2) shakeBoard(false);
+        } else if (s.attackVariant === 2) {
           shakeBoard(false);
           if (s.mobId === 'boss_human_king_arthur') {
             spawnLaneBeam(targetRow, 'gold', true);

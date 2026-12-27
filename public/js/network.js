@@ -324,13 +324,16 @@
         playTone(620, 920, 0.12, 'sine', 0.05, 0);
         const first = ev.cells?.[0];
         if (first) {
-          spawnShockwave(first.row, first.col, 'gold', 0);
+          spawnStrip4(first.row, first.col, '/assets/projectiles/combo/ring_strip.webp', '', false, 0, 420);
           showFloatingText(first.row, first.col, `⚡ ${ev.name}!`, 'emp');
         }
       } else if (ev.type === 'denied') {
         playTone(260, 140, 0.18, 'sawtooth', 0.055, 0);
         const first = ev.cells?.[0];
-        if (first) showFloatingText(first.row, first.col, 'COMBO DENIED!', 'crit');
+        if (first) {
+          spawnStrip4(first.row, first.col, '/assets/projectiles/combo/shatter_strip.webp', '', false, 0, 420);
+          showFloatingText(first.row, first.col, 'COMBO DENIED!', 'crit');
+        }
         showBanner(`💥 COMBO DENIED: ${ev.name}!`, 'alert', 1600);
       }
     });
@@ -522,37 +525,43 @@
 
       renderShots(state.shots);
 
-      // Render glowing SVG Tower Combination link lines on laneAuraLayer
+      // Render tileable faction link beams (Batch 2) for active Tower & Walker Combinations
       const links = Array.isArray(state.towerLinks) ? state.towerLinks : [];
       const linkSig = links.map((l) => `${l.team}:${l.id}:${l.cells.map((c) => `${c.row}_${c.col}`).join('.')}`).join('|');
       if (window._lastTowerLinkSig !== linkSig && typeof laneAuraLayerEl !== 'undefined' && laneAuraLayerEl) {
         window._lastTowerLinkSig = linkSig;
-        const oldSvg = laneAuraLayerEl.querySelector('#towerLinksSvg');
-        if (oldSvg) oldSvg.remove();
+        laneAuraLayerEl.querySelectorAll('#towerLinksWrap').forEach((n) => n.remove());
         if (links.length > 0) {
-          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-          svg.setAttribute('id', 'towerLinksSvg');
-          svg.setAttribute('viewBox', '0 0 1000 250');
-          svg.setAttribute('preserveAspectRatio', 'none');
-          svg.setAttribute('class', 'tower-links-svg');
+          const wrap = document.createElement('div');
+          wrap.id = 'towerLinksWrap';
+          wrap.style.cssText = 'position:absolute; inset:0; pointer-events:none;';
+          const wPx = laneAuraLayerEl.clientWidth || 800;
+          const hPx = laneAuraLayerEl.clientHeight || 200;
           for (const l of links) {
+            const fac = (l.id || '').split('_')[0];
+            const linkFile = ['human', 'plant', 'robot', 'zombie'].includes(fac)
+              ? `/assets/projectiles/combo/link_${fac}.webp`
+              : '/assets/projectiles/combo/link_human.webp';
             for (let i = 0; i < l.cells.length - 1; i++) {
               const a = l.cells[i];
               const b = l.cells[i + 1];
-              const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-              line.setAttribute('x1', String(((a.col + 0.5) / cols) * 1000));
-              line.setAttribute('y1', String(((a.row + 0.5) / rows) * 250));
-              line.setAttribute('x2', String(((b.col + 0.5) / cols) * 1000));
-              line.setAttribute('y2', String(((b.row + 0.5) / rows) * 250));
-              line.setAttribute('stroke', l.color || '#facc15');
-              line.setAttribute('stroke-width', '5');
-              line.setAttribute('stroke-linecap', 'round');
-              line.setAttribute('stroke-dasharray', '10 8');
-              line.setAttribute('class', 'combo-link-line');
-              svg.appendChild(line);
+              const x1 = ((a.col + 0.5) / cols) * wPx;
+              const y1 = ((a.row + 0.5) / rows) * hPx;
+              const x2 = ((b.col + 0.5) / cols) * wPx;
+              const y2 = ((b.row + 0.5) / rows) * hPx;
+              const dist = Math.max(8, Math.hypot(x2 - x1, y2 - y1));
+              const deg = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+              const beam = document.createElement('div');
+              beam.className = 'faction-link-beam';
+              beam.style.left = `${x1}px`;
+              beam.style.top = `${y1 - 7}px`;
+              beam.style.width = `${dist}px`;
+              beam.style.transform = `rotate(${deg}deg)`;
+              beam.style.backgroundImage = `url('${linkFile}')`;
+              wrap.appendChild(beam);
             }
           }
-          laneAuraLayerEl.appendChild(svg);
+          laneAuraLayerEl.appendChild(wrap);
         }
       }
 
