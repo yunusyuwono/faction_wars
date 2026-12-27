@@ -23,6 +23,18 @@
     }
 
     function spawnBurst(row, col, emoji, delayMs = 0) {
+      // Upgraded: routes legacy emoji calls to GPU-accelerated rich 2D VFX
+      const kind =
+        emoji === '🔥' || emoji === '💥' ? 'fire'
+        : emoji === '⚡' ? 'electric'
+        : emoji === '✨' ? 'gold'
+        : emoji === '💚' ? 'heal'
+        : emoji === '☠️' ? 'plague'
+        : null;
+      if (kind) {
+        setTimeout(() => spawnRichBurst(row, col, kind), delayMs);
+        return;
+      }
       setTimeout(() => {
         const el = document.createElement('div');
         el.className = 'fx-burst';
@@ -34,12 +46,108 @@
       }, delayMs);
     }
 
-    function spawnLightning(col) {
+    function spawnShockwave(row, col, kind = 'fire', delayMs = 0) {
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = `vfx-shockwave ${kind}`;
+        el.style.left = `${((col + 0.5) / cols) * 100}%`;
+        el.style.top = `${((row + 0.5) / rows) * 100}%`;
+        shotsLayerEl.appendChild(el);
+        setTimeout(() => el.remove(), 540);
+      }, delayMs);
+    }
+
+    function spawnRichBurst(row, col, kind = 'fire') {
+      const cx = ((col + 0.5) / cols) * 100;
+      const cy = ((row + 0.5) / rows) * 100;
+
+      // Glowing core flash
+      const core = document.createElement('div');
+      core.className = `vfx-core ${kind}`;
+      core.style.left = `${cx}%`;
+      core.style.top = `${cy}%`;
+      shotsLayerEl.appendChild(core);
+      setTimeout(() => core.remove(), 360);
+
+      // Expanding shockwave ring
+      spawnShockwave(row, col, kind, 0);
+
+      // 8 directional CSS spark shards (GPU transform only!)
+      const shardCount = 8;
+      for (let i = 0; i < shardCount; i++) {
+        const sp = document.createElement('div');
+        sp.className = `vfx-spark ${kind}`;
+        const ang = (Math.PI * 2 * i) / shardCount + (Math.random() - 0.5) * 0.35;
+        const dist = 26 + Math.random() * 26;
+        sp.style.left = `${cx}%`;
+        sp.style.top = `${cy}%`;
+        sp.style.setProperty('--dx', `${Math.cos(ang) * dist}px`);
+        sp.style.setProperty('--dy', `${Math.sin(ang) * dist}px`);
+        sp.style.setProperty('--rot', `${(ang * 180) / Math.PI}deg`);
+        shotsLayerEl.appendChild(sp);
+        setTimeout(() => sp.remove(), 440);
+      }
+    }
+
+    function spawnSunPillar(row, col, kind = 'gold', delayMs = 0) {
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = `vfx-sun-pillar ${kind}`;
+        el.style.left = `${((col + 0.5) / cols) * 100}%`;
+        el.style.top = `${((row + 0.5) / rows) * 100}%`;
+        shotsLayerEl.appendChild(el);
+        setTimeout(() => el.remove(), 620);
+      }, delayMs);
+    }
+
+    function spawnSvgLightning(row, col, delayMs = 0) {
+      setTimeout(() => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 60 180');
+        svg.setAttribute('class', 'vfx-svg-bolt');
+        svg.style.left = `${((col + 0.5) / cols) * 100}%`;
+        svg.style.top = `${((row + 0.5) / rows) * 100}%`;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', 'M32 0 L18 52 L34 56 L14 114 L31 118 L24 180');
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', '#e0f7ff');
+        path.setAttribute('stroke-width', '5');
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        svg.appendChild(path);
+        const branch = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        branch.setAttribute('d', 'M24 62 L44 92 M20 112 L42 138');
+        branch.setAttribute('fill', 'none');
+        branch.setAttribute('stroke', '#38bdf8');
+        branch.setAttribute('stroke-width', '2.5');
+        branch.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(branch);
+        shotsLayerEl.appendChild(svg);
+        setTimeout(() => svg.remove(), 340);
+      }, delayMs);
+    }
+
+    function spawnPlagueCloud(row, col, delayMs = 0) {
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = 'vfx-plague-cloud';
+        el.style.left = `${((col + 0.5) / cols) * 100}%`;
+        el.style.top = `${((row + 0.5) / rows) * 100}%`;
+        shotsLayerEl.appendChild(el);
+        setTimeout(() => el.remove(), 760);
+      }, delayMs);
+    }
+
+    function spawnLaneBeam(row, kind = 'gold', reverse = false) {
       const el = document.createElement('div');
-      el.className = 'fx-bolt';
-      el.style.left = `${((col + 0.5) / cols) * 100}%`;
+      el.className = `vfx-lane-beam ${kind}${reverse ? ' rev' : ''}`;
+      el.style.top = `${((row + 0.5) / rows) * 100}%`;
       shotsLayerEl.appendChild(el);
-      setTimeout(() => el.remove(), 360);
+      setTimeout(() => el.remove(), 580);
+    }
+
+    function spawnLightning(col) {
+      spawnSvgLightning(2, col, 0);
     }
 
     function spawnMeteor(row, reverse = false) {

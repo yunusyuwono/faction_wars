@@ -224,63 +224,75 @@
       shakeBoard(true);
       if (ev.type === 'bomb') {
         playTone(180, 42, 0.4, 'sawtooth', 0.1);
-        flashArena('rgba(255, 130, 40, 0.55)');
+        flashArena('rgba(255, 110, 30, 0.48)');
         spawnRowFx(ev.row, 'bomb');
-        spawnMeteor(ev.row, ev.team === 2);
-        // Sequential chain explosions across the row!
-        for (let i = 0; i < 10; i++) {
-          const c = ev.team === 1 ? i * 2 : 19 - i * 2;
-          spawnBurst(ev.row, c, i % 2 === 0 ? '💥' : '🔥', i * 38);
+        spawnLaneBeam(ev.row, 'fire', ev.team === 2);
+        // Sequential rich shockwave explosions across the row!
+        for (let i = 0; i < 8; i++) {
+          const c = ev.team === 1 ? i * 2.5 + 1 : 18.5 - i * 2.5;
+          setTimeout(() => spawnRichBurst(ev.row, c, 'fire'), i * 42);
         }
         (ev.hitUnits || []).forEach((h) => {
           triggerUnitAnim(h.id, 'hit-flash');
           setUnitTempState(h.id, 'hurt', 320);
+          spawnShockwave(h.row, h.col, 'fire', 40);
           const lbl = h.barrier ? `🛡️-${h.dmg} (${h.barrier}%)` : `-${h.dmg}`;
           showFloatingText(h.row, h.col, lbl, h.barrier ? 'barrier' : 'crit');
         });
       } else if (ev.type === 'legendary') {
         playTone(380, 980, 0.22, 'triangle', 0.085, 0);
         playTone(220, 55, 0.38, 'sawtooth', 0.08, 0.08);
-        flashArena('rgba(242, 204, 96, 0.55)');
+        flashArena('rgba(242, 204, 96, 0.5)');
         (ev.casterIds || []).forEach((id) => setUnitTempState(id, 'attack', 450));
         (ev.rows || []).forEach((r) => {
           spawnRowFx(r, 'legendary');
-          for (let i = 0; i < 8; i++) {
-            spawnBurst(r, i * 2.5 + 1, i % 2 === 0 ? '⚡' : '✨', i * 40);
+          spawnLaneBeam(r, 'gold', ev.team === 2);
+          for (let i = 0; i < 5; i++) {
+            const c = ev.team === 1 ? i * 4 + 2 : 17.5 - i * 4;
+            spawnSunPillar(r, c, 'gold', i * 48);
+            setTimeout(() => spawnRichBurst(r, c, 'gold'), i * 55);
           }
         });
         (ev.hitUnits || []).forEach((h) => {
           triggerUnitAnim(h.id, 'hit-flash');
           setUnitTempState(h.id, 'hurt', 340);
+          spawnSunPillar(h.row, h.col, 'gold', 0);
           const lbl = h.barrier ? `🛡️⚡-${h.dmg} (${h.barrier}%)` : `⚡-${h.dmg}`;
           showFloatingText(h.row, h.col, lbl, h.barrier ? 'barrier' : 'crit');
         });
       } else if (ev.type === 'faction') {
         if (ev.faction === 'plant') {
           playTone(440, 880, 0.28, 'triangle', 0.075);
-          flashArena('rgba(86, 211, 100, 0.42)');
+          flashArena('rgba(86, 211, 100, 0.36)');
           spawnRowFx(null, 'heal');
           (ev.healedUnits || []).forEach((h) => {
-            spawnBurst(h.row, h.col, '💚', 0);
+            spawnRichBurst(h.row, h.col, 'heal');
+            spawnSunPillar(h.row, h.col, 'heal', 0);
             showFloatingText(h.row, h.col, `+${h.heal}`, 'heal');
           });
         } else if (ev.faction === 'zombie') {
           playTone(180, 90, 0.38, 'sawtooth', 0.08);
-          flashArena('rgba(137, 87, 229, 0.32)');
-          (ev.rows && ev.rows.length ? ev.rows : [null]).forEach((r) => spawnRowFx(r, 'plague'));
+          flashArena('rgba(137, 87, 229, 0.34)');
+          (ev.rows && ev.rows.length ? ev.rows : [2]).forEach((r) => {
+            spawnRowFx(r, 'plague');
+            spawnLaneBeam(r, 'plague', ev.team === 2);
+            for (let i = 0; i < 6; i++) {
+              spawnPlagueCloud(r, i * 3 + 2, i * 48);
+            }
+          });
           (ev.hitUnits || []).forEach((h) => {
-            spawnBurst(h.row, h.col, '☠️', 0);
+            spawnRichBurst(h.row, h.col, 'plague');
             triggerUnitAnim(h.id, 'hit-flash');
             setUnitTempState(h.id, 'hurt', 300);
             showFloatingText(h.row, h.col, `-${h.dmg}`, 'plague');
           });
         } else if (ev.faction === 'robot') {
           playTone(880, 140, 0.25, 'square', 0.065);
-          flashArena('rgba(72, 224, 255, 0.5)');
+          flashArena('rgba(72, 224, 255, 0.44)');
           spawnRowFx(null, 'emp');
           (ev.hitUnits || []).forEach((h) => {
-            spawnLightning(h.col);
-            spawnBurst(h.row, h.col, '⚡', 0);
+            spawnSvgLightning(h.row, h.col, 0);
+            spawnRichBurst(h.row, h.col, 'electric');
             triggerUnitAnim(h.id, 'hit-flash');
             setUnitTempState(h.id, 'hurt', 300);
             showFloatingText(h.row, h.col, `-${h.dmg}`, 'emp');
@@ -289,10 +301,12 @@
           // Human Frenzy Rally
           playTone(392, 587, 0.22, 'triangle', 0.08, 0);
           playTone(587, 784, 0.28, 'triangle', 0.08, 0.12);
-          flashArena('rgba(255, 196, 68, 0.45)');
+          flashArena('rgba(255, 196, 68, 0.4)');
           spawnRowFx(null, 'legendary');
           for (let r = 0; r < rows; r++) {
-            spawnBurst(r, ev.team === 1 ? 2 : 17, '🔥', r * 40);
+            spawnLaneBeam(r, 'gold', ev.team === 2);
+            spawnSunPillar(r, ev.team === 1 ? 2 : 17, 'gold', r * 40);
+            setTimeout(() => spawnRichBurst(r, ev.team === 1 ? 2 : 17, 'gold'), r * 45);
           }
         }
       }
