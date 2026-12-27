@@ -136,3 +136,18 @@ test('coop boss raid waves and spark bot roster complete (36 mobs, 9 per faction
   assert.ok(RAID_BOSS_CATALOG.boss_robot_clockwork_leviathan.maxHp >= 16000);
   assert.ok(mobMap.get('robot_spark_bot'));
 });
+
+test('universal trait tags cover all 36 mobs and respect cap (+25%)', () => {
+  const { mobs, TAG_BONUS_CAP } = require('../server/constants');
+  const { computeTagDamageMult } = require('../server/combat');
+  assert.equal(TAG_BONUS_CAP, 1.25);
+  for (const m of mobs) {
+    assert.ok(Array.isArray(m.tags), `${m.id} must have tags array`);
+    assert.ok(Array.isArray(m.strong_vs_tags), `${m.id} must have strong_vs_tags array`);
+  }
+  const atk = { strongVsTags: ['heavy', 'shielded'], tagBonusMultiplier: 1.5 };
+  const defMatch = { tags: ['heavy', 'shielded'] };
+  const defNone = { tags: ['swarm'] };
+  assert.equal(computeTagDamageMult(atk, defMatch), 1.25); // capped at +25%!
+  assert.equal(computeTagDamageMult(atk, defNone), 1.0);
+});

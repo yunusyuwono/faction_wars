@@ -50,6 +50,9 @@ function createInitialState(settings) {
   return {
     status: 'waiting',
     winner: null,
+    endReason: null,
+    lastActionAt: { 1: Date.now(), 2: Date.now() },
+    afkWarned: { 1: false, 2: false },
     tick: 0,
     elapsed: 0,
     countdownTimer: 0,
@@ -172,6 +175,7 @@ function broadcastRoomState(io, room, shots = []) {
     roomCode: room.code,
     status: gs.status,
     winner: gs.winner,
+    endReason: gs.endReason || null,
     tick: gs.tick,
     elapsed: Math.floor(gs.elapsed),
     countdown: gs.status === 'countdown' ? Math.max(0, Math.ceil(gs.countdownTimer)) : 0,

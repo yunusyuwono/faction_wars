@@ -422,6 +422,25 @@ function closeLeaderboardModal() {
   if (ov) ov.classList.remove('show');
 }
 
+function openSurrenderModal() {
+  if (lastGameStatus !== 'playing' && lastGameStatus !== 'countdown') {
+    lobbyBackToMain();
+    return;
+  }
+  const ov = document.getElementById('surrenderOverlay');
+  if (ov) ov.classList.add('show');
+}
+
+function closeSurrenderModal() {
+  const ov = document.getElementById('surrenderOverlay');
+  if (ov) ov.classList.remove('show');
+}
+
+function confirmSurrender() {
+  closeSurrenderModal();
+  socket.emit('surrender');
+}
+
 document.getElementById('lobbyJoinInput')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') lobbyPeekRoom();
 });

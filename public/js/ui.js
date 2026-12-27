@@ -457,12 +457,13 @@
         const rangeTxt = m.range_type === 'melee' ? `M ${m.min_range}-${m.max_range}` : `${m.range_type[0].toUpperCase()} 1-${m.max_range}`;
         const spreadTxt = (m.lane_spread || 0) > 0 ? ` ↕${m.lane_spread * 2 + 1}L` : '';
         const statusTxt = MOB_STATUS_TAGS[m.id] ? ` <span class="fp-tag">${MOB_STATUS_TAGS[m.id]}</span>` : '';
+        const traitTxt = Array.isArray(m.tags) && m.tags.length ? ` • [${m.tags.join(', ')}]` : '';
         return `
           <div class="fp-mob-card${isLeg ? ' legendary' : ''}">
             ${imgHtml}
             <div class="fp-mob-body">
               <div class="fp-mob-name">${m.name}${isLeg ? ' <span style="color:var(--gold)">★</span>' : ''}${statusTxt}</div>
-              <div class="fp-mob-stats">💰${m.base_cost} • ❤️${m.base_hp} • ⚔️${m.base_damage} • ${rangeTxt}${spreadTxt} • ⏱${m.attack_cooldown}s</div>
+              <div class="fp-mob-stats">💰${m.base_cost} • ❤️${m.base_hp} • ⚔️${m.base_damage} • ${rangeTxt}${spreadTxt} • ⏱${m.attack_cooldown}s${traitTxt}</div>
             </div>
           </div>`;
       }).join('');

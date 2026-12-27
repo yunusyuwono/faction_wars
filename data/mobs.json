@@ -11,7 +11,13 @@
     "base_damage": 16,
     "attack_cooldown": 1.0,
     "move_speed": 0.9,
-    "spawn_cooldown": 2.0
+    "spawn_cooldown": 2.0,
+    "tags": [
+      "swarm",
+      "regen"
+    ],
+    "strong_vs_tags": [],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "zombie_shambler",
@@ -25,7 +31,13 @@
     "base_damage": 18,
     "attack_cooldown": 1.2,
     "move_speed": 0.7,
-    "spawn_cooldown": 2.5
+    "spawn_cooldown": 2.5,
+    "tags": [
+      "swarm",
+      "undead"
+    ],
+    "strong_vs_tags": [],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "human_riot",
@@ -39,7 +51,15 @@
     "base_damage": 22,
     "attack_cooldown": 1.1,
     "move_speed": 0.65,
-    "spawn_cooldown": 4.0
+    "spawn_cooldown": 4.0,
+    "tags": [
+      "heavy",
+      "shielded"
+    ],
+    "strong_vs_tags": [
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "robot_brawler",
@@ -53,7 +73,15 @@
     "base_damage": 36,
     "attack_cooldown": 1.0,
     "move_speed": 0.8,
-    "spawn_cooldown": 5.0
+    "spawn_cooldown": 5.0,
+    "tags": [
+      "heavy",
+      "shielded"
+    ],
+    "strong_vs_tags": [
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "plant_ironbark",
@@ -67,7 +95,15 @@
     "base_damage": 24,
     "attack_cooldown": 1.5,
     "move_speed": 0.45,
-    "spawn_cooldown": 6.0
+    "spawn_cooldown": 6.0,
+    "tags": [
+      "heavy",
+      "regen"
+    ],
+    "strong_vs_tags": [
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "plant_pea",
@@ -81,7 +117,14 @@
     "base_damage": 20,
     "attack_cooldown": 1.2,
     "move_speed": 0.8,
-    "spawn_cooldown": 2.5
+    "spawn_cooldown": 2.5,
+    "tags": [
+      "regen"
+    ],
+    "strong_vs_tags": [
+      "aerial"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "zombie_spitter",
@@ -96,7 +139,15 @@
     "base_damage": 24,
     "attack_cooldown": 1.3,
     "move_speed": 0.75,
-    "spawn_cooldown": 3.0
+    "spawn_cooldown": 3.0,
+    "tags": [
+      "undead"
+    ],
+    "strong_vs_tags": [
+      "heavy",
+      "regen"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "human_rifle",
@@ -110,7 +161,13 @@
     "base_damage": 28,
     "attack_cooldown": 1.1,
     "move_speed": 0.85,
-    "spawn_cooldown": 3.5
+    "spawn_cooldown": 3.5,
+    "tags": [],
+    "strong_vs_tags": [
+      "aerial",
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "robot_drone",
@@ -125,7 +182,15 @@
     "base_damage": 30,
     "attack_cooldown": 0.9,
     "move_speed": 1.1,
-    "spawn_cooldown": 4.5
+    "spawn_cooldown": 4.5,
+    "tags": [
+      "aerial",
+      "shielded"
+    ],
+    "strong_vs_tags": [
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "zombie_brute_gun",
@@ -139,7 +204,16 @@
     "base_damage": 54,
     "attack_cooldown": 1.6,
     "move_speed": 0.55,
-    "spawn_cooldown": 5.5
+    "spawn_cooldown": 5.5,
+    "tags": [
+      "heavy",
+      "undead"
+    ],
+    "strong_vs_tags": [
+      "swarm",
+      "shielded"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "plant_thorn_dart",
@@ -154,7 +228,15 @@
     "base_damage": 32,
     "attack_cooldown": 1.75,
     "move_speed": 0.65,
-    "spawn_cooldown": 4.0
+    "spawn_cooldown": 4.0,
+    "tags": [
+      "regen"
+    ],
+    "strong_vs_tags": [
+      "aerial",
+      "heavy"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "human_archer",
@@ -168,7 +250,13 @@
     "base_damage": 42,
     "attack_cooldown": 1.65,
     "move_speed": 0.75,
-    "spawn_cooldown": 4.5
+    "spawn_cooldown": 4.5,
+    "tags": [],
+    "strong_vs_tags": [
+      "aerial",
+      "undead"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "zombie_bone_lancer",
@@ -182,7 +270,15 @@
     "base_damage": 52,
     "attack_cooldown": 1.9,
     "move_speed": 0.6,
-    "spawn_cooldown": 5.0
+    "spawn_cooldown": 5.0,
+    "tags": [
+      "undead"
+    ],
+    "strong_vs_tags": [
+      "aerial",
+      "heavy"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "robot_sniper",
@@ -196,7 +292,15 @@
     "base_damage": 78,
     "attack_cooldown": 2.25,
     "move_speed": 0.6,
-    "spawn_cooldown": 6.0
+    "spawn_cooldown": 6.0,
+    "tags": [
+      "shielded"
+    ],
+    "strong_vs_tags": [
+      "aerial",
+      "shielded"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "human_mortar",
@@ -211,7 +315,15 @@
     "base_damage": 94,
     "attack_cooldown": 2.8,
     "move_speed": 0.45,
-    "spawn_cooldown": 7.5
+    "spawn_cooldown": 7.5,
+    "tags": [
+      "heavy"
+    ],
+    "strong_vs_tags": [
+      "swarm",
+      "regen"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "plant_vine_whip",
@@ -226,7 +338,14 @@
     "base_damage": 22,
     "attack_cooldown": 0.9,
     "move_speed": 1.0,
-    "spawn_cooldown": 2.0
+    "spawn_cooldown": 2.0,
+    "tags": [
+      "regen"
+    ],
+    "strong_vs_tags": [
+      "heavy"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "plant_chomper",
@@ -241,7 +360,15 @@
     "base_damage": 46,
     "attack_cooldown": 1.1,
     "move_speed": 0.75,
-    "spawn_cooldown": 4.5
+    "spawn_cooldown": 4.5,
+    "tags": [
+      "heavy",
+      "regen"
+    ],
+    "strong_vs_tags": [
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "plant_elder_titan",
@@ -252,7 +379,7 @@
     "min_range": 0,
     "max_range": 2,
     "lane_spread": 1,
-    "crit_chance": 0.10,
+    "crit_chance": 0.1,
     "crit_multiplier": 1.85,
     "crit_range": 4,
     "base_cost": 240,
@@ -260,7 +387,16 @@
     "base_damage": 95,
     "attack_cooldown": 1.2,
     "move_speed": 0.55,
-    "spawn_cooldown": 10.0
+    "spawn_cooldown": 10.0,
+    "tags": [
+      "heavy",
+      "regen"
+    ],
+    "strong_vs_tags": [
+      "swarm",
+      "shielded"
+    ],
+    "tag_bonus_multiplier": 1.25
   },
   {
     "id": "zombie_crawler",
@@ -275,7 +411,13 @@
     "base_damage": 18,
     "attack_cooldown": 0.9,
     "move_speed": 1.15,
-    "spawn_cooldown": 1.8
+    "spawn_cooldown": 1.8,
+    "tags": [
+      "swarm",
+      "undead"
+    ],
+    "strong_vs_tags": [],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "zombie_butcher",
@@ -290,7 +432,15 @@
     "base_damage": 52,
     "attack_cooldown": 1.15,
     "move_speed": 0.7,
-    "spawn_cooldown": 4.8
+    "spawn_cooldown": 4.8,
+    "tags": [
+      "heavy",
+      "undead"
+    ],
+    "strong_vs_tags": [
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "zombie_dread_lord",
@@ -301,7 +451,7 @@
     "min_range": 0,
     "max_range": 2,
     "lane_spread": 1,
-    "crit_chance": 0.10,
+    "crit_chance": 0.1,
     "crit_multiplier": 1.85,
     "crit_range": 4,
     "base_cost": 250,
@@ -309,7 +459,17 @@
     "base_damage": 115,
     "attack_cooldown": 1.3,
     "move_speed": 0.6,
-    "spawn_cooldown": 10.5
+    "spawn_cooldown": 10.5,
+    "tags": [
+      "heavy",
+      "undead",
+      "arcane"
+    ],
+    "strong_vs_tags": [
+      "regen",
+      "shielded"
+    ],
+    "tag_bonus_multiplier": 1.25
   },
   {
     "id": "human_brawler",
@@ -324,7 +484,12 @@
     "base_damage": 22,
     "attack_cooldown": 0.82,
     "move_speed": 1.1,
-    "spawn_cooldown": 2.2
+    "spawn_cooldown": 2.2,
+    "tags": [
+      "swarm"
+    ],
+    "strong_vs_tags": [],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "human_knight",
@@ -339,7 +504,15 @@
     "base_damage": 48,
     "attack_cooldown": 1.05,
     "move_speed": 0.75,
-    "spawn_cooldown": 5.0
+    "spawn_cooldown": 5.0,
+    "tags": [
+      "heavy",
+      "shielded"
+    ],
+    "strong_vs_tags": [
+      "undead"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "human_valkyrie",
@@ -350,7 +523,7 @@
     "min_range": 0,
     "max_range": 2,
     "lane_spread": 1,
-    "crit_chance": 0.10,
+    "crit_chance": 0.1,
     "crit_multiplier": 1.85,
     "crit_range": 4,
     "base_cost": 260,
@@ -358,7 +531,17 @@
     "base_damage": 120,
     "attack_cooldown": 1.15,
     "move_speed": 0.7,
-    "spawn_cooldown": 11.0
+    "spawn_cooldown": 11.0,
+    "tags": [
+      "aerial",
+      "shielded",
+      "heavy"
+    ],
+    "strong_vs_tags": [
+      "undead",
+      "regen"
+    ],
+    "tag_bonus_multiplier": 1.25
   },
   {
     "id": "robot_sawbot",
@@ -373,7 +556,15 @@
     "base_damage": 26,
     "attack_cooldown": 0.78,
     "move_speed": 1.05,
-    "spawn_cooldown": 2.5
+    "spawn_cooldown": 2.5,
+    "tags": [
+      "swarm",
+      "shielded"
+    ],
+    "strong_vs_tags": [
+      "regen"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "robot_crusher",
@@ -388,7 +579,16 @@
     "base_damage": 62,
     "attack_cooldown": 1.2,
     "move_speed": 0.7,
-    "spawn_cooldown": 5.5
+    "spawn_cooldown": 5.5,
+    "tags": [
+      "heavy",
+      "shielded"
+    ],
+    "strong_vs_tags": [
+      "heavy",
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.18
   },
   {
     "id": "robot_omega",
@@ -399,7 +599,7 @@
     "min_range": 0,
     "max_range": 2,
     "lane_spread": 1,
-    "crit_chance": 0.10,
+    "crit_chance": 0.1,
     "crit_multiplier": 1.85,
     "crit_range": 4,
     "base_cost": 280,
@@ -407,7 +607,16 @@
     "base_damage": 135,
     "attack_cooldown": 1.25,
     "move_speed": 0.65,
-    "spawn_cooldown": 12.0
+    "spawn_cooldown": 12.0,
+    "tags": [
+      "heavy",
+      "shielded"
+    ],
+    "strong_vs_tags": [
+      "swarm",
+      "shielded"
+    ],
+    "tag_bonus_multiplier": 1.25
   },
   {
     "id": "plant_druid_sage",
@@ -418,7 +627,7 @@
     "min_range": 1,
     "max_range": 6,
     "lane_spread": 1,
-    "crit_chance": 0.10,
+    "crit_chance": 0.1,
     "crit_multiplier": 1.85,
     "crit_range": 7,
     "base_cost": 235,
@@ -426,7 +635,16 @@
     "base_damage": 82,
     "attack_cooldown": 1.15,
     "move_speed": 0.72,
-    "spawn_cooldown": 9.5
+    "spawn_cooldown": 9.5,
+    "tags": [
+      "regen",
+      "arcane"
+    ],
+    "strong_vs_tags": [
+      "heavy",
+      "undead"
+    ],
+    "tag_bonus_multiplier": 1.25
   },
   {
     "id": "plant_solar_lotus",
@@ -437,7 +655,7 @@
     "min_range": 1,
     "max_range": 10,
     "lane_spread": 1,
-    "crit_chance": 0.10,
+    "crit_chance": 0.1,
     "crit_multiplier": 1.9,
     "crit_range": 12,
     "base_cost": 265,
@@ -445,7 +663,17 @@
     "base_damage": 110,
     "attack_cooldown": 1.7,
     "move_speed": 0.55,
-    "spawn_cooldown": 11.0
+    "spawn_cooldown": 11.0,
+    "tags": [
+      "aerial",
+      "regen",
+      "arcane"
+    ],
+    "strong_vs_tags": [
+      "undead",
+      "heavy"
+    ],
+    "tag_bonus_multiplier": 1.25
   },
   {
     "id": "zombie_plague_mage",
@@ -456,7 +684,7 @@
     "min_range": 1,
     "max_range": 6,
     "lane_spread": 1,
-    "crit_chance": 0.10,
+    "crit_chance": 0.1,
     "crit_multiplier": 1.85,
     "crit_range": 7,
     "base_cost": 240,
@@ -464,7 +692,16 @@
     "base_damage": 90,
     "attack_cooldown": 1.2,
     "move_speed": 0.68,
-    "spawn_cooldown": 9.5
+    "spawn_cooldown": 9.5,
+    "tags": [
+      "undead",
+      "arcane"
+    ],
+    "strong_vs_tags": [
+      "regen",
+      "heavy"
+    ],
+    "tag_bonus_multiplier": 1.25
   },
   {
     "id": "zombie_soul_archer",
@@ -475,7 +712,7 @@
     "min_range": 1,
     "max_range": 10,
     "lane_spread": 1,
-    "crit_chance": 0.10,
+    "crit_chance": 0.1,
     "crit_multiplier": 1.95,
     "crit_range": 12,
     "base_cost": 270,
@@ -483,7 +720,16 @@
     "base_damage": 118,
     "attack_cooldown": 1.75,
     "move_speed": 0.6,
-    "spawn_cooldown": 11.0
+    "spawn_cooldown": 11.0,
+    "tags": [
+      "undead",
+      "stealth"
+    ],
+    "strong_vs_tags": [
+      "heavy",
+      "aerial"
+    ],
+    "tag_bonus_multiplier": 1.25
   },
   {
     "id": "human_pyro_captain",
@@ -494,7 +740,7 @@
     "min_range": 1,
     "max_range": 6,
     "lane_spread": 1,
-    "crit_chance": 0.10,
+    "crit_chance": 0.1,
     "crit_multiplier": 1.85,
     "crit_range": 7,
     "base_cost": 250,
@@ -502,7 +748,15 @@
     "base_damage": 94,
     "attack_cooldown": 1.15,
     "move_speed": 0.72,
-    "spawn_cooldown": 10.0
+    "spawn_cooldown": 10.0,
+    "tags": [
+      "heavy"
+    ],
+    "strong_vs_tags": [
+      "regen",
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.25
   },
   {
     "id": "human_star_sniper",
@@ -513,7 +767,7 @@
     "min_range": 1,
     "max_range": 10,
     "lane_spread": 1,
-    "crit_chance": 0.10,
+    "crit_chance": 0.1,
     "crit_multiplier": 2.0,
     "crit_range": 12,
     "base_cost": 280,
@@ -521,7 +775,16 @@
     "base_damage": 128,
     "attack_cooldown": 1.85,
     "move_speed": 0.6,
-    "spawn_cooldown": 11.5
+    "spawn_cooldown": 11.5,
+    "tags": [
+      "stealth"
+    ],
+    "strong_vs_tags": [
+      "heavy",
+      "aerial",
+      "shielded"
+    ],
+    "tag_bonus_multiplier": 1.25
   },
   {
     "id": "robot_tesla_lord",
@@ -532,7 +795,7 @@
     "min_range": 1,
     "max_range": 6,
     "lane_spread": 1,
-    "crit_chance": 0.10,
+    "crit_chance": 0.1,
     "crit_multiplier": 1.85,
     "crit_range": 7,
     "base_cost": 265,
@@ -540,7 +803,16 @@
     "base_damage": 100,
     "attack_cooldown": 1.1,
     "move_speed": 0.7,
-    "spawn_cooldown": 10.5
+    "spawn_cooldown": 10.5,
+    "tags": [
+      "shielded",
+      "arcane"
+    ],
+    "strong_vs_tags": [
+      "shielded",
+      "swarm"
+    ],
+    "tag_bonus_multiplier": 1.25
   },
   {
     "id": "robot_ion_cannon",
@@ -551,7 +823,7 @@
     "min_range": 1,
     "max_range": 10,
     "lane_spread": 1,
-    "crit_chance": 0.10,
+    "crit_chance": 0.1,
     "crit_multiplier": 1.95,
     "crit_range": 12,
     "base_cost": 295,
@@ -559,7 +831,16 @@
     "base_damage": 135,
     "attack_cooldown": 1.85,
     "move_speed": 0.52,
-    "spawn_cooldown": 12.0
+    "spawn_cooldown": 12.0,
+    "tags": [
+      "heavy",
+      "shielded"
+    ],
+    "strong_vs_tags": [
+      "heavy",
+      "undead"
+    ],
+    "tag_bonus_multiplier": 1.25
   },
   {
     "id": "robot_spark_bot",
@@ -574,6 +855,14 @@
     "base_damage": 18,
     "attack_cooldown": 0.95,
     "move_speed": 0.95,
-    "spawn_cooldown": 2.0
+    "spawn_cooldown": 2.0,
+    "tags": [
+      "swarm",
+      "shielded"
+    ],
+    "strong_vs_tags": [
+      "shielded"
+    ],
+    "tag_bonus_multiplier": 1.18
   }
 ]

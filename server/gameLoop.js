@@ -17,6 +17,8 @@ const {
   CHEST_COLLECT_RADIUS,
   FACTION_ADV_MULT,
   FACTION_DIS_MULT,
+  AFK_WARNING_SECONDS,
+  AFK_FORFEIT_SECONDS,
   RAID_TOTAL_WAVES,
   RAID_BOSS_CATALOG,
   mobMap,
@@ -25,6 +27,7 @@ const { recordMatchResult } = require('./storage');
 const {
   getFactionAdvantage,
   getFactionDamageMult,
+  computeTagDamageMult,
   rollDamageVariance,
   computeLinearBarrierMult,
   computeUnitStats,
@@ -415,6 +418,35 @@ function tickRoom(io, room) {
     }
   }
 
+  // AFK Detector: warn at 30s idle, auto-forfeit at 60s idle (only for active human players)
+  const nowMs = Date.now();
+  if (gs.lastActionAt && gs.status === 'playing') {
+    for (const t of [1, 2]) {
+      if (!room.players[t]) continue;
+      const idleSec = (nowMs - (gs.lastActionAt[t] || nowMs)) / 1000;
+      if (!gs.afkWarned[t] && idleSec >= AFK_WARNING_SECONDS && idleSec < AFK_FORFEIT_SECONDS) {
+        gs.afkWarned[t] = true;
+        roomEmit(room, 'afk_warning', { team: t, secondsLeft: Math.ceil(AFK_FORFEIT_SECONDS - idleSec) });
+      }
+      if (idleSec >= AFK_FORFEIT_SECONDS) {
+        gs.status = 'ended';
+        gs.endReason = 'afk_forfeit';
+        if (isRaid) {
+          gs.winner = 'raid_lose';
+        } else {
+          gs.winner = t === 1 ? 2 : 1;
+        }
+        if (!gs.matchSaved) {
+          gs.matchSaved = true;
+          recordMatchResult(room);
+        }
+        roomEmit(room, 'afk_forfeit', { team: t });
+        broadcastRoomState(io, room, shots);
+        return;
+      }
+    }
+  }
+
   for (const team of [1, 2]) {
     const cds = gs.cooldowns[team];
     for (const mobId of Object.keys(cds)) {
@@ -483,9 +515,10 @@ function tickRoom(io, room) {
     if (target) {
       const advantage = getFactionAdvantage(u.faction, target.faction);
       const factionMult = advantage === 1 ? FACTION_ADV_MULT : advantage === -1 ? FACTION_DIS_MULT : 1.0;
+      const tagMult = computeTagDamageMult(u, target);
       const isBerserk = u.hp > 0 && u.hp <= u.maxHp * 0.35 && (u.rangeType === 'melee' || u.isLegendary);
       const berserkMult = isBerserk ? 1.2 : 1.0;
-      const finalDamage = rollDamageVariance(u.damage * factionMult * berserkMult * (isCrit ? u.critMultiplier : 1.0));
+      const finalDamage = rollDamageVariance(u.damage * factionMult * tagMult * berserkMult * (isCrit ? u.critMultiplier : 1.0));
       target.hp -= finalDamage;
       // Colossal Raid Boss basic attacks cleave up to ALL 5 lanes with barrier reduction behind frontline!
       if (u.isBoss) {

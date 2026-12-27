@@ -4,6 +4,7 @@ const {
   modeModifiers,
   FACTION_BEATS,
   LEGENDARY_COST_SCALE_PER_ALIVE,
+  TAG_BONUS_CAP,
 } = require('./constants');
 
 function getFactionAdvantage(attackerFaction, defenderFaction) {
@@ -52,6 +53,9 @@ function computeUnitStats(mob, mode, aliveLegendaries = 0) {
     maxRange: mob.max_range,
     laneSpread: mob.lane_spread || 0,
     spawnCooldown: mob.spawn_cooldown,
+    tags: Array.isArray(mob.tags) ? mob.tags : [],
+    strongVsTags: Array.isArray(mob.strong_vs_tags) ? mob.strong_vs_tags : [],
+    tagBonusMultiplier: mob.tag_bonus_multiplier || 1.18,
     statuses: { stun: 0, poison: 0, slow: 0, frozen: 0, burn: 0 },
     statusTick: 0,
   };
@@ -254,6 +258,21 @@ function getFactionDamageMult(attackerFaction, defenderFaction) {
 }
 
 /**
+ * Universal Trait Tag bonus multiplier (capped at +25% / TAG_BONUS_CAP).
+ * Never stacks uncontrollably even when target has multiple matching tags.
+ */
+function computeTagDamageMult(attacker, defender) {
+  const strong = attacker?.strongVsTags;
+  const tags = defender?.tags;
+  if (!Array.isArray(strong) || !Array.isArray(tags) || strong.length === 0 || tags.length === 0) {
+    return 1.0;
+  }
+  const hasMatch = strong.some((t) => tags.includes(t));
+  if (!hasMatch) return 1.0;
+  return Math.min(TAG_BONUS_CAP, attacker.tagBonusMultiplier || 1.18);
+}
+
+/**
  * Natural RPG damage range roll (default 88% to 115% of base value).
  */
 function rollDamageVariance(baseDamage, minMult = 0.88, maxMult = 1.15) {
@@ -264,6 +283,7 @@ function rollDamageVariance(baseDamage, minMult = 0.88, maxMult = 1.15) {
 module.exports = {
   getFactionAdvantage,
   getFactionDamageMult,
+  computeTagDamageMult,
   rollDamageVariance,
   computeLinearBarrierMult,
   computeRadialFalloffMult,

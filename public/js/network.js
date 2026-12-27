@@ -182,6 +182,21 @@
       showBanner(`🐉 WAVE ${ev.wave}/${ev.totalWaves}: ${ev.name}!`, 'alert', 2800);
     });
 
+    socket.on('afk_warning', (ev) => {
+      if (ev.team === myTeam) {
+        playTone(720, 420, 0.16, 'square', 0.06, 0);
+        showBanner(`⚠️ Kamu AFK! Lakukan aksi dalam ${ev.secondsLeft}s atau kalah otomatis!`, 'alert', 3800);
+      }
+    });
+
+    socket.on('afk_forfeit', (ev) => {
+      showBanner(`⏰ ${roomPlayerNames[ev.team] || `P${ev.team}`} kalah karena AFK!`, 'alert', 2800);
+    });
+
+    socket.on('player_forfeited', (ev) => {
+      showBanner(`🚪 ${ev.name} menyerah!`, 'alert', 2600);
+    });
+
     socket.on('raid_boss_defeated', (ev) => {
       playSellSfx();
       shakeBoard(false);

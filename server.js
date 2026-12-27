@@ -18,6 +18,7 @@ const {
   ARENA_THEMES,
   AI_LEVELS,
   RAID_BOSS_CATALOG,
+  RECONNECT_GRACE_SECONDS,
   DEFAULT_ROOM_CODE,
 } = require('./server/constants');
 const { getStatsSummary, getLeaderboardSummary } = require('./server/storage');
@@ -94,9 +95,15 @@ setInterval(() => {
 
 const roomEmit = (room, ev, payload) => io.to(room.code).emit(ev, payload);
 
-// 25s Reconnect Grace Period (clientId -> { roomCode, team, playerName, timer })
+// 35s Reconnect Grace Period (clientId -> { roomCode, team, playerName, timer })
 const reconnectReservations = new Map();
-const RECONNECT_GRACE_MS = 25 * 1000;
+const RECONNECT_GRACE_MS = RECONNECT_GRACE_SECONDS * 1000;
+
+function markPlayerActive(room, team) {
+  if (!room?.gameState?.lastActionAt || (team !== 1 && team !== 2)) return;
+  room.gameState.lastActionAt[team] = Date.now();
+  if (room.gameState.afkWarned) room.gameState.afkWarned[team] = false;
+}
 
 io.on('connection', (socket) => {
   const clientId = String(socket.handshake.query?.clientId || '').slice(0, 40);
@@ -392,6 +399,7 @@ io.on('connection', (socket) => {
     if (gs.points[assignedTeam] < stats.cost) {
       return socket.emit('error_msg', `Koin kurang! Butuh ${stats.cost}, punya ${gs.points[assignedTeam]}.`);
     }
+    markPlayerActive(room, assignedTeam);
 
     const isRaid = room.matchSettings.gameMode === 'raid';
     const unitTeam = isRaid ? 1 : assignedTeam;
@@ -452,7 +460,28 @@ io.on('connection', (socket) => {
     const row = payload.row;
     const col = Number.isInteger(payload.col) ? payload.col : null;
     if (!Number.isInteger(row) || row < 0 || row >= ROWS) return;
+    markPlayerActive(room, team);
     triggerBombUlt(room, team, row, col, roomEmit);
+    broadcastRoomState(io, room, []);
+  });
+
+  socket.on('surrender', () => {
+    const room = getCurrentRoom(socket);
+    const team = socket.data.team;
+    if (!room || !team || (room.gameState.status !== 'playing' && room.gameState.status !== 'countdown')) return;
+    const gs = room.gameState;
+    gs.status = 'ended';
+    gs.endReason = 'forfeit';
+    if (room.matchSettings.gameMode === 'raid') {
+      gs.winner = 'raid_lose';
+    } else {
+      gs.winner = team === 1 ? 2 : 1;
+    }
+    if (!gs.matchSaved) {
+      gs.matchSaved = true;
+      require('./server/storage').recordMatchResult(room);
+    }
+    roomEmit(room, 'player_forfeited', { team, name: room.playerNames[team] || `P${team}` });
     broadcastRoomState(io, room, []);
   });
 

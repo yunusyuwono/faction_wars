@@ -103,6 +103,13 @@
         onclick="window.location.reload()"
       ></button>
       <button
+        id="btnSurrender"
+        class="icon-btn"
+        title="Menyerah / Keluar Match"
+        aria-label="Menyerah"
+        onclick="openSurrenderModal()"
+      >🚪</button>
+      <button
         id="btnFullscreen"
         class="icon-btn"
         title="Fullscreen / Landscape"
@@ -469,6 +476,20 @@
         <button type="button" class="secondary-btn" onclick="closeLeaderboardModal()">Tutup</button>
       </div>
       <div id="leaderboardBody"></div>
+    </div>
+  </div>
+
+  <!-- Surrender / Exit Match Confirmation Modal -->
+  <div id="surrenderOverlay" class="overlay" onclick="if (event.target === this) closeSurrenderModal()">
+    <div class="settings-grid" style="max-width:360px; width:90vw; gap:12px; text-align:center;">
+      <h2 style="font-size:19px;">🚪 Menyerah Sekarang?</h2>
+      <p style="font-size:12px; color:var(--muted); line-height:1.45;">
+        Jika kamu keluar sekarang, pertandingan langsung dianggap kalah (<b>Forfeit</b>) dan kamu tidak mendapat hadiah hiburan.
+      </p>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="primary-btn" style="flex:1;" onclick="closeSurrenderModal()">Lanjut Main</button>
+        <button type="button" class="secondary-btn" style="border-color:#f85149; color:#ff7b72;" onclick="confirmSurrender()">Ya, Menyerah</button>
+      </div>
     </div>
   </div>
 
