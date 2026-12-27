@@ -358,8 +358,8 @@
       lastPoints = state.points;
       lastLiveUnits = Array.isArray(state.units) ? state.units : [];
       const towerHintSig = lastLiveUnits
-        .filter((u) => u.mode === 'tower' && u.team === myTeam)
-        .map((u) => `${u.mobId}:${u.row}_${Math.round(u.col)}`)
+        .filter((u) => u.team === myTeam)
+        .map((u) => `${u.mode}:${u.mobId}:${u.row}_${Math.round(u.col)}`)
         .sort()
         .join(',');
       if (towerHintSig !== lastUnitsSigForHints) {

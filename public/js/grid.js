@@ -55,7 +55,7 @@
       const myTowers = (lastLiveUnits || []).filter(
         (u) => u.team === myTeam && u.mode === 'tower' && u.hp > 0
       );
-      if (myTowers.length === 0) return;
+      if (selectedMode === 'tower' && myTowers.length === 0) return;
 
       const occupied = new Set(myTowers.map((u) => `${u.row},${Math.round(u.col)}`));
       const hintMap = new Map(); // "r,c" -> combo name
@@ -91,15 +91,29 @@
           }
         }
       } else if (selectedMode === 'walker') {
+        const spawnCol = gameMode === 'raid' || myTeam === 1 ? 0 : cols - 1;
+        // 1. Highlight Hybrid (Walker passing matching Tower)
         const hybrids = Array.isArray(comboCatalog?.hybrid) ? comboCatalog.hybrid : [];
         for (const rcp of hybrids) {
           if (rcp.walker !== selectedMobId) continue;
           for (const t of myTowers) {
             if (t.mobId !== rcp.tower) continue;
-            // Highlight lane spawn cell & matching synergistic Tower cell!
-            const spawnCol = gameMode === 'raid' || myTeam === 1 ? 0 : cols - 1;
             hintMap.set(`${t.row},${spawnCol}`, rcp.name);
             hintMap.set(`${t.row},${Math.round(t.col)}`, rcp.name);
+          }
+        }
+        // 2. Highlight Walker-to-Walker combos (match live ally Walkers on the same lane!)
+        const myWalkers = (lastLiveUnits || []).filter(
+          (u) => u.team === myTeam && u.mode === 'walker' && u.hp > 0
+        );
+        const wRecipes = Array.isArray(comboCatalog?.walker) ? comboCatalog.walker : [];
+        for (const rcp of wRecipes) {
+          if (!rcp.units.includes(selectedMobId)) continue;
+          const otherId = rcp.units[0] === selectedMobId ? rcp.units[1] : rcp.units[0];
+          for (const w of myWalkers) {
+            if (w.mobId !== otherId) continue;
+            hintMap.set(`${w.row},${spawnCol}`, rcp.name);
+            hintMap.set(`${w.row},${Math.round(w.col)}`, rcp.name);
           }
         }
       }

@@ -112,18 +112,31 @@ function evaluateTowerCombinations(room, roomEmit) {
       });
     }
 
-    // 2. Walker Combinations (8 recipes — proximity <= 1.2 cols on same lane)
+    // 2. Walker Combinations (8 recipes — proximity <= 1.6 cols on same lane, with live link line!)
     for (const recipe of walkerCombinations) {
       const [idA, idB] = recipe.units;
+      let matchedPair = null;
       for (const a of walkers) {
         if (a.mobId !== idA) continue;
         for (const b of walkers) {
           if (a.id === b.id || b.mobId !== idB) continue;
-          if (a.row === b.row && Math.abs(a.col - b.col) <= 1.25) {
+          if (a.row === b.row && Math.abs(a.col - b.col) <= 1.6) {
             applyBuffCapped(a, recipe.dmgBonus, 0, recipe.slowChance, recipe.atkSpeedBonus, recipe.moveSpeedBonus);
             applyBuffCapped(b, recipe.dmgBonus, 0, recipe.slowChance, recipe.atkSpeedBonus, recipe.moveSpeedBonus);
+            if (!matchedPair) matchedPair = [a, b];
           }
         }
+      }
+      if (matchedPair) {
+        nextLinks.push({
+          team,
+          kind: 'walker',
+          id: recipe.id,
+          name: recipe.name,
+          color: recipe.color || '#facc15',
+          dmgBonus: recipe.dmgBonus || 0,
+          cells: matchedPair.map((u) => ({ row: u.row, col: Number(u.col.toFixed(2)) })),
+        });
       }
     }
 

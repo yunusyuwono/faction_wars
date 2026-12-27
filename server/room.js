@@ -22,7 +22,7 @@ const {
 const { createEmptyTeamStats } = require('./storage');
 const { getAvailableSprites } = require('./sprites');
 const { getTeamFactionCounts, getActiveStatusList } = require('./combat');
-const { towerCombinations, hybridCombinations } = require('./combinations');
+const { towerCombinations, walkerCombinations, hybridCombinations } = require('./combinations');
 
 const rooms = new Map();
 
@@ -343,7 +343,7 @@ function joinSocketToRoom(io, socket, requestedCode, playerName = '') {
     modeModifiers,
     assetManifest,
     availableSprites: getAvailableSprites(),
-    comboCatalog: { tower: towerCombinations, hybrid: hybridCombinations },
+    comboCatalog: { tower: towerCombinations, walker: walkerCombinations, hybrid: hybridCombinations },
   });
 
   broadcastRoomState(io, room, []);
