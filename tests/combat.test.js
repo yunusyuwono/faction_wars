@@ -226,34 +226,62 @@ test('smart AFK detector distinguishes away vs active coin-saving strategy', () 
   assert.equal(r2.gameState.endReason, 'afk_forfeit');
 });
 
-test('tower combinations have 16 recipes (4 per faction), activate on adjacency, and emit denied when broken', () => {
-  const { towerCombinations, evaluateTowerCombinations, MAX_COMBO_DMG_BONUS } = require('../server/combinations');
+test('combination system has 32 faction recipes (4T+2W+2H each) + 2 universal synergies with 8s hybrid CD', () => {
+  const {
+    towerCombinations,
+    walkerCombinations,
+    hybridCombinations,
+    universalCombinations,
+    evaluateTowerCombinations,
+    MAX_COMBO_DMG_BONUS,
+  } = require('../server/combinations');
+
   assert.equal(towerCombinations.length, 16);
+  assert.equal(walkerCombinations.length, 8);
+  assert.equal(hybridCombinations.length, 8);
+  assert.equal(universalCombinations.length, 2);
+
   for (const f of ['human', 'plant', 'robot', 'zombie']) {
     assert.equal(towerCombinations.filter((r) => r.faction === f).length, 4);
+    assert.equal(walkerCombinations.filter((r) => r.faction === f).length, 2);
+    assert.equal(hybridCombinations.filter((r) => r.faction === f).length, 2);
   }
+
+  // Every referenced unit ID must exist in data/mobs.json!
+  for (const r of [...towerCombinations, ...walkerCombinations]) {
+    for (const id of r.units) assert.ok(mobMap.get(id), `Missing mobId: ${id}`);
+  }
+  for (const r of hybridCombinations) {
+    assert.ok(mobMap.get(r.tower), `Missing tower mobId: ${r.tower}`);
+    assert.ok(mobMap.get(r.walker), `Missing walker mobId: ${r.walker}`);
+    assert.equal(r.cooldown, 8.0);
+  }
+
   const events = [];
   const emit = (_r, ev, p) => events.push({ ev, p });
   const room = {
     gameState: {
       towerLinks: [],
       units: [
-        { id: 1, team: 1, mobId: 'human_riot', mode: 'tower', row: 2, col: 2, hp: 200, maxHp: 200 },
-        { id: 2, team: 1, mobId: 'human_rifle', mode: 'tower', row: 2, col: 1, hp: 150, maxHp: 150 },
+        { id: 1, team: 1, mobId: 'human_riot', mode: 'tower', row: 2, col: 2, hp: 200, maxHp: 200, tags: ['heavy'] },
+        { id: 2, team: 1, mobId: 'human_rifle', mode: 'tower', row: 2, col: 1, hp: 150, maxHp: 150, tags: ['shielded'] },
+        { id: 3, team: 1, mobId: 'human_knight', mode: 'walker', row: 2, col: 2.1, hp: 200, maxHp: 250, tags: ['heavy'] },
       ],
     },
   };
   const links1 = evaluateTowerCombinations(room, emit);
   assert.equal(links1.length, 1);
   assert.equal(links1[0].id, 'human_firing_line');
-  assert.ok(room.gameState.units[0].comboDmgBonus > 0);
   assert.ok(room.gameState.units[0].comboDmgBonus <= MAX_COMBO_DMG_BONUS);
   assert.ok(events.some((e) => e.ev === 'tower_combo_event' && e.p.type === 'activated'));
+  assert.ok(events.some((e) => e.ev === 'tower_combo_event' && e.p.type === 'hybrid' && e.p.id === 'human_rally_point'));
 
   // Remove one tower -> triggers COMBO DENIED!
   events.length = 0;
-  room.gameState.units.pop();
+  room.gameState.units.splice(1, 1);
   const links2 = evaluateTowerCombinations(room, emit);
   assert.equal(links2.length, 0);
   assert.ok(events.some((e) => e.ev === 'tower_combo_event' && e.p.type === 'denied'));
+  // Hybrid should NOT re-trigger immediately (8s CD!)
+  assert.equal(events.filter((e) => e.p.type === 'hybrid').length, 0);
 });

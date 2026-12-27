@@ -319,6 +319,13 @@
         const first = ev.cells?.[0];
         if (first) showFloatingText(first.row, first.col, `🔗 ${ev.name}!`, 'legendary');
         showBanner(`🔗 P${ev.team} COMBO: ${ev.name}!`, 'legendary', 1600);
+      } else if (ev.type === 'hybrid') {
+        playTone(620, 920, 0.12, 'sine', 0.05, 0);
+        const first = ev.cells?.[0];
+        if (first) {
+          spawnShockwave(first.row, first.col, 'gold', 0);
+          showFloatingText(first.row, first.col, `⚡ ${ev.name}!`, 'emp');
+        }
       } else if (ev.type === 'denied') {
         playTone(260, 140, 0.18, 'sawtooth', 0.055, 0);
         const first = ev.cells?.[0];

@@ -604,7 +604,8 @@ function tickRoom(io, room) {
         if (isCrit) gs.stats[u.team].crits += 1;
       }
       applyOnHitStatuses(room, u, target, isCrit, roomEmit);
-      u.attackTimer = u.attackCooldown;
+      const atkSpdMult = 1 + (u.comboAtkSpeedBonus || 0);
+      u.attackTimer = u.attackCooldown / atkSpdMult;
       shots.push({
         team: u.team,
         mobId: u.mobId,
@@ -631,7 +632,8 @@ function tickRoom(io, room) {
       if (!shielded) {
         gs.baseHp[enemyTeam] = Math.max(0, gs.baseHp[enemyTeam] - finalDamage);
       }
-      u.attackTimer = u.attackCooldown;
+      const atkSpdMult = 1 + (u.comboAtkSpeedBonus || 0);
+      u.attackTimer = u.attackCooldown / atkSpdMult;
       shots.push({
         team: u.team,
         mobId: u.mobId,
@@ -697,6 +699,7 @@ function tickRoom(io, room) {
     if (canWalkerAdvance(u, gs.units)) {
       const dir = getTeamDir(u.team);
       let speedMult = gs.frenzyTimer[u.team] > 0 ? 1.5 : 1.0;
+      speedMult *= 1 + (u.comboMoveSpeedBonus || 0);
       if (u.statuses && u.statuses.frozen > 0) speedMult *= 0.35;
       else if (u.statuses && u.statuses.slow > 0) speedMult *= 0.6;
       u.col = Math.max(0, Math.min(COLS - 1, u.col + dir * u.moveSpeed * speedMult * DT));

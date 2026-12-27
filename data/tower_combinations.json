@@ -1,21 +1,53 @@
-[
-  { "id": "human_phalanx",           "faction": "human",  "name": "Shield Wall",        "pattern": "vertical",   "units": ["human_riot", "human_riot"],                               "dmgBonus": 0.12, "regenPerSec": 4, "slowChance": 0,    "color": "#58a6ff" },
-  { "id": "human_firing_line",       "faction": "human",  "name": "Firing Line",        "pattern": "horizontal", "units": ["human_riot", "human_rifle"],                              "dmgBonus": 0.18, "regenPerSec": 0, "slowChance": 0,    "color": "#60a5fa" },
-  { "id": "human_artillery_barrage", "faction": "human",  "name": "Artillery Support",  "pattern": "horizontal", "units": ["human_knight", "human_mortar"],                           "dmgBonus": 0.18, "regenPerSec": 0, "slowChance": 0.25, "color": "#f59e0b" },
-  { "id": "human_solar_crusade",     "faction": "human",  "name": "Solar Crusade",      "pattern": "any",        "units": ["human_knight", "human_archer", "human_valkyrie"],         "dmgBonus": 0.20, "regenPerSec": 4, "slowChance": 0,    "color": "#facc15" },
+{
+  "tower": [
+    { "id": "human_phalanx",           "faction": "human",  "name": "Shield Wall",        "pattern": "vertical",   "units": ["human_riot", "human_riot"],                               "dmgBonus": 0.12, "regenPerSec": 4, "slowChance": 0,    "atkSpeedBonus": 0,    "color": "#58a6ff" },
+    { "id": "human_firing_line",       "faction": "human",  "name": "Firing Line",        "pattern": "horizontal", "units": ["human_riot", "human_rifle"],                              "dmgBonus": 0.15, "regenPerSec": 0, "slowChance": 0,    "atkSpeedBonus": 0.10, "color": "#60a5fa" },
+    { "id": "human_artillery_barrage", "faction": "human",  "name": "Artillery Support",  "pattern": "horizontal", "units": ["human_knight", "human_mortar"],                           "dmgBonus": 0.15, "regenPerSec": 0, "slowChance": 0.25, "atkSpeedBonus": 0,    "color": "#f59e0b" },
+    { "id": "human_solar_crusade",     "faction": "human",  "name": "Solar Crusade",      "pattern": "any",        "units": ["human_knight", "human_archer", "human_valkyrie"],         "dmgBonus": 0.18, "regenPerSec": 4, "slowChance": 0,    "atkSpeedBonus": 0.10, "color": "#facc15" },
 
-  { "id": "plant_living_wall",       "faction": "plant",  "name": "Living Wall",        "pattern": "vertical",   "units": ["plant_ironbark", "plant_ironbark"],                       "dmgBonus": 0.08, "regenPerSec": 5, "slowChance": 0,    "color": "#4ade80" },
-  { "id": "plant_thorn_barricade",   "faction": "plant",  "name": "Thorn Barricade",    "pattern": "horizontal", "units": ["plant_ironbark", "plant_thorn_dart"],                     "dmgBonus": 0.15, "regenPerSec": 0, "slowChance": 0.25, "color": "#22c55e" },
-  { "id": "plant_snare_garden",      "faction": "plant",  "name": "Snare Garden",       "pattern": "vertical",   "units": ["plant_vine_whip", "plant_pea"],                           "dmgBonus": 0.16, "regenPerSec": 0, "slowChance": 0.30, "color": "#86efac" },
-  { "id": "plant_solar_grove",       "faction": "plant",  "name": "Solar Grove",        "pattern": "any",        "units": ["plant_sprout", "plant_druid_sage", "plant_solar_lotus"],  "dmgBonus": 0.18, "regenPerSec": 5, "slowChance": 0,    "color": "#a3e635" },
+    { "id": "plant_living_wall",       "faction": "plant",  "name": "Living Wall",        "pattern": "vertical",   "units": ["plant_ironbark", "plant_ironbark"],                       "dmgBonus": 0.08, "regenPerSec": 5, "slowChance": 0,    "atkSpeedBonus": 0,    "color": "#4ade80" },
+    { "id": "plant_thorn_barricade",   "faction": "plant",  "name": "Thorn Barricade",    "pattern": "horizontal", "units": ["plant_ironbark", "plant_thorn_dart"],                     "dmgBonus": 0.14, "regenPerSec": 0, "slowChance": 0.25, "atkSpeedBonus": 0,    "color": "#22c55e" },
+    { "id": "plant_snare_garden",      "faction": "plant",  "name": "Snare Garden",       "pattern": "vertical",   "units": ["plant_vine_whip", "plant_pea"],                           "dmgBonus": 0.12, "regenPerSec": 0, "slowChance": 0.28, "atkSpeedBonus": 0.10, "color": "#86efac" },
+    { "id": "plant_solar_grove",       "faction": "plant",  "name": "Solar Grove",        "pattern": "any",        "units": ["plant_sprout", "plant_druid_sage", "plant_solar_lotus"],  "dmgBonus": 0.16, "regenPerSec": 5, "slowChance": 0,    "atkSpeedBonus": 0.10, "color": "#a3e635" },
 
-  { "id": "robot_capacitor_wall",    "faction": "robot",  "name": "Capacitor Wall",     "pattern": "vertical",   "units": ["robot_brawler", "robot_brawler"],                         "dmgBonus": 0.14, "regenPerSec": 3, "slowChance": 0,    "color": "#22d3ee" },
-  { "id": "robot_rail_battery",      "faction": "robot",  "name": "Rail Battery",       "pattern": "horizontal", "units": ["robot_brawler", "robot_sniper"],                          "dmgBonus": 0.20, "regenPerSec": 0, "slowChance": 0,    "color": "#38bdf8" },
-  { "id": "robot_drone_relay",       "faction": "robot",  "name": "Drone Relay",        "pattern": "vertical",   "units": ["robot_spark_bot", "robot_drone"],                         "dmgBonus": 0.15, "regenPerSec": 0, "slowChance": 0.25, "color": "#67e8f9" },
-  { "id": "robot_omega_grid",        "faction": "robot",  "name": "Omega Grid",         "pattern": "any",        "units": ["robot_crusher", "robot_tesla_lord", "robot_ion_cannon"],  "dmgBonus": 0.22, "regenPerSec": 0, "slowChance": 0.20, "color": "#0ea5e9" },
+    { "id": "robot_capacitor_wall",    "faction": "robot",  "name": "Capacitor Wall",     "pattern": "vertical",   "units": ["robot_brawler", "robot_brawler"],                         "dmgBonus": 0.12, "regenPerSec": 3, "slowChance": 0,    "atkSpeedBonus": 0,    "color": "#22d3ee" },
+    { "id": "robot_rail_battery",      "faction": "robot",  "name": "Rail Battery",       "pattern": "horizontal", "units": ["robot_brawler", "robot_sniper"],                          "dmgBonus": 0.16, "regenPerSec": 0, "slowChance": 0,    "atkSpeedBonus": 0.10, "color": "#38bdf8" },
+    { "id": "robot_drone_relay",       "faction": "robot",  "name": "Drone Relay",        "pattern": "vertical",   "units": ["robot_spark_bot", "robot_drone"],                         "dmgBonus": 0.12, "regenPerSec": 0, "slowChance": 0.25, "atkSpeedBonus": 0.12, "color": "#67e8f9" },
+    { "id": "robot_omega_grid",        "faction": "robot",  "name": "Omega Grid",         "pattern": "any",        "units": ["robot_crusher", "robot_tesla_lord", "robot_ion_cannon"],  "dmgBonus": 0.18, "regenPerSec": 0, "slowChance": 0.20, "atkSpeedBonus": 0.10, "color": "#0ea5e9" },
 
-  { "id": "zombie_bone_wall",        "faction": "zombie", "name": "Bone Wall",          "pattern": "vertical",   "units": ["zombie_shambler", "zombie_shambler"],                     "dmgBonus": 0.08, "regenPerSec": 5, "slowChance": 0,    "color": "#a78bfa" },
-  { "id": "zombie_toxic_trench",     "faction": "zombie", "name": "Toxic Trench",       "pattern": "horizontal", "units": ["zombie_shambler", "zombie_spitter"],                      "dmgBonus": 0.16, "regenPerSec": 0, "slowChance": 0.25, "color": "#84cc16" },
-  { "id": "zombie_cursed_line",      "faction": "zombie", "name": "Cursed Line",        "pattern": "horizontal", "units": ["zombie_butcher", "zombie_bone_lancer"],                   "dmgBonus": 0.18, "regenPerSec": 0, "slowChance": 0,    "color": "#c084fc" },
-  { "id": "zombie_plague_choir",     "faction": "zombie", "name": "Plague Choir",       "pattern": "any",        "units": ["zombie_crawler", "zombie_plague_mage", "zombie_soul_archer"], "dmgBonus": 0.20, "regenPerSec": 4, "slowChance": 0.25, "color": "#a855f7" }
-]
+    { "id": "zombie_bone_wall",        "faction": "zombie", "name": "Bone Wall",          "pattern": "vertical",   "units": ["zombie_shambler", "zombie_shambler"],                     "dmgBonus": 0.08, "regenPerSec": 5, "slowChance": 0,    "atkSpeedBonus": 0,    "color": "#a78bfa" },
+    { "id": "zombie_toxic_trench",     "faction": "zombie", "name": "Toxic Trench",       "pattern": "horizontal", "units": ["zombie_shambler", "zombie_spitter"],                      "dmgBonus": 0.14, "regenPerSec": 0, "slowChance": 0.25, "atkSpeedBonus": 0,    "color": "#84cc16" },
+    { "id": "zombie_cursed_line",      "faction": "zombie", "name": "Cursed Line",        "pattern": "horizontal", "units": ["zombie_butcher", "zombie_bone_lancer"],                   "dmgBonus": 0.15, "regenPerSec": 0, "slowChance": 0,    "atkSpeedBonus": 0.10, "color": "#c084fc" },
+    { "id": "zombie_plague_choir",     "faction": "zombie", "name": "Plague Choir",       "pattern": "any",        "units": ["zombie_crawler", "zombie_plague_mage", "zombie_soul_archer"], "dmgBonus": 0.16, "regenPerSec": 4, "slowChance": 0.25, "atkSpeedBonus": 0, "color": "#a855f7" }
+  ],
+  "walker": [
+    { "id": "human_vanguard_charge",   "faction": "human",  "name": "Vanguard Charge",    "units": ["human_riot", "human_knight"],         "dmgBonus": 0.10, "moveSpeedBonus": 0.15, "atkSpeedBonus": 0,    "color": "#60a5fa" },
+    { "id": "human_ranger_escort",     "faction": "human",  "name": "Ranger Escort",      "units": ["human_brawler", "human_archer"],      "dmgBonus": 0.12, "moveSpeedBonus": 0,    "atkSpeedBonus": 0.12, "color": "#facc15" },
+
+    { "id": "plant_sprout_stampede",   "faction": "plant",  "name": "Sprout Stampede",    "units": ["plant_sprout", "plant_pea"],          "dmgBonus": 0.10, "moveSpeedBonus": 0.15, "atkSpeedBonus": 0.10, "color": "#4ade80" },
+    { "id": "plant_natures_wrath",     "faction": "plant",  "name": "Nature's Wrath",     "units": ["plant_ironbark", "plant_druid_sage"], "dmgBonus": 0.12, "moveSpeedBonus": 0,    "atkSpeedBonus": 0,    "slowChance": 0.20, "color": "#86efac" },
+
+    { "id": "robot_blitz_swarm",       "faction": "robot",  "name": "Blitz Swarm",        "units": ["robot_spark_bot", "robot_drone"],     "dmgBonus": 0.10, "moveSpeedBonus": 0.15, "atkSpeedBonus": 0.10, "color": "#22d3ee" },
+    { "id": "robot_ironclad_advance",  "faction": "robot",  "name": "Ironclad Advance",   "units": ["robot_brawler", "robot_sniper"],      "dmgBonus": 0.14, "moveSpeedBonus": 0,    "atkSpeedBonus": 0,    "color": "#38bdf8" },
+
+    { "id": "zombie_swarm_frenzy",     "faction": "zombie", "name": "Swarm Frenzy",       "units": ["zombie_crawler", "zombie_shambler"],  "dmgBonus": 0.10, "moveSpeedBonus": 0.15, "atkSpeedBonus": 0.10, "color": "#a78bfa" },
+    { "id": "zombie_meatshield_march", "faction": "zombie", "name": "Meatshield March",   "units": ["zombie_butcher", "zombie_spitter"],   "dmgBonus": 0.14, "moveSpeedBonus": 0,    "atkSpeedBonus": 0,    "slowChance": 0.20, "color": "#84cc16" }
+  ],
+  "hybrid": [
+    { "id": "human_rally_point",       "faction": "human",  "name": "Rally Point",        "tower": "human_riot",        "walker": "human_knight",       "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.12, "color": "#60a5fa" },
+    { "id": "human_covering_fire",     "faction": "human",  "name": "Covering Fire",      "tower": "human_archer",      "walker": "human_brawler",      "duration": 4.0, "cooldown": 8.0, "healPct": 0,    "atkSpeedBonus": 0.15, "color": "#facc15" },
+
+    { "id": "plant_photosynthesis",    "faction": "plant",  "name": "Photosynthesis",     "tower": "plant_solar_lotus", "walker": "plant_pea",          "duration": 4.0, "cooldown": 8.0, "healPct": 0.06, "atkSpeedBonus": 0.15, "color": "#a3e635" },
+    { "id": "plant_root_anchor",       "faction": "plant",  "name": "Root Anchor",        "tower": "plant_druid_sage",  "walker": "plant_ironbark",     "duration": 5.0, "cooldown": 8.0, "healPct": 0.10, "dmgBonus": 0.10, "color": "#4ade80" },
+
+    { "id": "robot_battery_charge",    "faction": "robot",  "name": "Battery Charge",     "tower": "robot_tesla_lord",  "walker": "robot_brawler",      "duration": 5.0, "cooldown": 8.0, "healPct": 0.10, "dmgBonus": 0.10, "color": "#22d3ee" },
+    { "id": "robot_sync_boost",        "faction": "robot",  "name": "Sync Boost",         "tower": "robot_drone",       "walker": "robot_spark_bot",    "duration": 4.0, "cooldown": 8.0, "healPct": 0,    "atkSpeedBonus": 0.15, "moveSpeedBonus": 0.12, "color": "#38bdf8" },
+
+    { "id": "zombie_overcharge",       "faction": "zombie", "name": "Overcharge Conduit", "tower": "zombie_plague_mage","walker": "zombie_crawler",     "duration": 4.0, "cooldown": 8.0, "healPct": 0,    "dmgBonus": 0.15, "moveSpeedBonus": 0.12, "color": "#a855f7" },
+    { "id": "zombie_toxic_resupply",   "faction": "zombie", "name": "Toxic Resupply",     "tower": "zombie_spitter",    "walker": "zombie_dread_lord",  "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.10, "color": "#84cc16" }
+  ],
+  "universal": [
+    { "id": "swarm_solidarity",        "name": "Swarm Solidarity", "tag": "swarm", "minCount": 3, "moveSpeedBonus": 0.15, "color": "#f59e0b" },
+    { "id": "bastion_protocol",        "name": "Bastion Protocol", "frontTag": "heavy", "backTag": "shielded", "dmgBonus": 0.10, "color": "#38bdf8" }
+  ]
+}
