@@ -319,6 +319,10 @@
       // Batch 4 (2 remaining Common + 6 multi-lane Rare)
       'human_rifle', 'zombie_bone_lancer', 'human_mortar', 'zombie_brute_gun',
       'plant_thorn_dart', 'plant_vine_whip', 'robot_drone', 'robot_crusher',
+      // Batch 3 (12 Legendary ★ -> 36/36 mobs complete!)
+      'human_valkyrie', 'human_pyro_captain', 'human_star_sniper', 'plant_elder_titan',
+      'plant_druid_sage', 'plant_solar_lotus', 'robot_omega', 'robot_ion_cannon',
+      'robot_tesla_lord', 'zombie_dread_lord', 'zombie_plague_mage', 'zombie_soul_archer',
     ]);
 
     const IS_MOBILE_FX = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || window.innerWidth <= 960;
