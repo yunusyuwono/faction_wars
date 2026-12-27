@@ -234,6 +234,10 @@
       robot_sniper:       { icon: '🔹', cls: 'laser' },
       robot_tesla_lord:   { icon: '⚡', cls: 'laser' },
       robot_ion_cannon:   { icon: '🔷', cls: 'laser' },
+      worm_spore_burrower:  { icon: '🟢', cls: 'acid' },
+      worm_acid_spitter:    { icon: '🧪', cls: 'acid' },
+      worm_hive_skimmer:    { icon: '✨', cls: 'laser' },
+      worm_magma_broodling: { icon: '🔥', cls: 'fire' },
     };
 
     const CUSTOM_PROJECTILES = new Set([
@@ -241,6 +245,7 @@
       'plant_pea', 'plant_thorn_dart', 'plant_druid_sage', 'plant_solar_lotus',
       'zombie_spitter', 'zombie_brute_gun', 'zombie_bone_lancer', 'zombie_plague_mage', 'zombie_soul_archer',
       'robot_drone', 'robot_sniper', 'robot_tesla_lord', 'robot_ion_cannon',
+      'worm_spore_burrower', 'worm_acid_spitter', 'worm_hive_skimmer', 'worm_magma_broodling',
     ]);
 
     const CUSTOM_MELEE_VFX = new Set([
@@ -248,12 +253,13 @@
       'plant_vine_whip', 'plant_chomper', 'plant_elder_titan', 'plant_sprout', 'plant_ironbark',
       'robot_sawbot', 'robot_brawler', 'robot_crusher', 'robot_omega', 'robot_spark_bot',
       'zombie_crawler', 'zombie_shambler', 'zombie_butcher', 'zombie_dread_lord',
-      'boss_human_king_arthur', 'boss_plant_worldtree_wyrm', 'boss_zombie_grave_behemoth', 'boss_robot_clockwork_leviathan',
+      'worm_sand_wyrmling', 'worm_pebble_hopper', 'worm_coil_jumper', 'worm_spine_lasher', 'worm_dread_tunneler',
+      'boss_human_king_arthur', 'boss_plant_worldtree_wyrm', 'boss_zombie_grave_behemoth', 'boss_robot_clockwork_leviathan', 'boss_worm_obsidian_magma_wyrm',
     ]);
 
     const LEGENDARY_WAVE_AURA = new Set([
-      'human_valkyrie', 'plant_elder_titan', 'robot_omega', 'zombie_dread_lord',
-      'boss_human_king_arthur', 'boss_plant_worldtree_wyrm', 'boss_zombie_grave_behemoth', 'boss_robot_clockwork_leviathan',
+      'human_valkyrie', 'plant_elder_titan', 'robot_omega', 'zombie_dread_lord', 'worm_dread_tunneler',
+      'boss_human_king_arthur', 'boss_plant_worldtree_wyrm', 'boss_zombie_grave_behemoth', 'boss_robot_clockwork_leviathan', 'boss_worm_obsidian_magma_wyrm',
     ]);
 
     function spawnMeleeVfx(s, targetRow) {
@@ -307,7 +313,8 @@
       'plant_elder_titan', 'plant_druid_sage', 'plant_solar_lotus',
       'robot_omega', 'robot_tesla_lord', 'robot_ion_cannon',
       'zombie_dread_lord', 'zombie_plague_mage', 'zombie_soul_archer',
-      'boss_human_king_arthur', 'boss_plant_worldtree_wyrm', 'boss_zombie_grave_behemoth', 'boss_robot_clockwork_leviathan',
+      'worm_dread_tunneler', 'worm_hive_skimmer', 'worm_magma_broodling',
+      'boss_human_king_arthur', 'boss_plant_worldtree_wyrm', 'boss_zombie_grave_behemoth', 'boss_robot_clockwork_leviathan', 'boss_worm_obsidian_magma_wyrm',
     ]);
 
     const ANIM_VFX_MOBS = new Set([
@@ -323,6 +330,10 @@
       'human_valkyrie', 'human_pyro_captain', 'human_star_sniper', 'plant_elder_titan',
       'plant_druid_sage', 'plant_solar_lotus', 'robot_omega', 'robot_ion_cannon',
       'robot_tesla_lord', 'zombie_dread_lord', 'zombie_plague_mage', 'zombie_soul_archer',
+      // Giant Worm faction (9/9 mobs -> 45/45 mobs complete!)
+      'worm_sand_wyrmling', 'worm_pebble_hopper', 'worm_spore_burrower',
+      'worm_acid_spitter', 'worm_coil_jumper', 'worm_spine_lasher',
+      'worm_dread_tunneler', 'worm_hive_skimmer', 'worm_magma_broodling',
     ]);
 
     const IS_MOBILE_FX = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || window.innerWidth <= 960;

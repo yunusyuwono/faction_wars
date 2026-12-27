@@ -42,6 +42,16 @@
     "boss_human_king_arthur": { "folder": "/assets/mobs/boss_human_king_arthur", "scale": 2.95, "offset_y": -10 },
     "boss_plant_worldtree_wyrm": { "folder": "/assets/mobs/boss_plant_worldtree_wyrm", "scale": 3.1, "offset_y": -12 },
     "boss_zombie_grave_behemoth": { "folder": "/assets/mobs/boss_zombie_grave_behemoth", "scale": 3.0, "offset_y": -10 },
-    "boss_robot_clockwork_leviathan": { "folder": "/assets/mobs/boss_robot_clockwork_leviathan", "scale": 3.15, "offset_y": -10 }
+    "boss_robot_clockwork_leviathan": { "folder": "/assets/mobs/boss_robot_clockwork_leviathan", "scale": 3.15, "offset_y": -10 },
+    "worm_sand_wyrmling": { "folder": "/assets/mobs/worm_sand_wyrmling", "scale": 0.96, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
+    "worm_pebble_hopper": { "folder": "/assets/mobs/worm_pebble_hopper", "scale": 0.98, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
+    "worm_spore_burrower": { "folder": "/assets/mobs/worm_spore_burrower", "scale": 1.0, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
+    "worm_acid_spitter": { "folder": "/assets/mobs/worm_acid_spitter", "scale": 1.04, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
+    "worm_coil_jumper": { "folder": "/assets/mobs/worm_coil_jumper", "scale": 1.05, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
+    "worm_spine_lasher": { "folder": "/assets/mobs/worm_spine_lasher", "scale": 1.15, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
+    "worm_dread_tunneler": { "folder": "/assets/mobs/worm_dread_tunneler", "scale": 1.25, "offset_y": -2, "tint_p2": "hue-rotate(180deg)" },
+    "worm_hive_skimmer": { "folder": "/assets/mobs/worm_hive_skimmer", "scale": 1.2, "offset_y": -6, "tint_p2": "hue-rotate(180deg)" },
+    "worm_magma_broodling": { "folder": "/assets/mobs/worm_magma_broodling", "scale": 1.22, "offset_y": -2, "tint_p2": "hue-rotate(180deg)" },
+    "boss_worm_obsidian_magma_wyrm": { "folder": "/assets/mobs/boss_worm_obsidian_magma_wyrm", "scale": 3.1, "offset_y": -10 }
   }
 }

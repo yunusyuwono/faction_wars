@@ -549,7 +549,7 @@
           const hPx = laneAuraLayerEl.clientHeight || 200;
           for (const l of links) {
             const fac = (l.id || '').split('_')[0];
-            const linkFile = ['human', 'plant', 'robot', 'zombie'].includes(fac)
+            const linkFile = ['human', 'plant', 'robot', 'zombie', 'worm'].includes(fac)
               ? `/assets/projectiles/combo/link_${fac}.webp`
               : '/assets/projectiles/combo/link_human.webp';
             for (let i = 0; i < l.cells.length - 1; i++) {
