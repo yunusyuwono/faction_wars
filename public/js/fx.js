@@ -310,7 +310,29 @@
       'boss_human_king_arthur', 'boss_plant_worldtree_wyrm', 'boss_zombie_grave_behemoth', 'boss_robot_clockwork_leviathan',
     ]);
 
-    function spawnImpactVfx(row, col, mobId, isCrit = false) {
+    const ANIM_VFX_MOBS = new Set([
+      'zombie_shambler', 'zombie_crawler', 'zombie_butcher', 'zombie_spitter',
+      'plant_sprout', 'plant_ironbark', 'plant_chomper', 'plant_pea',
+      'robot_spark_bot', 'robot_sawbot', 'robot_brawler', 'robot_sniper',
+      'human_riot', 'human_brawler', 'human_knight', 'human_archer',
+    ]);
+
+    function spawnAnimVfxStrip(row, col, mobId, isLeft = false, delayMs = 0) {
+      if (!ANIM_VFX_MOBS.has(mobId)) return false;
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = `vfx-strip-fx${isLeft ? ' flip' : ''}`;
+        el.style.left = `${((col + 0.5) / cols) * 100}%`;
+        el.style.top = `${((row + 0.5) / rows) * 100}%`;
+        el.style.backgroundImage = `url('/assets/projectiles/${mobId}/vfx_strip.webp')`;
+        shotsLayerEl.appendChild(el);
+        setTimeout(() => el.remove(), 400);
+      }, delayMs);
+      return true;
+    }
+
+    function spawnImpactVfx(row, col, mobId, isCrit = false, isLeft = false) {
+      if (!isCrit && spawnAnimVfxStrip(row, col, mobId, isLeft, 0)) return;
       if (!CUSTOM_PROJECTILES.has(mobId)) return;
       const useCrit = isCrit && LEGENDARY_CRIT_VFX.has(mobId);
       const img = document.createElement('img');
@@ -362,7 +384,7 @@
         });
         setTimeout(() => {
           img.remove();
-          spawnImpactVfx(targetRow, s.toCol, s.mobId, s.isCrit);
+          spawnImpactVfx(targetRow, s.toCol, s.mobId, s.isCrit, dx < 0);
         }, 210);
         return;
       }
@@ -432,7 +454,12 @@
         }
 
         if (s.rangeType === 'melee' || s.rangeType === 'short') {
-          spawnMeleeVfx(s, targetRow);
+          if (ANIM_VFX_MOBS.has(s.mobId)) {
+            // Sync right with Frame 3 (~150ms) of the 5-frame attack animation!
+            spawnAnimVfxStrip(targetRow, (s.fromCol + s.toCol) / 2, s.mobId, s.team === 2, 140);
+          } else {
+            spawnMeleeVfx(s, targetRow);
+          }
           continue;
         }
         drawBeam(s.row, s.fromCol, targetRow, s.toCol, `shot-line p${s.team}`, 170);
