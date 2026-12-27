@@ -379,33 +379,29 @@
     const FACTION_PREVIEW_INFO = {
       plant: {
         name: '🌿 Plant',
-        strong: '🤖 Robot (+25% dmg)',
-        weak: '🪖 Human (-15% dmg)',
-        neutral: '🧟 Zombie, 🌿 Plant',
+        traits: 'regen, swarm, heavy',
+        counters: 'shielded, heavy, undead',
         ultTitle: '🌿 Heal Area (3+ unit)',
         ultDesc: 'Pulihkan +160 HP ke semua unit kawan di area 3×5 • CD 20s.',
       },
       zombie: {
         name: '🧟 Zombie',
-        strong: '🪖 Human (+25% dmg)',
-        weak: '🤖 Robot (-15% dmg)',
-        neutral: '🌿 Plant, 🧟 Zombie',
+        traits: 'undead, swarm, arcane',
+        counters: 'heavy, regen, shielded',
         ultTitle: '🧟 Plague Lane (3+ unit)',
         ultDesc: '100 dmg + Poison 4.5s ke seluruh musuh di 1 lane • CD 20s.',
       },
       human: {
         name: '🪖 Human',
-        strong: '🌿 Plant (+25% dmg)',
-        weak: '🧟 Zombie (-15% dmg)',
-        neutral: '🤖 Robot, 🪖 Human',
+        traits: 'heavy, shielded, aerial',
+        counters: 'swarm, undead, regen',
         ultTitle: '🪖 Frenzy Rally (3+ unit)',
         ultDesc: 'Buff kecepatan serang/gerak 5s ke tim + +60 HP di 1 lane • CD 20s.',
       },
       robot: {
         name: '🤖 Robot',
-        strong: '🧟 Zombie (+25% dmg)',
-        weak: '🌿 Plant (-15% dmg)',
-        neutral: '🪖 Human, 🤖 Robot',
+        traits: 'shielded, heavy, aerial',
+        counters: 'swarm, aerial, arcane',
         ultTitle: '🤖 EMP & Shield (3+ unit)',
         ultDesc: '85 dmg + Stun 1.5s di area 3×5 + Markas kebal 3.5s • CD 20s.',
       },
@@ -468,12 +464,15 @@
           </div>`;
       }).join('');
 
+      const traitSet = [...new Set(list.flatMap((m) => m.tags || []))].join(', ') || info.traits;
+      const counterSet = [...new Set(list.flatMap((m) => m.strong_vs_tags || []))].join(', ') || info.counters;
+
       panel.innerHTML = `
         <div class="fp-summary">
           <div class="fp-proscons">
-            <span class="fp-pro">✅ Kuat vs ${info.strong}</span>
-            <span class="fp-con">❌ Lemah vs ${info.weak}</span>
-            <span class="fp-neu">➖ Netral vs ${info.neutral}</span>
+            <span class="fp-neu">🏷️ Trait Faksi: ${traitSet}</span>
+            <span class="fp-pro">⚔️ Efektif vs Tag: ${counterSet}</span>
+            <span class="fp-con">🔒 Bonus maks +25% (tanpa faksi &gt; faksi)</span>
           </div>
           <div class="fp-ult">
             <span class="fp-ult-title">${info.ultTitle}:</span> ${info.ultDesc}
@@ -560,10 +559,10 @@
     let lastChestId = null;
 
     const FACTION_META = {
-      plant:  { label: 'Plant 🌿', beats: 'Robot 🤖', losesTo: 'Human 🪖' },
-      robot:  { label: 'Robot 🤖', beats: 'Zombie 🧟', losesTo: 'Plant 🌿' },
-      zombie: { label: 'Zombie 🧟', beats: 'Human 🪖', losesTo: 'Robot 🤖' },
-      human:  { label: 'Human 🪖', beats: 'Plant 🌿', losesTo: 'Zombie 🧟' },
+      plant:  { label: 'Plant 🌿' },
+      robot:  { label: 'Robot 🤖' },
+      zombie: { label: 'Zombie 🧟' },
+      human:  { label: 'Human 🪖' },
     };
 
     function openMobInfo(mobId) {
@@ -583,7 +582,10 @@
       const critMult = m.crit_multiplier ?? (isLeg ? 1.85 : isRare ? 1.65 : 1.50);
       const critRange = m.crit_range ?? (isLeg ? 4 : (m.range_type === 'melee' || m.range_type === 'short') ? m.max_range + 1 : m.max_range);
       const laneCount = (m.lane_spread || 0) * 2 + 1;
-      const fMeta = FACTION_META[m.faction] || { label: m.faction, beats: '-', losesTo: '-' };
+      const fMeta = FACTION_META[m.faction] || { label: m.faction };
+      const ownTags = Array.isArray(m.tags) && m.tags.length ? m.tags.join(', ') : '-';
+      const strongTags = Array.isArray(m.strong_vs_tags) && m.strong_vs_tags.length ? m.strong_vs_tags.join(', ') : '-';
+      const bonusPct = Math.round(((Math.min(1.25, m.tag_bonus_multiplier || 1.18)) - 1) * 100);
       const spriteSet = availableSprites[m.id];
       const spriteUrl = typeof spriteSet === 'string' ? spriteSet : spriteSet?.idle;
       const rarityLabel = isLeg ? '★ LEGENDARY' : isRare ? '◆ RARE' : '● COMMON';
@@ -609,8 +611,8 @@
           <div class="stat-box"><span class="lbl">Cooldown / Atk CD</span><span class="val">${m.spawn_cooldown}s / ${m.attack_cooldown}s</span></div>
         </div>
         <div class="pros-cons">
-          <div><strong style="color:#7ee787">▲ Unggul (+25% dmg):</strong> ${fMeta.beats}</div>
-          <div><strong style="color:#ffa198">▼ Lemah (-15% dmg):</strong> ${fMeta.losesTo}</div>
+          <div><strong style="color:#7ee787">🏷️ Trait Unit:</strong> ${ownTags}</div>
+          <div><strong style="color:#58a6ff">⚔️ Efektif vs Tag (+${bonusPct}% dmg, cap 25%):</strong> ${strongTags}</div>
         </div>
       `;
       mobInfoOverlayEl.classList.add('show');

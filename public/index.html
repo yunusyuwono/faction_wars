@@ -164,7 +164,7 @@
       </span>
       <button id="btnUltLeg" class="ult-btn" onclick="toggleLegendaryUltMode()" title="Butuh ★ Legendary di arena" data-icon="bolt" data-label="LEG">LEG</button>
       <span class="hint" id="modeHint">Pilih mob, lalu tap sel di zona tim kamu.</span>
-      <span class="cycle-pill" title="Siklus Pros/Cons: +25% / -15% damage">🌿&gt;🤖&gt;🧟&gt;🪖&gt;🌿</span>
+      <span class="cycle-pill" title="Sistem Counter: Universal Trait Tags (maks +25% dmg, tidak stack)">🏷️ Tags ≤+25%</span>
       <span class="err-toast" id="errToast"></span>
       <div class="faction-picker-bar" id="factionPickerBar">
         <button class="faction-pick-btn" data-faction="plant" onclick="selectMyFaction('plant')">🌿 Plant</button>
@@ -424,22 +424,22 @@
         <button type="button" class="faction-select-card faction-plant" data-faction="plant" onclick="pickPreMatchFaction('plant')">
           <img class="fs-sprite" src="/assets/mobs/plant_elder_titan/idle.png" alt="Plant" />
           <div class="fs-name">🌿 Plant</div>
-          <div class="fs-hint">Kuat vs 🤖 Robot</div>
+          <div class="fs-hint">🏷️ regen • swarm</div>
         </button>
         <button type="button" class="faction-select-card faction-zombie" data-faction="zombie" onclick="pickPreMatchFaction('zombie')">
           <img class="fs-sprite" src="/assets/mobs/zombie_dread_lord/idle.png" alt="Zombie" />
           <div class="fs-name">🧟 Zombie</div>
-          <div class="fs-hint">Kuat vs 🪖 Human</div>
+          <div class="fs-hint">🏷️ undead • swarm</div>
         </button>
         <button type="button" class="faction-select-card faction-human" data-faction="human" onclick="pickPreMatchFaction('human')">
           <img class="fs-sprite" src="/assets/mobs/human_valkyrie/idle.png" alt="Human" />
           <div class="fs-name">🪖 Human</div>
-          <div class="fs-hint">Kuat vs 🌿 Plant</div>
+          <div class="fs-hint">🏷️ heavy • shielded</div>
         </button>
         <button type="button" class="faction-select-card faction-robot" data-faction="robot" onclick="pickPreMatchFaction('robot')">
           <img class="fs-sprite" src="/assets/mobs/robot_omega/idle.png" alt="Robot" />
           <div class="fs-name">🤖 Robot</div>
-          <div class="fs-hint">Kuat vs 🧟 Zombie</div>
+          <div class="fs-hint">🏷️ shielded • heavy</div>
         </button>
       </div>
       <div id="factionPreviewPanel" class="faction-preview-panel"></div>
