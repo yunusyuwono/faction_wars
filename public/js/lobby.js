@@ -1,8 +1,28 @@
-// Register lightweight PWA Service Worker (enables Add to Home Screen on HTTPS!)
+// Register lightweight PWA Service Worker & capture native Install prompt!
+let deferredInstallPrompt = null;
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById('btnInstallPwa');
+  if (btn) btn.classList.add('show');
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  const btn = document.getElementById('btnInstallPwa');
+  if (btn) btn.classList.remove('show');
+});
+async function promptInstallPwa() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  const btn = document.getElementById('btnInstallPwa');
+  if (btn) btn.classList.remove('show');
 }
 
 // Animated Splash Screen auto-dismiss (or tap to skip!)

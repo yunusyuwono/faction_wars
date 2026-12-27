@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocket-legions-v1';
+const CACHE_NAME = 'pocket-legions-v2';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/assets/brand/logo.webp',

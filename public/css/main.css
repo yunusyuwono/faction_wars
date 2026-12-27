@@ -2344,21 +2344,42 @@
 
 /* === Custom Game SVG Icons (Pocket Legions cohesive theme) === */
 .pl-ico {
-  width: 15px;
-  height: 15px;
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px;
+  min-height: 14px;
+  max-width: 16px;
+  max-height: 16px;
   display: inline-block;
   vertical-align: middle;
   flex-shrink: 0;
 }
-.icon-btn .pl-ico { width: 16px; height: 16px; }
+.icon-btn .pl-ico { width: 15px !important; height: 15px !important; }
 .mode-btn, .ult-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
-.mode-btn .pl-ico, .ult-btn .pl-ico { width: 13px; height: 13px; }
-.faction-active-badge .pl-ico { width: 14px; height: 14px; }
+.mode-btn .pl-ico, .ult-btn .pl-ico { width: 12px !important; height: 12px !important; }
+.faction-active-badge .pl-ico { width: 13px !important; height: 13px !important; }
+.install-pwa-btn {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(86, 211, 100, 0.65);
+  background: rgba(86, 211, 100, 0.16);
+  color: #7ee787;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.install-pwa-btn.show { display: inline-flex; }
 
 /* === Barrier Mitigation Visual Feedback & Leaderboard Modal === */
 .dmg-float.barrier {
