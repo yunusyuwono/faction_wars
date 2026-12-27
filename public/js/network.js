@@ -184,12 +184,29 @@
 
     socket.on('afk_warning', (ev) => {
       if (ev.team === myTeam) {
-        playTone(720, 420, 0.16, 'square', 0.06, 0);
-        showBanner(`⚠️ Kamu AFK! Lakukan aksi dalam ${ev.secondsLeft}s atau kalah otomatis!`, 'alert', 3800);
+        const bar = document.getElementById('afkCheckinBar');
+        const txt = document.getElementById('afkCheckinText');
+        if (ev.mode === 'checkin') {
+          playTone(520, 620, 0.12, 'triangle', 0.05, 0);
+          if (txt) txt.textContent = `💰 Lagi nabung koin? Konfirmasi (${ev.secondsLeft}s)`;
+          if (bar) bar.style.display = 'flex';
+        } else {
+          playTone(720, 420, 0.16, 'square', 0.06, 0);
+          if (txt) txt.textContent = `⚠️ AFK! Lakukan aksi / konfirmasi (${ev.secondsLeft}s)`;
+          if (bar) bar.style.display = 'flex';
+          showBanner(`⚠️ Kamu terdeteksi AFK! Konfirmasi dalam ${ev.secondsLeft}s atau kalah otomatis.`, 'alert', 3600);
+        }
+      }
+    });
+
+    socket.on('afk_cleared', (ev) => {
+      if (ev.team === myTeam && typeof hideAfkCheckinBar === 'function') {
+        hideAfkCheckinBar();
       }
     });
 
     socket.on('afk_forfeit', (ev) => {
+      if (typeof hideAfkCheckinBar === 'function') hideAfkCheckinBar();
       showBanner(`⏰ ${roomPlayerNames[ev.team] || `P${ev.team}`} kalah karena AFK!`, 'alert', 2800);
     });
 
@@ -501,6 +518,9 @@
 
       // Game Over overlay
       const overlay = document.getElementById('gameOverOverlay');
+      if (state.status !== 'playing' && typeof hideAfkCheckinBar === 'function') {
+        hideAfkCheckinBar();
+      }
       if (state.status === 'ended') {
         const won =
           state.winner === 'raid_win' ||

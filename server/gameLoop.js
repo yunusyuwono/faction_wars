@@ -19,6 +19,9 @@ const {
   FACTION_DIS_MULT,
   AFK_WARNING_SECONDS,
   AFK_FORFEIT_SECONDS,
+  AFK_PRESENCE_TIMEOUT,
+  AFK_SAVING_WARN_SECONDS,
+  AFK_SAVING_FORFEIT_SECONDS,
   RAID_TOTAL_WAVES,
   RAID_BOSS_CATALOG,
   mobMap,
@@ -418,17 +421,34 @@ function tickRoom(io, room) {
     }
   }
 
-  // AFK Detector: warn at 30s idle, auto-forfeit at 60s idle (only for active human players)
+  // Smart AFK Detector:
+  // Distinguishes truly away players (no UI heartbeat + no action: 30s warn / 60s forfeit)
+  // from players actively watching & saving coins/strategizing (90s gentle check-in / 120s forfeit).
   const nowMs = Date.now();
   if (gs.lastActionAt && gs.status === 'playing') {
     for (const t of [1, 2]) {
       if (!room.players[t]) continue;
-      const idleSec = (nowMs - (gs.lastActionAt[t] || nowMs)) / 1000;
-      if (!gs.afkWarned[t] && idleSec >= AFK_WARNING_SECONDS && idleSec < AFK_FORFEIT_SECONDS) {
-        gs.afkWarned[t] = true;
-        roomEmit(room, 'afk_warning', { team: t, secondsLeft: Math.ceil(AFK_FORFEIT_SECONDS - idleSec) });
+      const idleActionSec = (nowMs - (gs.lastActionAt[t] || nowMs)) / 1000;
+      const idlePresenceSec = (nowMs - (gs.lastHeartbeatAt?.[t] || gs.lastActionAt[t] || nowMs)) / 1000;
+      const isPresent = idlePresenceSec < AFK_PRESENCE_TIMEOUT;
+      const warnAt = isPresent ? AFK_SAVING_WARN_SECONDS : AFK_WARNING_SECONDS;
+      const forfeitAt = isPresent ? AFK_SAVING_FORFEIT_SECONDS : AFK_FORFEIT_SECONDS;
+
+      // Clear warning if player returned via heartbeat before saving check-in threshold
+      if (gs.afkWarned[t] && isPresent && idleActionSec < AFK_SAVING_WARN_SECONDS) {
+        gs.afkWarned[t] = false;
+        roomEmit(room, 'afk_cleared', { team: t });
       }
-      if (idleSec >= AFK_FORFEIT_SECONDS) {
+
+      if (!gs.afkWarned[t] && idleActionSec >= warnAt && idleActionSec < forfeitAt) {
+        gs.afkWarned[t] = true;
+        roomEmit(room, 'afk_warning', {
+          team: t,
+          mode: isPresent ? 'checkin' : 'away',
+          secondsLeft: Math.ceil(forfeitAt - idleActionSec),
+        });
+      }
+      if (idleActionSec >= forfeitAt) {
         gs.status = 'ended';
         gs.endReason = 'afk_forfeit';
         if (isRaid) {

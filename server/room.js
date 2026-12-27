@@ -52,6 +52,7 @@ function createInitialState(settings) {
     winner: null,
     endReason: null,
     lastActionAt: { 1: Date.now(), 2: Date.now() },
+    lastHeartbeatAt: { 1: Date.now(), 2: Date.now() },
     afkWarned: { 1: false, 2: false },
     tick: 0,
     elapsed: 0,

@@ -18,6 +18,8 @@ const {
   ARENA_THEMES,
   AI_LEVELS,
   RAID_BOSS_CATALOG,
+  AFK_WARNING_SECONDS,
+  AFK_FORFEIT_SECONDS,
   RECONNECT_GRACE_SECONDS,
   DEFAULT_ROOM_CODE,
 } = require('./server/constants');
@@ -101,8 +103,18 @@ const RECONNECT_GRACE_MS = RECONNECT_GRACE_SECONDS * 1000;
 
 function markPlayerActive(room, team) {
   if (!room?.gameState?.lastActionAt || (team !== 1 && team !== 2)) return;
-  room.gameState.lastActionAt[team] = Date.now();
-  if (room.gameState.afkWarned) room.gameState.afkWarned[team] = false;
+  const now = Date.now();
+  room.gameState.lastActionAt[team] = now;
+  if (room.gameState.lastHeartbeatAt) room.gameState.lastHeartbeatAt[team] = now;
+  if (room.gameState.afkWarned?.[team]) {
+    room.gameState.afkWarned[team] = false;
+    roomEmit(room, 'afk_cleared', { team });
+  }
+}
+
+function markPlayerPresence(room, team) {
+  if (!room?.gameState?.lastHeartbeatAt || (team !== 1 && team !== 2)) return;
+  room.gameState.lastHeartbeatAt[team] = Date.now();
 }
 
 io.on('connection', (socket) => {
@@ -497,6 +509,7 @@ io.on('connection', (socket) => {
         ? payload.faction
         : info.readyFactions[0];
     triggerFactionUlt(room, team, chosen, payload.row, payload.col, roomEmit);
+    markPlayerActive(room, team);
     broadcastRoomState(io, room, []);
   });
 
@@ -506,7 +519,26 @@ io.on('connection', (socket) => {
     if (!room || !team || room.gameState.status !== 'playing') return;
     if (room.gameState.ultCooldowns[team].legendary > 0) return socket.emit('error_msg', 'Ult Legendary masih cooldown.');
     if (!triggerLegendaryUlt(room, team, payload.row, roomEmit)) return socket.emit('error_msg', 'Panggil ★ Legendary dulu di arena!');
+    markPlayerActive(room, team);
     broadcastRoomState(io, room, []);
+  });
+
+  socket.on('player_active', () => {
+    const room = getCurrentRoom(socket);
+    const team = socket.data.team;
+    if (!room || !team || room.gameState.status !== 'playing') return;
+    const now = Date.now();
+    if (now - (socket.data.lastPresencePing || 0) < 2000) return;
+    socket.data.lastPresencePing = now;
+    markPlayerPresence(room, team);
+  });
+
+  socket.on('afk_confirm', () => {
+    const room = getCurrentRoom(socket);
+    const team = socket.data.team;
+    if (!room || !team || room.gameState.status !== 'playing') return;
+    markPlayerActive(room, team);
+    socket.emit('afk_cleared', { team });
   });
 
   socket.on('sell_tower', (payload = {}) => {
@@ -533,6 +565,7 @@ io.on('connection', (socket) => {
     const removed = gs.units.splice(idx, 1)[0];
     const refund = getSellRefund(removed);
     gs.points[assignedTeam] += refund;
+    markPlayerActive(room, assignedTeam);
     roomEmit(room, 'tower_sold', {
       team: assignedTeam,
       row: removed.row,

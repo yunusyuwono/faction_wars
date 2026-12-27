@@ -441,6 +441,38 @@ function confirmSurrender() {
   socket.emit('surrender');
 }
 
+function hideAfkCheckinBar() {
+  const bar = document.getElementById('afkCheckinBar');
+  if (bar) bar.style.display = 'none';
+}
+
+function confirmNotAfk() {
+  hideAfkCheckinBar();
+  if (typeof socket !== 'undefined' && socket.connected) {
+    socket.emit('afk_confirm');
+  }
+}
+
+// Throttled presence heartbeat so players saving coins/planning strategy
+// (tab visible + actively interacting) are not falsely flagged as AFK.
+(function initPresenceHeartbeat() {
+  let lastPing = 0;
+  function sendPresencePing() {
+    if (document.visibilityState !== 'visible') return;
+    if (typeof lastGameStatus !== 'undefined' && lastGameStatus !== 'playing') return;
+    if (typeof myTeam === 'undefined' || !myTeam) return;
+    const now = Date.now();
+    if (now - lastPing < 8000) return;
+    lastPing = now;
+    if (typeof socket !== 'undefined' && socket.connected) {
+      socket.emit('player_active');
+    }
+  }
+  ['pointerdown', 'keydown', 'touchstart', 'click'].forEach((evName) => {
+    window.addEventListener(evName, sendPresencePing, { passive: true });
+  });
+})();
+
 document.getElementById('lobbyJoinInput')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') lobbyPeekRoom();
 });

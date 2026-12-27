@@ -151,3 +151,78 @@ test('universal trait tags cover all 36 mobs and respect cap (+25%)', () => {
   assert.equal(computeTagDamageMult(atk, defMatch), 1.25); // capped at +25%!
   assert.equal(computeTagDamageMult(atk, defNone), 1.0);
 });
+
+test('smart AFK detector distinguishes away vs active coin-saving strategy', () => {
+  const { tickRoom } = require('../server/gameLoop');
+  const { createInitialState } = require('../server/room');
+  const {
+    AFK_WARNING_SECONDS,
+    AFK_FORFEIT_SECONDS,
+    AFK_SAVING_WARN_SECONDS,
+    AFK_SAVING_FORFEIT_SECONDS,
+  } = require('../server/constants');
+
+  const events = [];
+  const fakeIo = {
+    to: () => ({
+      emit: (ev, payload) => events.push({ ev, payload }),
+    }),
+  };
+
+  function makeRoom() {
+    const matchSettings = { starterPoints: 350, baseMaxHp: 1000, aiLevel: null, deckMode: 'faction', gameMode: 'pvp' };
+    const gs = createInitialState(matchSettings);
+    gs.status = 'playing';
+    return {
+      code: 'TEST',
+      matchSettings,
+      arena: 'general',
+      factions: { 1: 'human', 2: 'zombie' },
+      playerNames: { 1: 'P1', 2: 'P2' },
+      players: { 1: 'sock1', 2: 'sock2' },
+      nextUnitId: 1,
+      pendingSpawns: [],
+      gameState: gs,
+    };
+  }
+
+  // Case 1: Player 1 has recent UI heartbeat (saving coins for 65s) -> MUST NOT forfeit!
+  const r1 = makeRoom();
+  const now = Date.now();
+  r1.gameState.lastActionAt[1] = now - 65 * 1000;
+  r1.gameState.lastHeartbeatAt[1] = now - 4 * 1000;
+  r1.gameState.lastActionAt[2] = now;
+  r1.gameState.lastHeartbeatAt[2] = now;
+  tickRoom(fakeIo, r1);
+  assert.equal(r1.gameState.status, 'playing');
+  assert.equal(events.filter((e) => e.ev === 'afk_warning' || e.ev === 'afk_forfeit').length, 0);
+
+  // Case 2: Player 1 saving coins past 90s -> gentle 'checkin' warning, still playing!
+  r1.gameState.lastActionAt[1] = now - (AFK_SAVING_WARN_SECONDS + 2) * 1000;
+  tickRoom(fakeIo, r1);
+  assert.equal(r1.gameState.status, 'playing');
+  assert.ok(events.some((e) => e.ev === 'afk_warning' && e.payload.mode === 'checkin' && e.payload.team === 1));
+
+  // Case 3: Player 1 ignores check-in past 120s -> forfeit
+  events.length = 0;
+  r1.gameState.lastActionAt[1] = now - (AFK_SAVING_FORFEIT_SECONDS + 2) * 1000;
+  tickRoom(fakeIo, r1);
+  assert.equal(r1.gameState.status, 'ended');
+  assert.equal(r1.gameState.endReason, 'afk_forfeit');
+  assert.equal(r1.gameState.winner, 2);
+
+  // Case 4: Truly away (no heartbeat & no action) -> warn at 30s, forfeit at 60s
+  events.length = 0;
+  const r2 = makeRoom();
+  r2.gameState.lastActionAt[1] = now - (AFK_WARNING_SECONDS + 2) * 1000;
+  r2.gameState.lastHeartbeatAt[1] = now - (AFK_WARNING_SECONDS + 2) * 1000;
+  tickRoom(fakeIo, r2);
+  assert.equal(r2.gameState.status, 'playing');
+  assert.ok(events.some((e) => e.ev === 'afk_warning' && e.payload.mode === 'away' && e.payload.team === 1));
+
+  r2.gameState.lastActionAt[1] = now - (AFK_FORFEIT_SECONDS + 2) * 1000;
+  r2.gameState.lastHeartbeatAt[1] = now - (AFK_FORFEIT_SECONDS + 2) * 1000;
+  tickRoom(fakeIo, r2);
+  assert.equal(r2.gameState.status, 'ended');
+  assert.equal(r2.gameState.endReason, 'afk_forfeit');
+});
