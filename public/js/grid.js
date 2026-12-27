@@ -40,6 +40,78 @@
         cell.classList.toggle('valid-cell', isValid);
         cell.classList.toggle('sell-zone', selectedMode === 'sell' && isTowerValid);
       });
+      updateComboHintCells();
+    }
+
+    function updateComboHintCells() {
+      const allCells = gridEl.querySelectorAll('.cell');
+      allCells.forEach((cell) => {
+        cell.classList.remove('combo-hint-cell');
+        cell.removeAttribute('data-combo-hint');
+      });
+      if (!myTeam || !selectedMobId) return;
+      if (selectedMode !== 'tower' && selectedMode !== 'walker') return;
+
+      const myTowers = (lastLiveUnits || []).filter(
+        (u) => u.team === myTeam && u.mode === 'tower' && u.hp > 0
+      );
+      if (myTowers.length === 0) return;
+
+      const occupied = new Set(myTowers.map((u) => `${u.row},${Math.round(u.col)}`));
+      const hintMap = new Map(); // "r,c" -> combo name
+
+      if (selectedMode === 'tower') {
+        const recipes = Array.isArray(comboCatalog?.tower) ? comboCatalog.tower : [];
+        for (const rcp of recipes) {
+          if (!rcp.units.includes(selectedMobId)) continue;
+          const othersNeeded = rcp.units.filter((id, idx) => idx !== rcp.units.indexOf(selectedMobId));
+          for (const t of myTowers) {
+            if (!othersNeeded.includes(t.mobId)) continue;
+            const tr = t.row;
+            const tc = Math.round(t.col);
+            const candidates = [];
+            if (rcp.pattern === 'vertical') {
+              candidates.push([tr - 1, tc], [tr + 1, tc]);
+            } else if (rcp.pattern === 'horizontal') {
+              candidates.push([tr, tc - 1], [tr, tc + 1]);
+            } else {
+              for (let dr = -2; dr <= 2; dr++) {
+                for (let dc = -2; dc <= 2; dc++) {
+                  const md = Math.abs(dr) + Math.abs(dc);
+                  if (md > 0 && md <= 2) candidates.push([tr + dr, tc + dc]);
+                }
+              }
+            }
+            for (const [rr, cc] of candidates) {
+              if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) continue;
+              const isZone = gameMode === 'raid' || myTeam === 1 ? cc <= 3 : cc >= 16;
+              if (!isZone || occupied.has(`${rr},${cc}`)) continue;
+              if (!hintMap.has(`${rr},${cc}`)) hintMap.set(`${rr},${cc}`, rcp.name);
+            }
+          }
+        }
+      } else if (selectedMode === 'walker') {
+        const hybrids = Array.isArray(comboCatalog?.hybrid) ? comboCatalog.hybrid : [];
+        for (const rcp of hybrids) {
+          if (rcp.walker !== selectedMobId) continue;
+          for (const t of myTowers) {
+            if (t.mobId !== rcp.tower) continue;
+            // Highlight lane spawn cell & matching synergistic Tower cell!
+            const spawnCol = gameMode === 'raid' || myTeam === 1 ? 0 : cols - 1;
+            hintMap.set(`${t.row},${spawnCol}`, rcp.name);
+            hintMap.set(`${t.row},${Math.round(t.col)}`, rcp.name);
+          }
+        }
+      }
+
+      if (hintMap.size === 0) return;
+      allCells.forEach((cell) => {
+        const key = `${cell.dataset.row},${cell.dataset.col}`;
+        if (hintMap.has(key)) {
+          cell.classList.add('combo-hint-cell');
+          cell.dataset.comboHint = hintMap.get(key);
+        }
+      });
     }
 
     function onCellClick(row, col) {

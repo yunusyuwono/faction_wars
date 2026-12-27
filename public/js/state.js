@@ -46,4 +46,7 @@
     let lastReadyFactionsKey = '';
     let lastGameStatus = 'waiting';
     let lastShotSfxTime = 0;
+    let comboCatalog = { tower: [], hybrid: [] };
+    let lastLiveUnits = [];
+    let lastUnitsSigForHints = '';
 

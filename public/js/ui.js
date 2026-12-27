@@ -810,6 +810,7 @@
         btn.addEventListener('click', () => {
           selectedMobId = m.id;
           updateDeck();
+          if (typeof updateComboHintCells === 'function') updateComboHintCells();
         });
         deckEl.appendChild(btn);
         deckButtons.set(m.id, {

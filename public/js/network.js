@@ -43,6 +43,7 @@
       modeModifiers = data.modeModifiers || {};
       assetManifest = data.assetManifest || { mobs: {} };
       availableSprites = data.availableSprites || {};
+      if (data.comboCatalog) comboCatalog = data.comboCatalog;
       selectedMobId = mobs[0]?.id || null;
 
       unitElements.clear();
@@ -355,6 +356,16 @@
 
     socket.on('state_update', (state) => {
       lastPoints = state.points;
+      lastLiveUnits = Array.isArray(state.units) ? state.units : [];
+      const towerHintSig = lastLiveUnits
+        .filter((u) => u.mode === 'tower' && u.team === myTeam)
+        .map((u) => `${u.mobId}:${u.row}_${Math.round(u.col)}`)
+        .sort()
+        .join(',');
+      if (towerHintSig !== lastUnitsSigForHints) {
+        lastUnitsSigForHints = towerHintSig;
+        if (typeof updateComboHintCells === 'function') updateComboHintCells();
+      }
       if (state.baseMaxHp) baseMaxHp = state.baseMaxHp;
       if (state.deckMode) deckMode = state.deckMode;
       if (state.gameMode) gameMode = state.gameMode;
