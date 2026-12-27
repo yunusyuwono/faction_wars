@@ -2764,6 +2764,8 @@
   mix-blend-mode: screen;
   pointer-events: none;
   z-index: 26;
+  contain: layout style paint;
+  will-change: background-position, opacity;
   animation: vfxStripPlay 0.36s steps(1) 1 forwards;
 }
 .vfx-strip-fx.flip {

@@ -321,8 +321,14 @@
       'plant_thorn_dart', 'plant_vine_whip', 'robot_drone', 'robot_crusher',
     ]);
 
+    const IS_MOBILE_FX = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || window.innerWidth <= 960;
+    const MAX_ACTIVE_VFX_STRIPS = IS_MOBILE_FX ? 10 : 22;
+    let activeVfxStripCount = 0;
+
     function spawnAnimVfxStrip(row, col, mobId, isLeft = false, delayMs = 0) {
       if (!ANIM_VFX_MOBS.has(mobId)) return false;
+      if (activeVfxStripCount >= MAX_ACTIVE_VFX_STRIPS) return true;
+      activeVfxStripCount++;
       setTimeout(() => {
         const el = document.createElement('div');
         el.className = `vfx-strip-fx${isLeft ? ' flip' : ''}`;
@@ -330,7 +336,10 @@
         el.style.top = `${((row + 0.5) / rows) * 100}%`;
         el.style.backgroundImage = `url('/assets/projectiles/${mobId}/vfx_strip.webp')`;
         shotsLayerEl.appendChild(el);
-        setTimeout(() => el.remove(), 400);
+        setTimeout(() => {
+          el.remove();
+          activeVfxStripCount = Math.max(0, activeVfxStripCount - 1);
+        }, 400);
       }, delayMs);
       return true;
     }
