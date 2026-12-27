@@ -42,8 +42,8 @@
       if (!cache || !el) return;
       cache.tempState = tempState;
       cache.until = performance.now() + durationMs;
-      if (tempState === 'attack') {
-        // Force GIF restart from Frame 1 so Frame 3 lines up with shot release
+      if (tempState === 'attack' || tempState === 'attack2') {
+        // Force animation restart from Frame 1 so Frame 3 lines up with shot release
         cache.lastUrl = null;
       }
       applyUnitAppearance(el, cache.lastUnit, tempState);
@@ -110,10 +110,12 @@
           visualEl.appendChild(sheetEl);
           if (cache) cache.lastUrl = sheetUrl;
         }
-        const desiredCls = `sheet25d-sprite st-${desiredState}`;
+        const isBossSheet = Boolean(u.isBoss || (u.mobId && u.mobId.startsWith('boss_')));
+        const baseCls = isBossSheet ? 'sheet25d-sprite boss-sheet' : 'sheet25d-sprite';
+        const desiredCls = `${baseCls} st-${desiredState}`;
         if (sheetEl.className !== desiredCls) {
-          if (desiredState === 'attack') {
-            sheetEl.className = 'sheet25d-sprite';
+          if (desiredState === 'attack' || desiredState === 'attack2') {
+            sheetEl.className = baseCls;
             void sheetEl.offsetWidth;
           }
           sheetEl.className = desiredCls;

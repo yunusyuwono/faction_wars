@@ -539,17 +539,53 @@ function tickRoom(io, room) {
       const berserkMult = isBerserk ? 1.2 : 1.0;
       const finalDamage = rollDamageVariance(u.damage * tagMult * berserkMult * (isCrit ? u.critMultiplier : 1.0));
       target.hp -= finalDamage;
-      // Colossal Raid Boss basic attacks cleave up to ALL 5 lanes with barrier reduction behind frontline!
+      // Colossal Raid Boss DUAL ATTACKS (attack1 = 3-lane cleave, attack2 = deep multi-lane/column sweep!)
+      let attackVariant = 1;
       if (u.isBoss) {
-        const others = gs.units
-          .filter((other) => other.id !== target.id && other.team !== u.team && other.hp > 0 && Math.abs(other.col - target.col) <= 2.5)
-          .sort((a, b) => (u.team === 1 ? a.col - b.col : b.col - a.col));
-        others.forEach((other, idx) => {
-          const barrierMult = computeLinearBarrierMult(idx + 1); // behind frontline!
-          const tm = computeTagDamageMult(u, other);
-          const splashDmg = rollDamageVariance(u.damage * 0.65 * barrierMult * tm);
-          other.hp -= splashDmg;
-        });
+        u.bossAttackCount = (u.bossAttackCount || 0) + 1;
+        attackVariant = u.bossAttackCount % 3 === 0 ? 2 : 1;
+
+        if (attackVariant === 2) {
+          // Signature wide/deep sweep across 2-3 lanes and 5-7 columns with linear barrier falloff!
+          const maxDepth = u.mobId === 'boss_robot_clockwork_leviathan' ? 7.0 : u.mobId === 'boss_plant_worldtree_wyrm' ? 5.0 : 6.0;
+          const laneSpan = u.mobId === 'boss_plant_worldtree_wyrm' ? 1 : 2;
+          const sweepTargets = gs.units
+            .filter((other) => other.id !== target.id && other.team !== u.team && other.hp > 0 && Math.abs(other.row - target.row) <= laneSpan && Math.abs(other.col - target.col) <= maxDepth)
+            .sort((a, b) => (u.team === 1 ? a.col - b.col : b.col - a.col));
+          sweepTargets.forEach((other, idx) => {
+            const barrierMult = computeLinearBarrierMult(idx + 1);
+            const tm = computeTagDamageMult(u, other);
+            const dmg2 = rollDamageVariance(u.damage * 0.85 * barrierMult * tm);
+            other.hp -= dmg2;
+            if (other.statuses) {
+              if (u.mobId === 'boss_plant_worldtree_wyrm') {
+                other.statuses.poison = Math.max(other.statuses.poison, 4.0);
+                other.statuses.slow = Math.max(other.statuses.slow, 2.0);
+              } else if (u.mobId === 'boss_zombie_grave_behemoth') {
+                other.statuses.poison = Math.max(other.statuses.poison, 4.0);
+                other.statuses.frozen = Math.max(other.statuses.frozen, 1.5);
+              } else if (u.mobId === 'boss_robot_clockwork_leviathan') {
+                other.statuses.stun = Math.max(other.statuses.stun, 1.2);
+              }
+            }
+          });
+        } else {
+          // Heavy frontline cleave across 3 lanes (row±1), depth 2.5 cols
+          const others = gs.units
+            .filter((other) => other.id !== target.id && other.team !== u.team && other.hp > 0 && Math.abs(other.row - target.row) <= 1 && Math.abs(other.col - target.col) <= 2.5)
+            .sort((a, b) => (u.team === 1 ? a.col - b.col : b.col - a.col));
+          others.forEach((other, idx) => {
+            const barrierMult = computeLinearBarrierMult(idx + 1);
+            const tm = computeTagDamageMult(u, other);
+            const splashDmg = rollDamageVariance(u.damage * 0.65 * barrierMult * tm);
+            other.hp -= splashDmg;
+            if (other.statuses) {
+              if (u.mobId === 'boss_plant_worldtree_wyrm') other.statuses.slow = Math.max(other.statuses.slow, 2.5);
+              if (u.mobId === 'boss_zombie_grave_behemoth') other.statuses.poison = Math.max(other.statuses.poison, 3.5);
+              if (u.mobId === 'boss_robot_clockwork_leviathan') other.statuses.stun = Math.max(other.statuses.stun, 0.8);
+            }
+          });
+        }
       }
       if (gs.stats?.[u.team]) {
         gs.stats[u.team].totalDamage += finalDamage;
@@ -572,6 +608,7 @@ function tickRoom(io, room) {
         attackerId: u.id,
         targetId: target.id,
         isLegendary: u.isLegendary,
+        attackVariant,
         hitBase: false,
       });
     } else if (canAttackEnemyBase(u, isCrit ? u.critRange : u.maxRange)) {

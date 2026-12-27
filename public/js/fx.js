@@ -388,7 +388,23 @@
         const targetRow = s.toRow ?? s.row;
         playShootSfx(s.rangeType, s.isLegendary, s.isCrit);
         triggerUnitAnim(s.attackerId, s.team === 1 ? 'lunge-p1' : 'lunge-p2');
-        setUnitTempState(s.attackerId, 'attack', 390);
+        setUnitTempState(s.attackerId, s.attackVariant === 2 ? 'attack2' : 'attack', s.attackVariant === 2 ? 560 : 390);
+        if (s.attackVariant === 2) {
+          shakeBoard(false);
+          if (s.mobId === 'boss_human_king_arthur') {
+            spawnLaneBeam(targetRow, 'gold', true);
+            spawnSunPillar(targetRow, s.toCol, 'gold', 0);
+          } else if (s.mobId === 'boss_plant_worldtree_wyrm') {
+            spawnLaneBeam(targetRow, 'plague', true);
+            spawnPlagueCloud(targetRow, s.toCol, 0);
+          } else if (s.mobId === 'boss_zombie_grave_behemoth') {
+            spawnLaneBeam(targetRow, 'plague', true);
+            spawnPlagueCloud(targetRow, s.toCol, 0);
+          } else if (s.mobId === 'boss_robot_clockwork_leviathan') {
+            spawnSvgLightning(targetRow, s.toCol, 0);
+            spawnRichBurst(targetRow, s.toCol, 'electric');
+          }
+        }
         if (s.targetId) {
           triggerUnitAnim(s.targetId, 'hit-flash');
           setUnitTempState(s.targetId, 'hurt', 220);
