@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css?v=20261228r" />
+  <link rel="stylesheet" href="/css/main.css?v=20261229c" />
 </head>
 <body>
   <!-- Animated Splash Screen -->
@@ -73,7 +73,7 @@
 
     <div class="ts-hero">
       <img src="/assets/brand/logo.webp" alt="Pocket Legions" class="ts-logo" />
-      <div class="ts-tagline">Real-Time 5×20 Defense • 5 Faksi • Co-op Boss Raid</div>
+      <div class="ts-tagline">Real-Time 5×20 Defense • 7 Faksi • Co-op Boss Raid</div>
     </div>
 
     <div class="ts-actions">
@@ -86,7 +86,7 @@
     <div class="ts-footer-strip">
       <span>🐉 Boss Raid: <b>Obsidian Magma Wyrm</b></span>
       <span class="ts-dot">•</span>
-      <span>5 Faksi &amp; 45 Mob HD-2D</span>
+      <span>7 Faksi &amp; 63 Mob HD-2D</span>
       <span class="ts-dot">•</span>
       <span>Equal-Footing PvP</span>
     </div>
@@ -252,13 +252,24 @@
           <img src="/assets/brand/logo-sm.webp" alt="Pocket Legions" class="lobby-logo-inline" />
           <div class="lobby-brand-text">
             <div class="lb-title">Pocket Legions</div>
-            <div class="lb-sub">Defense 5×20 • PvP • PvE • Co-op Boss Raid</div>
+            <div class="lb-sub">7 Faksi • 63 Mob • 5×20 Defense</div>
           </div>
+        </div>
+        <div id="lobbyProfileLine" class="lobby-profile-line">
+          <span id="lpBadgeSprite" class="rank-badge-sprite tier-recruit lp-badge-xs"></span>
+          <input id="playerNameInput" type="text" maxlength="14" class="lobby-name-input" placeholder="Nama kamu..." autocomplete="off" />
+          <span class="lp-sep">•</span>
+          <span id="lpRank" class="lp-chip lp-rank">Guest</span>
+          <span id="lpRp" class="lp-chip lp-rp">600 RP</span>
+          <span id="lpCoins" class="lp-chip lp-coins">💰0</span>
+          <span class="lp-chip lp-mini">⚔️<b id="lpMatches">0</b></span>
+          <span class="lp-chip lp-mini">🔥<b id="lpStreak">0</b></span>
+          <span class="lp-chip lp-mini">🏆<b id="lpSeasonPt">0</b></span>
         </div>
         <div class="lobby-top-actions">
           <button type="button" class="secondary-btn" style="padding:5px 10px; font-size:11px;" onclick="showTitleScreen()">← Beranda</button>
-          <button type="button" id="btnInstallPwa" class="install-pwa-btn js-install-pwa" onclick="promptInstallPwa()">📲 Install App</button>
-          <input id="playerNameInput" type="text" maxlength="14" class="lobby-name-input" placeholder="Nama kamu..." autocomplete="off" />
+          <button type="button" id="btnInstallPwa" class="install-pwa-btn js-install-pwa" onclick="promptInstallPwa()">📲 Install</button>
+          <button type="button" class="icon-btn" title="Toko &amp; Rank" onclick="openShopModal()">🛒</button>
           <button type="button" class="icon-btn" title="Leaderboard" onclick="openLeaderboardModal()">🏆</button>
           <button type="button" class="icon-btn" title="Panduan Singkat" onclick="openGuideModal()">❓</button>
           <button type="button" class="icon-btn" title="Muat Ulang &amp; Bersihkan Cache" onclick="forceHardReload()">🔄</button>
@@ -270,23 +281,23 @@
         <div class="lobby-mode-grid">
           <button type="button" class="lobby-card pvp" onclick="lobbyCreateRoom('pvp')">
             <div class="lc-glow"></div>
-            <div class="lc-icon">⚔️</div>
+            <div class="lc-icon-wrap">⚔️</div>
             <div class="lc-title">PvP Arena</div>
-            <div class="lc-desc">Duel 1v1 pakai kode room</div>
+            <div class="lc-desc">Duel 1v1 real-time pakai kode room</div>
             <span class="lc-cta">Buat Room →</span>
           </button>
           <button type="button" class="lobby-card pve" onclick="lobbyCreateRoom('pve')">
             <div class="lc-glow"></div>
-            <div class="lc-icon">🤖</div>
+            <div class="lc-icon-wrap">🤖</div>
             <div class="lc-title">PvE vs AI</div>
             <div class="lc-desc">Solo 5 level (Beginner–Master)</div>
             <span class="lc-cta">Main Solo →</span>
           </button>
           <button type="button" class="lobby-card raid" onclick="lobbyCreateRoom('raid')">
             <div class="lc-glow"></div>
-            <div class="lc-icon">🐉</div>
+            <div class="lc-icon-wrap">🐉</div>
             <div class="lc-title">Co-op Boss Raid</div>
-            <div class="lc-desc">10 Wave + Final Boss kolosal</div>
+            <div class="lc-desc">10 Wave + 7 Raid Boss kolosal</div>
             <span class="lc-cta">Serbu Boss →</span>
           </button>
         </div>
@@ -609,14 +620,14 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/icons.js?v=20261229b"></script>
-  <script src="/js/state.js?v=20261229b"></script>
-  <script src="/js/audio.js?v=20261229b"></script>
-  <script src="/js/fx.js?v=20261229b"></script>
-  <script src="/js/units.js?v=20261229b"></script>
-  <script src="/js/grid.js?v=20261229b"></script>
-  <script src="/js/ui.js?v=20261229b"></script>
-  <script src="/js/lobby.js?v=20261229b"></script>
-  <script src="/js/network.js?v=20261229b"></script>
+  <script src="/js/icons.js?v=20261229c"></script>
+  <script src="/js/state.js?v=20261229c"></script>
+  <script src="/js/audio.js?v=20261229c"></script>
+  <script src="/js/fx.js?v=20261229c"></script>
+  <script src="/js/units.js?v=20261229c"></script>
+  <script src="/js/grid.js?v=20261229c"></script>
+  <script src="/js/ui.js?v=20261229c"></script>
+  <script src="/js/lobby.js?v=20261229c"></script>
+  <script src="/js/network.js?v=20261229c"></script>
 </body>
 </html>

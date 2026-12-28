@@ -134,6 +134,7 @@ function showLobbyMain() {
   if (waitV) waitV.style.display = 'none';
   setLobbyErr('');
   if (typeof setBgmTrack === 'function') setBgmTrack('idle');
+  if (typeof refreshPlayerProfileUi === 'function') refreshPlayerProfileUi();
 }
 
 function showLobbyWait() {
@@ -557,6 +558,21 @@ function resetProfileCardGuestUi() {
   if (stEl) stEl.textContent = '0';
   if (spEl) spEl.textContent = '0';
   if (pkEl) pkEl.textContent = '600';
+  // Mirror to 1-line Lobby topbar stats
+  const lpBadge = document.getElementById('lpBadgeSprite');
+  const lpRank = document.getElementById('lpRank');
+  const lpRp = document.getElementById('lpRp');
+  const lpCoins = document.getElementById('lpCoins');
+  const lpM = document.getElementById('lpMatches');
+  const lpSt = document.getElementById('lpStreak');
+  const lpSp = document.getElementById('lpSeasonPt');
+  if (lpBadge) lpBadge.className = 'rank-badge-sprite tier-recruit lp-badge-xs';
+  if (lpRank) lpRank.textContent = 'Guest';
+  if (lpRp) lpRp.textContent = '600 RP';
+  if (lpCoins) lpCoins.textContent = '💰0';
+  if (lpM) lpM.textContent = '0';
+  if (lpSt) lpSt.textContent = '0';
+  if (lpSp) lpSp.textContent = '0';
 }
 
 async function refreshPlayerProfileUi() {
@@ -618,6 +634,21 @@ async function refreshPlayerProfileUi() {
     if (stEl) stEl.textContent = String(p.winStreak || 0);
     if (spEl) spEl.textContent = String(p.seasonPoints || 0);
     if (pkEl) pkEl.textContent = String(p.peakRp || p.rp || 0);
+    // Sync 1-line Lobby topbar stats
+    const lpBadge = document.getElementById('lpBadgeSprite');
+    const lpRank = document.getElementById('lpRank');
+    const lpRp = document.getElementById('lpRp');
+    const lpCoins = document.getElementById('lpCoins');
+    const lpM = document.getElementById('lpMatches');
+    const lpSt = document.getElementById('lpStreak');
+    const lpSp = document.getElementById('lpSeasonPt');
+    if (lpBadge) lpBadge.className = `rank-badge-sprite tier-${p.tier || 'recruit'} lp-badge-xs`;
+    if (lpRank) lpRank.textContent = p.rank;
+    if (lpRp) lpRp.textContent = `${p.rp}/${next} RP`;
+    if (lpCoins) lpCoins.textContent = `💰${p.trialsCoins}`;
+    if (lpM) lpM.textContent = String(p.seasonMatches || 0);
+    if (lpSt) lpSt.textContent = String(p.winStreak || 0);
+    if (lpSp) lpSp.textContent = String(p.seasonPoints || 0);
     if (p.authType === 'google' && p.usernameSet === false) {
       openUsernameSetupModal(p.name);
     }
