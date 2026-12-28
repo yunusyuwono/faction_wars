@@ -71,7 +71,7 @@
         return;
       }
       const tint = u.team === 2 && manifest.tint_p2 ? `filter:${manifest.tint_p2};` : '';
-      const isCartoon = deadUrl.toLowerCase().endsWith('.png');
+      const isCartoon = deadUrl.split('?')[0].toLowerCase().endsWith('.png');
       const img = document.createElement('img');
       img.src = deadUrl;
       img.style.cssText = `

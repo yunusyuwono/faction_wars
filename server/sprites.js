@@ -32,21 +32,22 @@ function scanSprites() {
     if (files.length === 0) continue;
 
     const states = {};
+    const SPRITE_VER = '20261229b';
     for (const st of SPRITE_STATES) {
       const match =
         files.find((f) => f.toLowerCase() === `${st}.png`) ||
         files.find((f) => f.toLowerCase() === `${st}.webp`) ||
         files.find((f) => f.toLowerCase() === `${st}.gif`);
       if (match) {
-        states[st] = `/assets/mobs/${mobId}/${match}`;
+        states[st] = `/assets/mobs/${mobId}/${match}?v=${SPRITE_VER}`;
       }
     }
     if (!states.idle) {
-      states.idle = `/assets/mobs/${mobId}/${files[0]}`;
+      states.idle = `/assets/mobs/${mobId}/${files[0]}?v=${SPRITE_VER}`;
     }
     const sheet25d = files.find((f) => f.toLowerCase() === 'sheet25d.webp');
     if (sheet25d) {
-      states.sheet25d = `/assets/mobs/${mobId}/${sheet25d}`;
+      states.sheet25d = `/assets/mobs/${mobId}/${sheet25d}?v=${SPRITE_VER}`;
     }
     available[mobId] = states;
   }

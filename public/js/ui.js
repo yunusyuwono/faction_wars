@@ -801,7 +801,7 @@
         if (m.rarity === 'rare') btn.classList.add('rare');
         const spriteSet = availableSprites[m.id];
         const spriteUrl = typeof spriteSet === 'string' ? spriteSet : spriteSet?.idle;
-        const isCartoon = spriteUrl && spriteUrl.toLowerCase().endsWith('.png');
+        const isCartoon = spriteUrl && spriteUrl.split('?')[0].toLowerCase().endsWith('.png');
         const icon = MOB_ICONS[m.id] || FACTION_FALLBACK[m.faction]?.icon || '⚔️';
         const iconHtml = spriteUrl
           ? `<img class="mob-card-icon${isCartoon ? ' cartoon-sprite' : ''}" src="${spriteUrl}" alt="${m.name}" />`
