@@ -1,7 +1,25 @@
+const fs = require('fs');
+const path = require('path');
+
+// Lightweight zero-dependency .env loader (does not overwrite existing process.env)
+(function loadLocalEnv() {
+  const envPath = path.join(__dirname, '.env');
+  if (!fs.existsSync(envPath)) return;
+  try {
+    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const line of lines) {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/i);
+      if (!m) continue;
+      const key = m[1];
+      const val = m[2].replace(/^['"]|['"]$/g, '');
+      if (process.env[key] === undefined) process.env[key] = val;
+    }
+  } catch {}
+})();
+
 const express = require('express');
 const http = require('http');
 const os = require('os');
-const path = require('path');
 const { Server } = require('socket.io');
 
 const {
@@ -33,6 +51,7 @@ const {
   purchaseCosmetic,
   equipCosmetic,
   getSeasonLeaderboard,
+  linkGoogleAccount,
 } = require('./server/rankEconomy');
 const { getAvailableSprites, reloadSprites } = require('./server/sprites');
 const {
@@ -122,6 +141,46 @@ app.post('/api/shop/buy', (req, res) => {
 app.post('/api/shop/equip', (req, res) => {
   const { name, itemId } = req.body || {};
   res.json(equipCosmetic(name, itemId));
+});
+
+app.get('/api/auth/config', (_req, res) => {
+  res.json({
+    googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+  });
+});
+
+app.post('/api/auth/google', async (req, res) => {
+  const { idToken, guestName } = req.body || {};
+  const clientId = process.env.GOOGLE_CLIENT_ID || '';
+  if (!clientId) {
+    return res.status(503).json({ ok: false, error: 'Google Login belum dikonfigurasi di server.' });
+  }
+  if (!idToken || typeof idToken !== 'string') {
+    return res.status(400).json({ ok: false, error: 'Token Google tidak valid.' });
+  }
+  try {
+    const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+    if (!verifyRes.ok) {
+      return res.status(401).json({ ok: false, error: 'Verifikasi token Google gagal.' });
+    }
+    const info = await verifyRes.json();
+    if (info.aud !== clientId) {
+      return res.status(401).json({ ok: false, error: 'Audience token tidak cocok.' });
+    }
+    if (info.email_verified !== 'true' && info.email_verified !== true) {
+      return res.status(401).json({ ok: false, error: 'Email Google belum terverifikasi.' });
+    }
+    const result = linkGoogleAccount({
+      googleSub: info.sub,
+      name: info.given_name || info.name,
+      email: info.email,
+      guestKey: guestName || '',
+    });
+    res.json(result);
+  } catch (err) {
+    console.error('[AUTH] Google verify error:', err.message);
+    res.status(500).json({ ok: false, error: 'Gagal menghubungi server verifikasi Google.' });
+  }
 });
 
 app.get('/api/sprites/reload', (_req, res) => {

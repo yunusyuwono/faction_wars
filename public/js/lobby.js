@@ -590,6 +590,92 @@ function closeShopModal() {
   if (ov) ov.classList.remove('show');
 }
 
+// === Google-Bound Account Sign-In (GIS One Tap / Popup) ===
+let googleClientId = '';
+let googleUserId = localStorage.getItem('pl_google_uid') || '';
+let gisInitialized = false;
+
+(async function initGoogleAuthConfig() {
+  try {
+    const res = await fetch('/api/auth/config');
+    const data = await res.json();
+    googleClientId = data?.googleClientId || '';
+    const btn = document.getElementById('btnGoogleLogin');
+    if (btn && googleClientId) {
+      btn.style.display = 'inline-flex';
+      if (googleUserId) {
+        btn.textContent = '✓ Google';
+        btn.classList.add('linked');
+      }
+    }
+  } catch {}
+})();
+
+function loadGisScript() {
+  return new Promise((resolve) => {
+    if (window.google?.accounts?.id) return resolve(true);
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.defer = true;
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.head.appendChild(s);
+  });
+}
+
+async function handleGoogleCredentialResponse(resp) {
+  if (!resp?.credential) return;
+  try {
+    const r = await fetch('/api/auth/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        idToken: resp.credential,
+        guestName: getPlayerName(),
+      }),
+    });
+    const data = await r.json();
+    if (!data?.ok || !data.profile) {
+      if (typeof showErr === 'function') showErr(data?.error || 'Login Google gagal.');
+      return;
+    }
+    googleUserId = data.profile.userId;
+    localStorage.setItem('pl_google_uid', googleUserId);
+    localStorage.setItem('pl_player_name', data.profile.name);
+    ['playerNameInput', 'titleNameInput'].forEach((id) => {
+      const inp = document.getElementById(id);
+      if (inp) inp.value = data.profile.name;
+    });
+    const btn = document.getElementById('btnGoogleLogin');
+    if (btn) {
+      btn.textContent = '✓ Google';
+      btn.classList.add('linked');
+    }
+    refreshPlayerProfileUi();
+    if (typeof showErr === 'function') showErr(`Login berhasil sebagai ${data.profile.name}!`);
+  } catch {
+    if (typeof showErr === 'function') showErr('Gagal menghubungkan akun Google.');
+  }
+}
+
+async function triggerGoogleSignIn() {
+  if (!googleClientId) return;
+  const ok = await loadGisScript();
+  if (!ok || !window.google?.accounts?.id) {
+    if (typeof showErr === 'function') showErr('Gagal memuat layanan Google Sign-In.');
+    return;
+  }
+  if (!gisInitialized) {
+    window.google.accounts.id.initialize({
+      client_id: googleClientId,
+      callback: handleGoogleCredentialResponse,
+    });
+    gisInitialized = true;
+  }
+  window.google.accounts.id.prompt();
+}
+
 function openSurrenderModal() {
   if (lastGameStatus !== 'playing' && lastGameStatus !== 'countdown') {
     lobbyBackToMain();

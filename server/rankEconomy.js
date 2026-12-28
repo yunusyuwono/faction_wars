@@ -329,6 +329,44 @@ function getSeasonLeaderboard(limit = 20) {
     .slice(0, limit);
 }
 
+function linkGoogleAccount({ googleSub, name, email, guestKey = '' }) {
+  const sub = String(googleSub || '').trim();
+  if (!sub) return { ok: false, error: 'Google sub tidak valid.' };
+  const userKey = `g_${sub}`;
+  const cleanName = String(name || email?.split('@')[0] || 'Player').trim().slice(0, 14) || 'Player';
+
+  let p = profiles[userKey];
+  if (!p) {
+    // Migrate existing guest progress seamlessly if player was playing locally
+    const gKey = normalizeUserKey(guestKey);
+    const guest = gKey && gKey !== userKey && profiles[gKey] && profiles[gKey].authType === 'guest' ? profiles[gKey] : null;
+    if (guest) {
+      p = {
+        ...guest,
+        userId: userKey,
+        googleSub: sub,
+        name: cleanName,
+        email: email || '',
+        authType: 'google',
+      };
+    } else {
+      p = ensureProfile(userKey, cleanName);
+      p.googleSub = sub;
+      p.email = email || '';
+      p.authType = 'google';
+    }
+    profiles[userKey] = p;
+  } else {
+    p.name = cleanName;
+    p.email = email || p.email || '';
+    p.authType = 'google';
+    p.googleSub = sub;
+  }
+  saveAll();
+  if (isPgEnabled()) upsertProfileToPg(p);
+  return { ok: true, profile: getProfileSummary(userKey) };
+}
+
 function reloadRankFromDisk() {
   const { profilesPath, ledgerPath } = getPaths();
   profiles = loadJsonSafe(profilesPath, {});
@@ -350,5 +388,6 @@ module.exports = {
   purchaseCosmetic,
   equipCosmetic,
   getSeasonLeaderboard,
+  linkGoogleAccount,
   reloadRankFromDisk,
 };
