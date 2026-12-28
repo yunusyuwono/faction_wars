@@ -184,8 +184,7 @@
     });
 
     socket.on('raid_boss_spawned', (ev) => {
-      playTone(160, 55, 0.55, 'sawtooth', 0.1, 0);
-      playTone(220, 440, 0.35, 'triangle', 0.08, 0.18);
+      if (typeof playBossSpawnSfx === 'function') playBossSpawnSfx();
       shakeBoard(true);
       showBanner(`🐉 WAVE ${ev.wave}/${ev.totalWaves}: ${ev.name}!`, 'alert', 2800);
     });
@@ -231,7 +230,7 @@
     socket.on('ult_fx', (ev) => {
       shakeBoard(true);
       if (ev.type === 'bomb') {
-        playTone(180, 42, 0.4, 'sawtooth', 0.1);
+        if (typeof playBombSfx === 'function') playBombSfx();
         flashArena('rgba(255, 110, 30, 0.48)');
         spawnRowFx(ev.row, 'bomb');
         spawnLaneBeam(ev.row, 'fire', ev.team === 2);
@@ -248,8 +247,7 @@
           showFloatingText(h.row, h.col, lbl, h.barrier ? 'barrier' : 'crit');
         });
       } else if (ev.type === 'legendary') {
-        playTone(380, 980, 0.22, 'triangle', 0.085, 0);
-        playTone(220, 55, 0.38, 'sawtooth', 0.08, 0.08);
+        if (typeof playUltSfx === 'function') playUltSfx();
         flashArena('rgba(242, 204, 96, 0.5)');
         (ev.casterIds || []).forEach((id) => setUnitTempState(id, 'attack', 450));
         (ev.rows || []).forEach((r) => {
@@ -333,19 +331,19 @@
 
     socket.on('tower_combo_event', (ev) => {
       if (ev.type === 'activated') {
-        playTone(520, 780, 0.14, 'triangle', 0.055, 0);
+        if (typeof playComboActivateSfx === 'function') playComboActivateSfx();
         const first = ev.cells?.[0];
         if (first) showFloatingText(first.row, first.col, `🔗 ${ev.name}!`, 'legendary');
         showBanner(`🔗 P${ev.team} COMBO: ${ev.name}!`, 'legendary', 1600);
       } else if (ev.type === 'hybrid') {
-        playTone(620, 920, 0.12, 'sine', 0.05, 0);
+        if (typeof playComboActivateSfx === 'function') playComboActivateSfx();
         const first = ev.cells?.[0];
         if (first) {
           spawnStrip4(first.row, first.col, '/assets/projectiles/combo/ring_strip.webp', '', false, 0, 420);
           showFloatingText(first.row, first.col, `⚡ ${ev.name}!`, 'emp');
         }
       } else if (ev.type === 'denied') {
-        playTone(260, 140, 0.18, 'sawtooth', 0.055, 0);
+        if (typeof playComboDeniedSfx === 'function') playComboDeniedSfx();
         const first = ev.cells?.[0];
         if (first) {
           spawnStrip4(first.row, first.col, '/assets/projectiles/combo/shatter_strip.webp', '', false, 0, 420);

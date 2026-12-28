@@ -402,6 +402,7 @@
     .crit-wave.zombie { background: linear-gradient(90deg, #8957e5, #ff7b72); box-shadow: 0 0 10px #d2a8ff; }
     .crit-wave.human { background: linear-gradient(90deg, #f2cc60, #ff9940); box-shadow: 0 0 10px #f2cc60; }
     .crit-wave.robot { background: linear-gradient(90deg, #58a6ff, #e6f7ff); box-shadow: 0 0 10px #79c0ff; }
+    .crit-wave.worm { background: linear-gradient(90deg, #ea580c, #fef08a); box-shadow: 0 0 10px #fb923c; }
 
     .cycle-pill {
       font-size: 10px;
@@ -892,13 +893,14 @@
 
     .flying-proj-img {
       position: absolute;
-      width: clamp(22px, 3.2vw, 38px);
-      height: clamp(22px, 3.2vw, 38px);
+      width: clamp(28px, 4.2vw, 48px);
+      height: clamp(28px, 4.2vw, 48px);
       object-fit: contain;
       pointer-events: none;
-      z-index: 6;
-      filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.45));
-      transition: left 0.2s linear, top 0.2s linear;
+      z-index: 12;
+      will-change: left, top;
+      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.55));
+      transition: left 0.24s linear, top 0.24s linear;
     }
     .impact-vfx-img {
       position: absolute;
@@ -920,12 +922,13 @@
     .flying-proj {
       position: absolute;
       transform: translate(-50%, -50%);
-      font-size: clamp(11px, 1.8vw, 18px);
+      font-size: clamp(15px, 2.3vw, 24px);
       line-height: 1;
       pointer-events: none;
-      z-index: 6;
-      filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.75));
-      transition: left 0.22s linear, top 0.22s linear;
+      z-index: 12;
+      will-change: left, top;
+      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.8));
+      transition: left 0.24s linear, top 0.24s linear;
     }
     .flying-proj.laser {
       font-size: clamp(12px, 1.9vw, 19px);
@@ -2073,10 +2076,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
+  justify-content: flex-start;
+  padding-top: min(11vh, 68px);
+  gap: 14px;
   background:
-    radial-gradient(circle at center, rgba(120, 68, 24, 0.42), rgba(14, 18, 26, 0.98) 65%),
+    linear-gradient(180deg, rgba(14, 18, 26, 0.28) 0%, rgba(14, 18, 26, 0.14) 55%, rgba(14, 18, 26, 0.52) 100%),
+    url('/assets/brand/splash-bg.webp') center bottom / cover no-repeat,
     #0b0f16;
   transition: opacity 0.45s ease, transform 0.45s ease;
   cursor: pointer;
@@ -2116,7 +2121,7 @@
   width: 0%;
   border-radius: 999px;
   background: linear-gradient(90deg, #d97706, #facc15, #fef08a);
-  animation: splashLoad 1.95s ease-out forwards;
+  animation: splashLoad 2.5s ease-out forwards;
 }
 @keyframes splashLoad {
   from { width: 0%; }

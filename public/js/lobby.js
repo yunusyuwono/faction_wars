@@ -35,7 +35,7 @@ function dismissSplashScreen() {
   el.classList.add('hide');
   setTimeout(() => el.remove(), 480);
 }
-setTimeout(dismissSplashScreen, 1950);
+setTimeout(dismissSplashScreen, 2500);
 
 // Unified Start Game & Waiting Room Lobby Controller
 let lobbyModeView = 'main'; // 'main' | 'wait'

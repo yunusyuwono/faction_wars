@@ -399,6 +399,9 @@
       const sy = ((s.row + 0.5) / rows) * 100;
       const ex = ((s.toCol + 0.5) / cols) * 100;
       const ey = ((targetRow + 0.5) / rows) * 100;
+      const distBlocks = Math.max(0.5, Math.hypot(s.toCol - s.fromCol, targetRow - s.row));
+      // Distance-proportional flight time (short ~190ms, long ~380ms) so projectiles are clearly readable
+      const flightMs = Math.round(Math.min(380, Math.max(190, 165 + distBlocks * 24)));
 
       if (CUSTOM_PROJECTILES.has(s.mobId)) {
         const useCrit = s.isCrit && LEGENDARY_CRIT_VFX.has(s.mobId);
@@ -413,24 +416,28 @@
         img.src = `/assets/projectiles/${s.mobId}/${useCrit ? 'crit_proj.png' : 'proj.png'}`;
         img.style.left = `${sx}%`;
         img.style.top = `${sy}%`;
+        img.style.transition = `left ${flightMs}ms linear, top ${flightMs}ms linear`;
         img.style.transform =
           dx < 0
             ? `translate(-50%, -50%) scaleX(-1) rotate(${180 - deg}deg)`
             : `translate(-50%, -50%) rotate(${deg}deg)`;
         if (useCrit) {
-          img.style.width = 'clamp(34px, 5vw, 58px)';
-          img.style.height = 'clamp(34px, 5vw, 58px)';
+          img.style.width = 'clamp(38px, 5.4vw, 62px)';
+          img.style.height = 'clamp(38px, 5.4vw, 62px)';
           img.style.filter = 'drop-shadow(0 0 10px rgba(242, 204, 96, 0.95))';
         }
         shotsLayerEl.appendChild(img);
+        // Double rAF guarantees initial position is painted so CSS transition never teleports!
         requestAnimationFrame(() => {
-          img.style.left = `${ex}%`;
-          img.style.top = `${ey}%`;
+          requestAnimationFrame(() => {
+            img.style.left = `${ex}%`;
+            img.style.top = `${ey}%`;
+          });
         });
         setTimeout(() => {
           img.remove();
           spawnImpactVfx(targetRow, s.toCol, s.mobId, s.isCrit, dx < 0);
-        }, 210);
+        }, flightMs + 20);
         return;
       }
 
@@ -440,20 +447,23 @@
       el.textContent = spec.icon;
       el.style.left = `${sx}%`;
       el.style.top = `${sy}%`;
+      el.style.transition = `left ${flightMs}ms linear, top ${flightMs}ms linear`;
       if (s.team === 2) el.style.transform = 'translate(-50%, -50%) scaleX(-1)';
       shotsLayerEl.appendChild(el);
       requestAnimationFrame(() => {
-        el.style.left = `${ex}%`;
-        el.style.top = `${ey}%`;
+        requestAnimationFrame(() => {
+          el.style.left = `${ex}%`;
+          el.style.top = `${ey}%`;
+        });
       });
-      setTimeout(() => el.remove(), 230);
+      setTimeout(() => el.remove(), flightMs + 25);
     }
 
     function renderShots(shots) {
       if (!shots || shots.length === 0) return;
       for (const s of shots) {
         const targetRow = s.toRow ?? s.row;
-        playShootSfx(s.rangeType, s.isLegendary, s.isCrit);
+        playShootSfx(s.rangeType, s.isLegendary, s.isCrit, s.faction, s.mobId);
         triggerUnitAnim(s.attackerId, s.team === 1 ? 'lunge-p1' : 'lunge-p2');
         setUnitTempState(s.attackerId, s.attackVariant === 2 ? 'attack2' : 'attack', s.attackVariant === 2 ? 560 : 390);
         if (s.mobId && s.mobId.startsWith('boss_')) {
@@ -512,14 +522,14 @@
 
         if (s.rangeType === 'melee' || s.rangeType === 'short') {
           if (ANIM_VFX_MOBS.has(s.mobId)) {
-            // Sync right with Frame 3 (~150ms) of the 5-frame attack animation!
+            // Sync right with Frame 3 (~140ms) of the 5-frame attack animation!
             spawnAnimVfxStrip(targetRow, (s.fromCol + s.toCol) / 2, s.mobId, s.team === 2, 140);
           } else {
             spawnMeleeVfx(s, targetRow);
           }
           continue;
         }
-        drawBeam(s.row, s.fromCol, targetRow, s.toCol, `shot-line p${s.team}`, 170);
+        // Removed distracting .shot-line laser beam so custom projectile sprites fly cleanly!
         spawnFlyingProjectile(s, targetRow);
       }
     }

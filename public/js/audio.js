@@ -1,12 +1,49 @@
-    // Web Audio API Sound Effects (zero external files)
+    // Hybrid Audio Engine: compact local WAV files for big events + layered Web Audio API for fast actions!
     let audioCtx = null;
     let isMuted = localStorage.getItem('fw_muted') === '1';
+    const SFX_FILES = {
+      boss_spawn: '/assets/audio/boss_spawn.wav',
+      victory: '/assets/audio/victory.wav',
+      defeat: '/assets/audio/defeat.wav',
+      ult_cast: '/assets/audio/ult_cast.wav',
+      bomb_blast: '/assets/audio/bomb_blast.wav',
+      spawn_legendary: '/assets/audio/spawn_legendary.wav',
+      combo_activate: '/assets/audio/combo_activate.wav',
+      combo_denied: '/assets/audio/combo_denied.wav',
+    };
+    const sfxPool = new Map();
     const btnMuteEl = document.getElementById('btnMute');
     const setMuteIcon = () => {
       if (!btnMuteEl) return;
       btnMuteEl.innerHTML = typeof plIcon === 'function' ? plIcon(isMuted ? 'soundOff' : 'sound') : (isMuted ? '🔇' : '🔊');
     };
     setMuteIcon();
+
+    function playSfxFile(name, volume = 0.65, fallbackFn = null) {
+      if (isMuted) return;
+      const src = SFX_FILES[name];
+      if (!src) {
+        if (fallbackFn) fallbackFn();
+        return;
+      }
+      try {
+        let base = sfxPool.get(name);
+        if (!base) {
+          base = new Audio(src);
+          base.preload = 'auto';
+          sfxPool.set(name, base);
+        }
+        const inst = base.paused ? base : base.cloneNode();
+        inst.volume = Math.max(0, Math.min(1, volume));
+        inst.currentTime = 0;
+        const p = inst.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => { if (fallbackFn) fallbackFn(); });
+        }
+      } catch {
+        if (fallbackFn) fallbackFn();
+      }
+    }
 
     function ensureAudio() {
       if (isMuted) return null;
@@ -40,32 +77,74 @@
       osc.stop(t + duration + 0.02);
     }
 
-    function playShootSfx(rangeType, isLegendary, isCrit = false) {
+    function playShootSfx(rangeType, isLegendary, isCrit = false, faction = '', mobId = '') {
       const now = performance.now();
-      if (now - lastShotSfxTime < 75) return; // avoid spam when many units fire
+      if (now - lastShotSfxTime < 72) return; // avoid spam when many units fire
       lastShotSfxTime = now;
       if (isCrit) {
-        playTone(540, 140, 0.16, 'sawtooth', 0.06, 0);
-        playTone(880, 1200, 0.1, 'triangle', 0.04, 0.02);
+        playTone(540, 140, 0.16, 'sawtooth', 0.065, 0);
+        playTone(920, 1320, 0.11, 'triangle', 0.045, 0.02);
       } else if (isLegendary) {
-        playTone(320, 95, 0.14, 'sawtooth', 0.045);
-      } else if (rangeType === 'melee') {
-        playTone(210, 85, 0.08, 'triangle', 0.04);
-      } else if (rangeType === 'long') {
-        playTone(620, 220, 0.1, 'square', 0.025);
+        playTone(320, 95, 0.15, 'sawtooth', 0.05);
+        playTone(640, 260, 0.09, 'triangle', 0.028, 0.02);
+      } else if (rangeType === 'melee' || rangeType === 'short') {
+        playTone(230, 82, 0.09, 'triangle', 0.045);
+        if (faction === 'worm') playTone(145, 65, 0.08, 'sawtooth', 0.022, 0.01);
+      } else if (faction === 'robot' || rangeType === 'long') {
+        playTone(720, 260, 0.09, 'square', 0.024);
+      } else if (faction === 'plant' || faction === 'zombie') {
+        playTone(380, 190, 0.09, 'sine', 0.036);
+        playTone(520, 310, 0.06, 'triangle', 0.018, 0.02);
+      } else if (faction === 'worm') {
+        playTone(290, 125, 0.11, 'sawtooth', 0.026);
       } else {
-        playTone(460, 260, 0.07, 'sine', 0.03);
+        playTone(460, 260, 0.075, 'sine', 0.032);
       }
     }
 
     function playSpawnSfx(isLegendary) {
       if (isLegendary) {
-        playTone(392, 392, 0.18, 'triangle', 0.065, 0);
-        playTone(523, 523, 0.2, 'triangle', 0.065, 0.08);
-        playTone(784, 784, 0.32, 'triangle', 0.075, 0.16);
+        playSfxFile('spawn_legendary', 0.58, () => {
+          playTone(392, 392, 0.18, 'triangle', 0.065, 0);
+          playTone(523, 523, 0.2, 'triangle', 0.065, 0.08);
+          playTone(784, 784, 0.32, 'triangle', 0.075, 0.16);
+        });
       } else {
-        playTone(340, 520, 0.08, 'sine', 0.04);
+        playTone(340, 540, 0.08, 'sine', 0.042);
       }
+    }
+
+    function playBossSpawnSfx() {
+      playSfxFile('boss_spawn', 0.72, () => {
+        playTone(110, 72, 0.6, 'sawtooth', 0.08, 0);
+        playTone(293, 220, 0.45, 'triangle', 0.05, 0.12);
+      });
+    }
+
+    function playUltSfx() {
+      playSfxFile('ult_cast', 0.68, () => {
+        playTone(220, 880, 0.25, 'triangle', 0.06, 0);
+        playTone(660, 220, 0.28, 'sawtooth', 0.05, 0.18);
+      });
+    }
+
+    function playBombSfx() {
+      playSfxFile('bomb_blast', 0.72, () => {
+        playTone(150, 42, 0.35, 'sawtooth', 0.08, 0);
+      });
+    }
+
+    function playComboActivateSfx() {
+      playSfxFile('combo_activate', 0.55, () => {
+        playTone(659, 880, 0.12, 'triangle', 0.05, 0);
+        playTone(988, 1318, 0.16, 'sine', 0.045, 0.08);
+      });
+    }
+
+    function playComboDeniedSfx() {
+      playSfxFile('combo_denied', 0.6, () => {
+        playTone(320, 110, 0.2, 'square', 0.045, 0);
+      });
     }
 
     function playSellSfx() {
@@ -74,15 +153,17 @@
     }
 
     function playGameOverSfx(won) {
-      if (won) {
-        playTone(523, 523, 0.14, 'triangle', 0.07, 0);
-        playTone(659, 659, 0.14, 'triangle', 0.07, 0.12);
-        playTone(784, 784, 0.16, 'triangle', 0.07, 0.24);
-        playTone(1046, 1046, 0.35, 'triangle', 0.08, 0.38);
-      } else {
-        playTone(392, 330, 0.2, 'sawtooth', 0.04, 0);
-        playTone(311, 220, 0.35, 'sawtooth', 0.04, 0.18);
-      }
+      playSfxFile(won ? 'victory' : 'defeat', 0.7, () => {
+        if (won) {
+          playTone(523, 523, 0.14, 'triangle', 0.07, 0);
+          playTone(659, 659, 0.14, 'triangle', 0.07, 0.12);
+          playTone(784, 784, 0.16, 'triangle', 0.07, 0.24);
+          playTone(1046, 1046, 0.35, 'triangle', 0.08, 0.38);
+        } else {
+          playTone(392, 330, 0.2, 'sawtooth', 0.04, 0);
+          playTone(311, 220, 0.35, 'sawtooth', 0.04, 0.18);
+        }
+      });
     }
 
     function playReactionSfx() {
