@@ -397,23 +397,40 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
 function awardRaidCoins(userKey, displayName, won) {
   const p = ensureProfile(userKey, displayName);
   if (!p) return null;
+  const beforeInfo = getTierInfo(p.rp);
+  const beforeRankLabel = p.placementDone < p.placementTotal ? `Placement ${p.placementDone}/${p.placementTotal}` : beforeInfo.display;
   const coinsDelta = won ? 30 : 12;
+  const ptsDelta = won ? 15 : 5;
+  const rpDelta = won ? 12 : 0;
+
   p.trialsCoins += coinsDelta;
+  p.seasonPoints = Math.max(0, p.seasonPoints + ptsDelta);
+  p.seasonMatches += 1;
+  if (rpDelta > 0) {
+    p.rp = Math.max(0, p.rp + rpDelta);
+    p.mmr = Math.max(100, p.mmr + Math.round(rpDelta * 0.75));
+    if (p.rp > p.peakRp) p.peakRp = p.rp;
+  }
   saveAll();
   if (isPgEnabled()) upsertProfileToPg(p);
   const summary = getProfileSummary(p.userId);
+  const afterInfo = getTierInfo(p.rp);
+  const tierOrder = RANK_TIERS.map((t) => t.id);
+  const tierUp = tierOrder.indexOf(afterInfo.tier) > tierOrder.indexOf(beforeInfo.tier);
+  const divOrder = { III: 0, II: 1, I: 2 };
+  const divUp = !tierUp && afterInfo.tier === beforeInfo.tier && (divOrder[afterInfo.division] ?? 0) > (divOrder[beforeInfo.division] ?? 0);
   return {
     ...summary,
     matchReward: {
-      rpDelta: 0,
+      rpDelta,
       coinsDelta,
-      ptsDelta: won ? 15 : 5,
-      beforeRank: summary.rank,
+      ptsDelta,
+      beforeRank: beforeRankLabel,
       afterRank: summary.rank,
-      beforeTier: summary.tier,
-      afterTier: summary.tier,
-      rankedUp: false,
-      tierUp: false,
+      beforeTier: beforeInfo.tier,
+      afterTier: afterInfo.tier,
+      rankedUp: tierUp || divUp,
+      tierUp,
       placementCompleted: false,
     },
   };
