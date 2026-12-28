@@ -138,83 +138,10 @@ const RECONNECT_GRACE_SECONDS = 35;
 
 const RAID_TOTAL_WAVES = 10;
 
-const RAID_BOSS_CATALOG = {
-  boss_human_king_arthur: {
-    id: 'boss_human_king_arthur',
-    faction: 'human',
-    fallbackMobId: 'human_valkyrie',
-    name: 'Arthur the King',
-    label: '🛡️ Arthur (Human)',
-    maxHp: 12000,
-    damage: 145,
-    range: 3,
-    speed: 0.34,
-    earlyMobs: ['human_brawler', 'human_riot'],
-    midMobs: ['human_rifle', 'human_archer', 'human_knight'],
-    lateMobs: ['human_mortar', 'human_knight', 'human_rifle'],
-    miniBosses: ['human_pyro_captain', 'human_valkyrie', 'human_star_sniper'],
-  },
-  boss_plant_worldtree_wyrm: {
-    id: 'boss_plant_worldtree_wyrm',
-    faction: 'plant',
-    fallbackMobId: 'plant_elder_titan',
-    name: 'Yggdrasil Devourer',
-    label: '🌿 Yggdrasil (Plant)',
-    maxHp: 14000,
-    damage: 155,
-    range: 3,
-    speed: 0.32,
-    earlyMobs: ['plant_sprout', 'plant_vine_whip'],
-    midMobs: ['plant_pea', 'plant_thorn_dart', 'plant_chomper'],
-    lateMobs: ['plant_ironbark', 'plant_chomper', 'plant_thorn_dart'],
-    miniBosses: ['plant_druid_sage', 'plant_elder_titan', 'plant_solar_lotus'],
-  },
-  boss_zombie_grave_behemoth: {
-    id: 'boss_zombie_grave_behemoth',
-    faction: 'zombie',
-    fallbackMobId: 'zombie_dread_lord',
-    name: 'The Plague Sovereign',
-    label: '☠️ Plague (Zombie)',
-    maxHp: 13000,
-    damage: 165,
-    range: 3,
-    speed: 0.35,
-    earlyMobs: ['zombie_crawler', 'zombie_shambler'],
-    midMobs: ['zombie_spitter', 'zombie_bone_lancer', 'zombie_butcher'],
-    lateMobs: ['zombie_brute_gun', 'zombie_butcher', 'zombie_spitter'],
-    miniBosses: ['zombie_plague_mage', 'zombie_dread_lord', 'zombie_soul_archer'],
-  },
-  boss_robot_clockwork_leviathan: {
-    id: 'boss_robot_clockwork_leviathan',
-    faction: 'robot',
-    fallbackMobId: 'robot_omega',
-    name: 'Chrono Overlord MK-IX',
-    label: '⚙️ Chrono (Robot)',
-    maxHp: 16000,
-    damage: 190,
-    range: 7,
-    speed: 0.30,
-    earlyMobs: ['robot_spark_bot', 'robot_sawbot'],
-    midMobs: ['robot_brawler', 'robot_drone', 'robot_crusher'],
-    lateMobs: ['robot_sniper', 'robot_crusher', 'robot_drone'],
-    miniBosses: ['robot_tesla_lord', 'robot_omega', 'robot_ion_cannon'],
-  },
-  boss_worm_obsidian_magma_wyrm: {
-    id: 'boss_worm_obsidian_magma_wyrm',
-    faction: 'worm',
-    fallbackMobId: 'worm_dread_tunneler',
-    name: 'Obsidian Magma Wyrm',
-    label: '🌋 Magma Wyrm (Worm)',
-    maxHp: 15500,
-    damage: 175,
-    range: 4,
-    speed: 0.33,
-    earlyMobs: ['worm_sand_wyrmling', 'worm_pebble_hopper'],
-    midMobs: ['worm_spore_burrower', 'worm_acid_spitter', 'worm_coil_jumper'],
-    lateMobs: ['worm_spine_lasher', 'worm_acid_spitter', 'worm_coil_jumper'],
-    miniBosses: ['worm_magma_broodling', 'worm_dread_tunneler', 'worm_hive_skimmer'],
-  },
-};
+const BOSSES_PATH = path.join(ROOT_DIR, 'data', 'bosses.json');
+const RAID_BOSS_CATALOG = fs.existsSync(BOSSES_PATH)
+  ? JSON.parse(fs.readFileSync(BOSSES_PATH, 'utf8'))
+  : {};
 
 // Backwards-compatible array of bosses for sprite scanning
 const RAID_BOSS_WAVES = Object.values(RAID_BOSS_CATALOG).map((b, i) => ({
@@ -225,6 +152,18 @@ const RAID_BOSS_WAVES = Object.values(RAID_BOSS_CATALOG).map((b, i) => ({
   bossHp: b.maxHp,
   bossDmg: b.damage,
 }));
+
+function syncBossWavesInPlace() {
+  const next = Object.values(RAID_BOSS_CATALOG).map((b, i) => ({
+    wave: i + 1,
+    bossMobId: b.id,
+    fallbackMobId: b.fallbackMobId,
+    bossName: b.name,
+    bossHp: b.maxHp,
+    bossDmg: b.damage,
+  }));
+  RAID_BOSS_WAVES.splice(0, RAID_BOSS_WAVES.length, ...next);
+}
 
 module.exports = {
   ROOT_DIR,
@@ -281,4 +220,5 @@ module.exports = {
   RAID_TOTAL_WAVES,
   RAID_BOSS_CATALOG,
   RAID_BOSS_WAVES,
+  syncBossWavesInPlace,
 };

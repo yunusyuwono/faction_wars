@@ -1669,11 +1669,11 @@
 .faction-select-modal { max-width: 560px; width: 92vw; gap: 12px; }
 .faction-select-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
   gap: 8px;
 }
 @media (max-width: 640px) {
-  .faction-select-grid { grid-template-columns: repeat(3, 1fr); }
+  .faction-select-grid { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
 }
 .faction-select-card {
   display: flex;
@@ -3393,6 +3393,28 @@
 .fs-emblem-md { width: 30px; height: 30px; }
 .fs-emblem-sm { width: 18px; height: 18px; vertical-align: middle; }
 .fs-emblem-lg { width: 46px; height: 46px; }
+.fs-emblem-xl { width: 96px; height: 96px; }
+.faction-emblem-img {
+  display: inline-block;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: 6px;
+  vertical-align: middle;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.5));
+}
+.faction-emblem-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1.5px solid #3b82f6;
+  font-size: 14px;
+  line-height: 1;
+}
+.faction-emblem-fallback.fs-emblem-md { font-size: 18px; }
+.faction-emblem-fallback.fs-emblem-lg { font-size: 26px; }
+.faction-emblem-fallback.fs-emblem-xl { font-size: 52px; border-radius: 20px; }
 
 /* === Victory Faction Emblem Animation ("<FACTION> WIN!") === */
 .winner-emblem-showcase {

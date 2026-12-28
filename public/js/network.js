@@ -9,6 +9,11 @@
       modeModifiers = data.modeModifiers || {};
       assetManifest = data.assetManifest || { mobs: {} };
       availableSprites = data.availableSprites || {};
+      availableVfx = data.availableVfx || { units: {}, comboLinks: {} };
+      if (Array.isArray(data.raidBosses)) raidBossList = data.raidBosses;
+      if (Array.isArray(data.factionsMaster) && typeof applyDynamicFactions === 'function') {
+        applyDynamicFactions(data.factionsMaster);
+      }
       selectedMobId = mobs[0]?.id || null;
       buildGrid();
       buildDeck();
@@ -45,6 +50,11 @@
       modeModifiers = data.modeModifiers || {};
       assetManifest = data.assetManifest || { mobs: {} };
       availableSprites = data.availableSprites || {};
+      availableVfx = data.availableVfx || { units: {}, comboLinks: {} };
+      if (Array.isArray(data.raidBosses)) raidBossList = data.raidBosses;
+      if (Array.isArray(data.factionsMaster) && typeof applyDynamicFactions === 'function') {
+        applyDynamicFactions(data.factionsMaster);
+      }
       if (data.comboCatalog) comboCatalog = data.comboCatalog;
       selectedMobId = mobs[0]?.id || null;
 
@@ -200,18 +210,32 @@
     });
 
     socket.on('factions_master_updated', (data) => {
-      if (Array.isArray(data?.factions) && typeof FACTION_PREVIEW_INFO === 'object') {
-        for (const f of data.factions) {
-          if (!f?.id) continue;
-          FACTION_PREVIEW_INFO[f.id] = {
-            name: `${f.icon || '⚔️'} ${f.name}`,
-            traits: (f.traits || []).join(', '),
-            counters: (f.counters || []).join(', '),
-            ultTitle: f.ultTitle || `${f.name} Ult`,
-            ultDesc: f.ultDesc || '',
-          };
-        }
+      if (Array.isArray(data?.factions) && typeof applyDynamicFactions === 'function') {
+        applyDynamicFactions(data.factions);
+        updateDeck();
       }
+    });
+
+    socket.on('mobs_master_updated', (data) => {
+      if (!Array.isArray(data?.mobs)) return;
+      mobs = data.mobs;
+      mobMap = new Map(mobs.map((m) => [m.id, m]));
+      buildDeck();
+      if (typeof renderPreMatchFactionCards === 'function') renderPreMatchFactionCards();
+      if (typeof updateComboHintCells === 'function') updateComboHintCells();
+    });
+
+    socket.on('bosses_master_updated', (data) => {
+      if (!Array.isArray(data?.bosses)) return;
+      raidBossList = data.bosses;
+      if (lobbyModeView === 'wait' && typeof renderLobbyWaitUi === 'function') renderLobbyWaitUi();
+    });
+
+    socket.on('sprites_updated', (data) => {
+      if (data?.availableSprites) availableSprites = data.availableSprites;
+      if (data?.availableVfx) availableVfx = data.availableVfx;
+      buildDeck();
+      if (typeof renderPreMatchFactionCards === 'function') renderPreMatchFactionCards();
     });
 
     socket.on('afk_warning', (ev) => {
@@ -498,7 +522,9 @@
               b.type = 'button';
               const ready = u.factionCd <= 0;
               b.className = 'ult-btn' + (ready ? ' ready-faction' : '');
-              const emb = `<span class="faction-emblem-sprite fac-${f} fs-emblem-sm"></span>`;
+              const emb = typeof factionEmblemHtml === 'function'
+                ? factionEmblemHtml(f, 'sm')
+                : `<span class="faction-emblem-sprite fac-${f} fs-emblem-sm"></span>`;
               b.innerHTML = ready ? `${emb}<span>ULT!</span>` : `${emb}<span>${Math.ceil(u.factionCd)}s</span>`;
               b.title = `Ultimate ${f.toUpperCase()} (3+ unit) — pilih area/baris!`;
               b.onclick = () => toggleFactionUltMode(f);
@@ -580,9 +606,11 @@
           const hPx = laneAuraLayerEl.clientHeight || 200;
           for (const l of links) {
             const fac = (l.id || '').split('_')[0];
-            const linkFile = ['human', 'plant', 'robot', 'zombie', 'worm'].includes(fac)
-              ? `/assets/projectiles/combo/link_${fac}.webp`
-              : '/assets/projectiles/combo/link_human.webp';
+            const linkFile = availableVfx?.comboLinks?.[fac] || (
+              ['human', 'plant', 'robot', 'zombie', 'worm'].includes(fac)
+                ? `/assets/projectiles/combo/link_${fac}.webp`
+                : '/assets/projectiles/combo/link_human.webp'
+            );
             for (let i = 0; i < l.cells.length - 1; i++) {
               const a = l.cells[i];
               const b = l.cells[i + 1];
@@ -677,14 +705,16 @@
         if (winEmbEl) {
           const winTeam = state.winner === 1 || state.winner === 2 ? state.winner : (state.winner === 'raid_win' ? (myTeam || 1) : null);
           const winFaction = winTeam ? (teamFactions[winTeam] || 'human') : null;
-          if (winFaction && ['plant', 'zombie', 'human', 'robot', 'worm'].includes(winFaction)) {
+          if (winFaction) {
+            const fObj = (factionsMaster || []).find((x) => x.id === winFaction);
             const labelMap = { plant: 'PLANT', zombie: 'ZOMBIE', human: 'HUMAN', robot: 'ROBOT', worm: 'GIANT WORM' };
+            const winLabel = (fObj?.name || labelMap[winFaction] || winFaction).toUpperCase();
             winEmbEl.style.display = 'flex';
             winEmbEl.className = `winner-emblem-showcase fac-${winFaction}`;
             winEmbEl.innerHTML = `
               <div class="wes-halo"></div>
-              <div class="faction-emblem-sprite fac-${winFaction} wes-emblem"></div>
-              <div class="wes-label">${labelMap[winFaction]} WIN!</div>
+              <div class="wes-emblem">${typeof factionEmblemHtml === 'function' ? factionEmblemHtml(winFaction, 'xl') : `<span class="faction-emblem-sprite fac-${winFaction} fs-emblem-xl"></span>`}</div>
+              <div class="wes-label">${winLabel} WIN!</div>
             `;
           } else {
             winEmbEl.style.display = 'none';

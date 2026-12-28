@@ -28,6 +28,9 @@
     let modeModifiers = {};
     let assetManifest = { mobs: {} };
     let availableSprites = {};
+    let availableVfx = { units: {}, comboLinks: {} };
+    let factionsMaster = [];
+    let raidBossList = [];
     let selectedMobId = null;
     let selectedMode = 'tower';
     let activeFilter = 'all';

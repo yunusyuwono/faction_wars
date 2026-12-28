@@ -33,6 +33,7 @@ const {
   STARTER_OPTIONS,
   BASE_HP_OPTIONS,
   FACTIONS,
+  factionMaster,
   ARENA_THEMES,
   AI_LEVELS,
   RAID_BOSS_CATALOG,
@@ -56,7 +57,7 @@ const {
   linkGoogleAccount,
   hydrateFromDb,
 } = require('./server/rankEconomy');
-const { getAvailableSprites, reloadSprites } = require('./server/sprites');
+const { getAvailableSprites, getAvailableVfx, reloadSprites } = require('./server/sprites');
 const {
   computeUnitStats,
   isValidTowerZone,
@@ -86,7 +87,10 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-app.use(express.json());
+app.use((req, res, next) => {
+  if (req.path === '/api/admin/upload-asset') return next();
+  express.json()(req, res, next);
+});
 app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders(res, filePath) {
     // Always fetch fresh HTML/JS/CSS/SW/manifest so mobile updates arrive immediately
@@ -228,11 +232,18 @@ app.post('/api/auth/google', async (req, res) => {
   }
 });
 
+app.get('/api/bosses', (_req, res) => {
+  res.json({ ok: true, bosses: Object.values(RAID_BOSS_CATALOG) });
+});
+
 app.get('/api/sprites/reload', (_req, res) => {
   const updated = reloadSprites();
+  const vfx = getAvailableVfx();
+  io.emit('sprites_updated', { availableSprites: updated, availableVfx: vfx });
   res.json({
     ok: true,
     count: Object.keys(updated).length,
+    vfxUnits: Object.keys(vfx.units || {}).length,
     total: mobs.length,
   });
 });
@@ -300,6 +311,9 @@ io.on('connection', (socket) => {
     modeModifiers,
     assetManifest,
     availableSprites: getAvailableSprites(),
+    availableVfx: getAvailableVfx(),
+    factionsMaster: factionMaster,
+    raidBosses: Object.values(RAID_BOSS_CATALOG),
   });
 
   // Restore slot if this clientId reconnected within 25s grace window!
@@ -334,6 +348,9 @@ io.on('connection', (socket) => {
         modeModifiers,
         assetManifest,
         availableSprites: getAvailableSprites(),
+        availableVfx: getAvailableVfx(),
+        factionsMaster: factionMaster,
+        raidBosses: Object.values(RAID_BOSS_CATALOG),
       });
       broadcastRoomState(io, room, []);
     }

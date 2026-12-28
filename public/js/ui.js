@@ -122,15 +122,8 @@
 
     function clearUltHighlight() {
       gridEl.querySelectorAll('.cell').forEach((cell) => {
-        cell.classList.remove(
-          'ult-hl-bomb',
-          'ult-hl-plant',
-          'ult-hl-zombie',
-          'ult-hl-human',
-          'ult-hl-robot',
-          'ult-hl-worm',
-          'ult-hl-legendary'
-        );
+        const toRemove = [...cell.classList].filter((c) => c.startsWith('ult-hl-'));
+        if (toRemove.length) cell.classList.remove(...toRemove);
       });
     }
 
@@ -145,7 +138,10 @@
       } else if (selectedMode === 'legendary_ult') hlClass = 'ult-hl-legendary';
       else if (selectedMode === 'faction_ult' && activeUltFaction) {
         hlClass = `ult-hl-${activeUltFaction}`;
-        isArea = activeUltFaction === 'plant' || activeUltFaction === 'robot' || activeUltFaction === 'worm';
+        const fm = (factionsMaster || []).find((x) => x.id === activeUltFaction);
+        isArea = fm?.ultType
+          ? String(fm.ultType).startsWith('area_') || fm.ultType === 'heal_area'
+          : activeUltFaction === 'plant' || activeUltFaction === 'robot' || activeUltFaction === 'worm';
       }
       if (!hlClass) return;
 
@@ -866,8 +862,93 @@
     }
 
     function factionEmblemHtml(faction, size = 'sm') {
-      const f = ['plant', 'zombie', 'human', 'robot', 'worm'].includes(faction) ? faction : 'human';
-      return `<span class="faction-emblem-sprite fac-${f} fs-emblem-${size}"></span>`;
+      const fObj = (factionsMaster || []).find((x) => x.id === faction);
+      if (fObj?.emblemUrl) {
+        return `<img class="faction-emblem-img fs-emblem-${size}" src="${fObj.emblemUrl}" alt="${fObj.name || faction}" />`;
+      }
+      if (fObj?.emblemPos || ['plant', 'zombie', 'human', 'robot', 'worm'].includes(faction)) {
+        const pos = fObj?.emblemPos ? ` style="background-position:${fObj.emblemPos};"` : '';
+        return `<span class="faction-emblem-sprite fac-${faction} fs-emblem-${size}"${pos}></span>`;
+      }
+      const icon = fObj?.icon || FACTION_FALLBACK[faction]?.icon || '⚔️';
+      const col = fObj?.color || '#3b82f6';
+      return `<span class="faction-emblem-fallback fs-emblem-${size}" style="border-color:${col};background:${fObj?.bgTint || 'rgba(59,130,246,0.22)'};">${icon}</span>`;
+    }
+
+    function applyDynamicFactions(list) {
+      if (!Array.isArray(list) || !list.length) return;
+      factionsMaster = list.filter((f) => f && f.id && f.enabled !== false);
+
+      let dynCss = '';
+      for (const f of factionsMaster) {
+        const col = f.color || '#3b82f6';
+        const bg = f.bgTint || 'rgba(59, 130, 246, 0.25)';
+        const bd = f.borderTint || col;
+        FACTION_PREVIEW_INFO[f.id] = {
+          name: `${f.icon || '⚔️'} ${f.name}`,
+          traits: (f.traits || []).join(', '),
+          counters: (f.counters || []).join(', '),
+          ultTitle: `${f.icon || '✦'} ${f.ultTitle || f.name + ' Ult'}`,
+          ultDesc: f.ultDesc || `Cooldown ${f.ultCooldown || 20}s.`,
+        };
+        FACTION_META[f.id] = { label: `${f.name} ${f.icon || '⚔️'}` };
+        FACTION_FALLBACK[f.id] = { icon: f.icon || '⚔️', bg, border: bd };
+
+        if (!['plant', 'zombie', 'human', 'robot', 'worm'].includes(f.id)) {
+          dynCss += `
+            .mob-card.faction-${f.id}, .faction-select-card.faction-${f.id} {
+              border-color: ${bd};
+              background: linear-gradient(180deg, ${bg}, rgba(22, 27, 34, 0.92));
+            }
+            .faction-active-badge.faction-${f.id} { border-color: ${bd}; color: #f8fafc; }
+            .cell.ult-hl-${f.id} { background: ${bg} !important; box-shadow: inset 0 0 0 2px ${col}; }
+          `;
+        }
+      }
+
+      let styleTag = document.getElementById('dynamicFactionStyles');
+      if (!styleTag) {
+        styleTag = document.createElement('style');
+        styleTag.id = 'dynamicFactionStyles';
+        document.head.appendChild(styleTag);
+      }
+      styleTag.textContent = dynCss;
+
+      // Rebuild #factionSelectGrid dynamically
+      const fsGrid = document.getElementById('factionSelectGrid');
+      if (fsGrid) {
+        fsGrid.innerHTML = factionsMaster.map((f) => {
+          const previewMobId = f.previewMobId || mobs.find((m) => m.faction === f.id && m.rarity === 'legendary')?.id || mobs.find((m) => m.faction === f.id)?.id;
+          const sp = previewMobId ? availableSprites[previewMobId] : null;
+          const imgUrl = typeof sp === 'string' ? sp : sp?.idle;
+          const mobImg = imgUrl
+            ? `<img class="fs-sprite" src="${imgUrl}" alt="${f.name}" />`
+            : `<span class="fs-sprite" style="display:flex;align-items:center;justify-content:center;font-size:28px;">${f.icon || '⚔️'}</span>`;
+          const traitHint = (f.traits || []).slice(0, 2).join(' • ') || f.id;
+          return `<button type="button" class="faction-select-card faction-${f.id}" data-faction="${f.id}" onclick="pickPreMatchFaction('${f.id}')">
+            <div class="fs-emblem-row">${factionEmblemHtml(f.id, 'md')}${mobImg}</div>
+            <div class="fs-name">${f.name}</div>
+            <div class="fs-hint">🏷️ ${traitHint}</div>
+          </button>`;
+        }).join('');
+        renderPreMatchFactionCards();
+      }
+
+      // Rebuild #filterPills dynamically
+      const filterPills = document.getElementById('filterPills');
+      if (filterPills) {
+        filterPills.innerHTML =
+          `<button class="filter-pill${activeFilter === 'all' ? ' active' : ''}" data-filter="all" onclick="setFilter('all')">All</button>` +
+          factionsMaster.map((f) =>
+            `<button class="filter-pill${activeFilter === f.id ? ' active' : ''}" data-filter="${f.id}" title="${f.name}" onclick="setFilter('${f.id}')">${factionEmblemHtml(f.id, 'sm')}</button>`
+          ).join('') +
+          `<button class="filter-pill leg${activeFilter === 'legendary' ? ' active' : ''}" data-filter="legendary" onclick="setFilter('legendary')">★</button>`;
+      }
+
+      renderFactionBar();
+      if (typeof renderLobbyWaitUi === 'function' && lobbyModeView === 'wait') {
+        renderLobbyWaitUi();
+      }
     }
 
     function renderFactionBar() {
@@ -878,7 +959,8 @@
       if (deckMode === 'mix') {
         bar.innerHTML = `<span class="faction-active-badge mix">${plIcon('star')}<span>Mix Mode</span></span>`;
       } else {
-        const pretty = myFaction === 'worm' ? 'Giant Worm' : myFaction.charAt(0).toUpperCase() + myFaction.slice(1);
+        const fObj = (factionsMaster || []).find((x) => x.id === myFaction);
+        const pretty = fObj?.name || (myFaction === 'worm' ? 'Giant Worm' : myFaction.charAt(0).toUpperCase() + myFaction.slice(1));
         bar.innerHTML = `<span class="faction-active-badge faction-${myFaction}">${factionEmblemHtml(myFaction, 'sm')}<span>${pretty}</span></span>`;
       }
       const filterPills = document.getElementById('filterPills');

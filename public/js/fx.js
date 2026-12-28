@@ -263,6 +263,28 @@
       'boss_human_king_arthur', 'boss_plant_worldtree_wyrm', 'boss_zombie_grave_behemoth', 'boss_robot_clockwork_leviathan', 'boss_worm_obsidian_magma_wyrm',
     ]);
 
+    function hasCustomProj(mobId) {
+      return CUSTOM_PROJECTILES.has(mobId) || Boolean(availableVfx?.units?.[mobId]?.proj);
+    }
+
+    function hasCustomMeleeVfx(mobId) {
+      return CUSTOM_MELEE_VFX.has(mobId) || Boolean(availableVfx?.units?.[mobId]?.proj);
+    }
+
+    function hasWaveVfx(mobId) {
+      return LEGENDARY_WAVE_AURA.has(mobId) || Boolean(availableVfx?.units?.[mobId]?.wave);
+    }
+
+    function hasCritVfx(mobId, kind = 'impact') {
+      if (LEGENDARY_CRIT_VFX.has(mobId)) return true;
+      const u = availableVfx?.units?.[mobId];
+      return Boolean(u && (kind === 'proj' ? u.critProj : u.critImpact));
+    }
+
+    function hasAnimVfxStrip(mobId) {
+      return ANIM_VFX_MOBS.has(mobId) || Boolean(availableVfx?.units?.[mobId]?.strip);
+    }
+
     function spawnMeleeVfx(s, targetRow) {
       const midCol = (s.fromCol + s.toCol) / 2;
       const midRow = (s.row + targetRow) / 2;
@@ -270,7 +292,7 @@
 
       // Sync with Frame 3 (Release/Impact peak ~90ms into lunge animation)
       setTimeout(() => {
-        if (CUSTOM_MELEE_VFX.has(s.mobId)) {
+        if (hasCustomMeleeVfx(s.mobId)) {
           const slash = document.createElement('img');
           slash.className = `melee-slash-img${isLeft ? ' flip' : ''}`;
           slash.src = `/assets/projectiles/${s.mobId}/proj.png`;
@@ -295,9 +317,9 @@
           setTimeout(() => clash.remove(), 200);
         }
 
-        // Separate lane_spread wave/aura layer for the 4 melee Legendaries (uses crit_proj on CRIT!)
-        if (LEGENDARY_WAVE_AURA.has(s.mobId) && (targetRow !== s.row || s.isCrit || Math.abs(s.toCol - s.fromCol) >= 1.2)) {
-          const useCrit = s.isCrit && LEGENDARY_CRIT_VFX.has(s.mobId);
+        // Separate lane_spread wave/aura layer for Legendaries/Bosses (uses crit_proj on CRIT!)
+        if (hasWaveVfx(s.mobId) && (targetRow !== s.row || s.isCrit || Math.abs(s.toCol - s.fromCol) >= 1.2)) {
+          const useCrit = s.isCrit && hasCritVfx(s.mobId, 'proj');
           const wave = document.createElement('img');
           wave.className = `lane-aura-fx${isLeft ? ' flip' : ''}`;
           wave.src = `/assets/projectiles/${s.mobId}/${useCrit ? 'crit_proj.png' : 'wave.png'}`;
@@ -373,7 +395,7 @@
     }
 
     function spawnAnimVfxStrip(row, col, mobId, isLeft = false, delayMs = 0) {
-      if (!ANIM_VFX_MOBS.has(mobId)) return false;
+      if (!hasAnimVfxStrip(mobId)) return false;
       if (activeVfxStripCount >= MAX_ACTIVE_VFX_STRIPS) return true;
       activeVfxStripCount++;
       setTimeout(() => {
@@ -393,8 +415,8 @@
 
     function spawnImpactVfx(row, col, mobId, isCrit = false, isLeft = false) {
       if (!isCrit && spawnAnimVfxStrip(row, col, mobId, isLeft, 0)) return;
-      if (!CUSTOM_PROJECTILES.has(mobId)) return;
-      const useCrit = isCrit && LEGENDARY_CRIT_VFX.has(mobId);
+      if (!hasCustomProj(mobId)) return;
+      const useCrit = isCrit && hasCritVfx(mobId, 'impact');
       const img = document.createElement('img');
       img.className = 'impact-vfx-img';
       img.src = `/assets/projectiles/${mobId}/${useCrit ? 'crit_impact.png' : 'impact.png'}`;
@@ -423,8 +445,8 @@
         )
       );
 
-      if (CUSTOM_PROJECTILES.has(s.mobId)) {
-        const useCrit = s.isCrit && LEGENDARY_CRIT_VFX.has(s.mobId);
+      if (hasCustomProj(s.mobId)) {
+        const useCrit = s.isCrit && hasCritVfx(s.mobId, 'proj');
         const wrapW = shotsLayerEl.clientWidth || 800;
         const wrapH = shotsLayerEl.clientHeight || 200;
         const dx = ((s.toCol - s.fromCol) / cols) * wrapW;
@@ -486,17 +508,23 @@
         playShootSfx(s.rangeType, s.isLegendary, s.isCrit, s.faction, s.mobId);
         triggerUnitAnim(s.attackerId, s.team === 1 ? 'lunge-p1' : 'lunge-p2');
         setUnitTempState(s.attackerId, s.attackVariant === 2 ? 'attack2' : 'attack', s.attackVariant === 2 ? 560 : 390);
-        if (s.mobId && s.mobId.startsWith('boss_')) {
+        if (s.mobId && (s.mobId.startsWith('boss_') || availableVfx?.units?.[s.mobId]?.attack1)) {
           const isV2 = s.attackVariant === 2;
-          spawnStrip4(
-            targetRow,
-            isV2 ? (s.fromCol + s.toCol) / 2 : s.toCol,
-            `/assets/projectiles/${s.mobId}/${isV2 ? 'attack2_strip.webp' : 'attack1_strip.webp'}`,
-            'boss-vfx',
-            s.team === 2,
-            130,
-            480
-          );
+          const vfxEntry = availableVfx?.units?.[s.mobId];
+          const hasBossStrip = !vfxEntry || Boolean(isV2 ? vfxEntry.attack2 : vfxEntry.attack1);
+          if (hasBossStrip) {
+            spawnStrip4(
+              targetRow,
+              isV2 ? (s.fromCol + s.toCol) / 2 : s.toCol,
+              `/assets/projectiles/${s.mobId}/${isV2 ? 'attack2_strip.webp' : 'attack1_strip.webp'}`,
+              'boss-vfx',
+              s.team === 2,
+              130,
+              480
+            );
+          } else {
+            spawnRichBurst(targetRow, s.toCol, isV2 ? 'fire' : 'gold');
+          }
           if (isV2) shakeBoard(false);
         } else if (s.attackVariant === 2) {
           shakeBoard(false);
@@ -541,7 +569,7 @@
         }
 
         if (s.rangeType === 'melee' || s.rangeType === 'short') {
-          if (ANIM_VFX_MOBS.has(s.mobId)) {
+          if (hasAnimVfxStrip(s.mobId)) {
             // Sync right with Frame 3 (~140ms) of the 5-frame attack animation!
             spawnAnimVfxStrip(targetRow, (s.fromCol + s.toCol) / 2, s.mobId, s.team === 2, 140);
           } else {

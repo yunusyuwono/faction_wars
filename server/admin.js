@@ -1,10 +1,11 @@
+const express = require('express');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { ROOT_DIR, mobs, mobMap, modeModifiers, assetManifest, RAID_BOSS_CATALOG, factionMaster, syncFactionsInPlace } = require('./constants');
+const { ROOT_DIR, mobs, mobMap, modeModifiers, assetManifest, RAID_BOSS_CATALOG, syncBossWavesInPlace, factionMaster, syncFactionsInPlace } = require('./constants');
 const { getStatsSummary, getMatchHistory, writeJsonAtomic, loadJsonSafe } = require('./storage');
 const { getDbMode } = require('./db');
-const { reloadSprites } = require('./sprites');
+const { reloadSprites, getAvailableSprites, getAvailableVfx, mobsAssetsDir, projAssetsDir } = require('./sprites');
 const {
   CURRENT_SEASON_ID,
   RANK_TIERS,
@@ -22,7 +23,18 @@ const COMBOS_PATH = path.join(ROOT_DIR, 'data', 'tower_combinations.json');
 const MODE_MOD_PATH = path.join(ROOT_DIR, 'data', 'mode_modifiers.json');
 const MANIFEST_PATH = path.join(ROOT_DIR, 'public', 'data', 'asset_manifest.json');
 const MOBS_PATH = path.join(ROOT_DIR, 'data', 'mobs.json');
+const BOSSES_PATH = path.join(ROOT_DIR, 'data', 'bosses.json');
 const FACTIONS_PATH = path.join(ROOT_DIR, 'data', 'factions.json');
+
+function hexToRgba(hex, alpha) {
+  const m = String(hex || '').trim().match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
+  if (!m) return `rgba(58, 87, 232, ${alpha})`;
+  return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${alpha})`;
+}
+
+function sanitizeId(raw) {
+  return String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+}
 
 const EPHEMERAL_SECRET = crypto.randomBytes(32).toString('hex');
 
@@ -211,15 +223,16 @@ function mountAdminRoutes(app, roomsMap, ioInstance = null) {
 
   app.post('/api/admin/factions', requireAdmin, (req, res) => {
     const b = req.body || {};
-    const id = String(b.id || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+    const id = sanitizeId(b.id);
     if (!id || !b.name) return res.status(400).json({ ok: false, error: 'ID & Nama faksi wajib diisi.' });
+    const color = String(b.color || '#3a57e8').trim();
     const clean = {
       id,
       name: String(b.name).trim(),
       icon: String(b.icon || '⚔️').trim(),
-      color: String(b.color || '#3a57e8').trim(),
-      bgTint: String(b.bgTint || 'rgba(58, 87, 232, 0.25)').trim(),
-      borderTint: String(b.borderTint || 'rgba(58, 87, 232, 0.55)').trim(),
+      color,
+      bgTint: String(b.bgTint || hexToRgba(color, 0.28)).trim(),
+      borderTint: String(b.borderTint || hexToRgba(color, 0.55)).trim(),
       traits: Array.isArray(b.traits) ? b.traits : String(b.traits || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
       counters: Array.isArray(b.counters) ? b.counters : String(b.counters || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
       ultTitle: String(b.ultTitle || `${b.name} Ult`).trim(),
@@ -432,7 +445,77 @@ function mountAdminRoutes(app, roomsMap, ioInstance = null) {
     });
   });
 
-  // === Full Mob Stats Editor ===
+  // === Create / Update / Delete Mobs ===
+  app.post('/api/admin/mobs', requireAdmin, (req, res) => {
+    const b = req.body || {};
+    const id = sanitizeId(b.id);
+    if (!id || !b.name || !b.faction) {
+      return res.status(400).json({ ok: false, error: 'ID, Nama, dan Faksi mob wajib diisi.' });
+    }
+    if (mobMap.has(id)) {
+      return res.status(400).json({ ok: false, error: `Mob ID "${id}" sudah ada. Gunakan tombol Edit.` });
+    }
+    const cleanNum = (v, def) => {
+      if (v === undefined || v === '' || v === null) return def;
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? n : def;
+    };
+    const rangeType = ['melee', 'short', 'mid', 'long'].includes(b.range_type) ? b.range_type : 'melee';
+    const clean = {
+      id,
+      name: String(b.name).trim(),
+      faction: sanitizeId(b.faction),
+      rarity: ['common', 'rare', 'legendary'].includes(b.rarity) ? b.rarity : 'common',
+      range_type: rangeType,
+      min_range: cleanNum(b.min_range, rangeType === 'melee' ? 0 : 1),
+      max_range: cleanNum(b.max_range, rangeType === 'melee' ? 1 : rangeType === 'short' ? 2 : rangeType === 'mid' ? 6 : 10),
+      lane_spread: cleanNum(b.lane_spread, 0),
+      base_cost: Math.max(10, cleanNum(b.base_cost, 60)),
+      base_hp: Math.max(10, cleanNum(b.base_hp, 220)),
+      base_damage: Math.max(1, cleanNum(b.base_damage, 25)),
+      attack_cooldown: Math.max(0.15, cleanNum(b.attack_cooldown, 1.0)),
+      move_speed: cleanNum(b.move_speed, 0.7),
+      spawn_cooldown: Math.max(0.2, cleanNum(b.spawn_cooldown, 3.0)),
+      tags: Array.isArray(b.tags)
+        ? b.tags.map((s) => String(s).trim().toLowerCase()).filter(Boolean)
+        : String(b.tags || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+      strong_vs_tags: Array.isArray(b.strong_vs_tags)
+        ? b.strong_vs_tags.map((s) => String(s).trim().toLowerCase()).filter(Boolean)
+        : String(b.strong_vs_tags || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+    };
+    if (b.crit_chance !== undefined && b.crit_chance !== '') clean.crit_chance = cleanNum(b.crit_chance, 0.05);
+    if (b.crit_multiplier !== undefined && b.crit_multiplier !== '') clean.crit_multiplier = cleanNum(b.crit_multiplier, 1.5);
+    if (b.crit_range !== undefined && b.crit_range !== '') clean.crit_range = cleanNum(b.crit_range, clean.max_range);
+    if (b.tag_bonus_multiplier !== undefined && b.tag_bonus_multiplier !== '') clean.tag_bonus_multiplier = Math.min(1.25, cleanNum(b.tag_bonus_multiplier, 1.18));
+
+    mobs.push(clean);
+    mobMap.set(id, clean);
+    try {
+      fs.mkdirSync(path.join(mobsAssetsDir, id), { recursive: true });
+      fs.mkdirSync(path.join(projAssetsDir, id), { recursive: true });
+      writeJsonAtomic(MOBS_PATH, mobs);
+      if (ioInstance) ioInstance.emit('mobs_master_updated', { mobs });
+      res.json({ ok: true, mob: clean, mobs });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  app.delete('/api/admin/mobs/:mobId', requireAdmin, (req, res) => {
+    const mobId = req.params.mobId;
+    const idx = mobs.findIndex((m) => m.id === mobId);
+    if (idx < 0) return res.status(404).json({ ok: false, error: 'Mob tidak ditemukan.' });
+    mobs.splice(idx, 1);
+    mobMap.delete(mobId);
+    try {
+      writeJsonAtomic(MOBS_PATH, mobs);
+      if (ioInstance) ioInstance.emit('mobs_master_updated', { mobs });
+      res.json({ ok: true, removed: mobId, mobs });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
   app.put('/api/admin/mobs/:mobId', requireAdmin, (req, res) => {
     const mobId = req.params.mobId;
     const mob = mobMap.get(mobId);
@@ -463,7 +546,153 @@ function mountAdminRoutes(app, roomsMap, ioInstance = null) {
     }
     try {
       writeJsonAtomic(MOBS_PATH, mobs);
+      if (ioInstance) ioInstance.emit('mobs_master_updated', { mobs });
       res.json({ ok: true, mob });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  // === Raid Bosses Master Data CRUD ===
+  app.post('/api/admin/bosses', requireAdmin, (req, res) => {
+    const b = req.body || {};
+    let id = sanitizeId(b.id);
+    if (!id || !b.name || !b.faction) {
+      return res.status(400).json({ ok: false, error: 'ID, Nama, dan Faksi boss wajib diisi.' });
+    }
+    if (!id.startsWith('boss_') && !RAID_BOSS_CATALOG[id]) id = `boss_${id}`;
+    const toList = (v) =>
+      Array.isArray(v)
+        ? v.map((s) => String(s).trim()).filter(Boolean)
+        : String(v || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const clean = {
+      id,
+      faction: sanitizeId(b.faction),
+      fallbackMobId: sanitizeId(b.fallbackMobId || '') || (mobs.find((m) => m.faction === sanitizeId(b.faction))?.id || mobs[0]?.id || ''),
+      name: String(b.name).trim(),
+      label: String(b.label || `🐉 ${String(b.name).trim()}`).trim(),
+      maxHp: Math.max(1000, Number(b.maxHp || 12000)),
+      damage: Math.max(10, Number(b.damage || 150)),
+      range: Math.max(1, Number(b.range || 3)),
+      speed: Math.max(0.1, Number(b.speed || 0.32)),
+      earlyMobs: toList(b.earlyMobs),
+      midMobs: toList(b.midMobs),
+      lateMobs: toList(b.lateMobs),
+      miniBosses: toList(b.miniBosses),
+    };
+    RAID_BOSS_CATALOG[id] = clean;
+    syncBossWavesInPlace();
+    try {
+      fs.mkdirSync(path.join(mobsAssetsDir, id), { recursive: true });
+      fs.mkdirSync(path.join(projAssetsDir, id), { recursive: true });
+      writeJsonAtomic(BOSSES_PATH, RAID_BOSS_CATALOG);
+      const list = Object.values(RAID_BOSS_CATALOG);
+      if (ioInstance) ioInstance.emit('bosses_master_updated', { bosses: list });
+      res.json({ ok: true, boss: clean, bosses: list });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  app.delete('/api/admin/bosses/:id', requireAdmin, (req, res) => {
+    const id = req.params.id;
+    if (!RAID_BOSS_CATALOG[id]) return res.status(404).json({ ok: false, error: 'Boss tidak ditemukan.' });
+    if (Object.keys(RAID_BOSS_CATALOG).length <= 1) {
+      return res.status(400).json({ ok: false, error: 'Minimal harus tersisa 1 Raid Boss.' });
+    }
+    delete RAID_BOSS_CATALOG[id];
+    syncBossWavesInPlace();
+    try {
+      writeJsonAtomic(BOSSES_PATH, RAID_BOSS_CATALOG);
+      const list = Object.values(RAID_BOSS_CATALOG);
+      if (ioInstance) ioInstance.emit('bosses_master_updated', { bosses: list });
+      res.json({ ok: true, removed: id, bosses: list });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  // === Zero-Dependency Base64 Direct Asset Upload ===
+  const ALLOWED_IMG_EXT = new Set(['.webp', '.png', '.jpg', '.jpeg']);
+  app.post('/api/admin/upload-asset', requireAdmin, express.json({ limit: '10mb' }), (req, res) => {
+    const { target, id, filename, dataUrl } = req.body || {};
+    if (!['mob_sprite', 'mob_vfx', 'combo_link', 'faction_emblem'].includes(target)) {
+      return res.status(400).json({ ok: false, error: 'Target upload tidak valid.' });
+    }
+    const cleanId = sanitizeId(id);
+    if (!cleanId) return res.status(400).json({ ok: false, error: 'ID unit/faksi tidak valid.' });
+    const m = String(dataUrl || '').match(/^data:([a-z0-9/+-]+);base64,([A-Za-z0-9+/=\s]+)$/i);
+    if (!m) return res.status(400).json({ ok: false, error: 'Format file base64 tidak valid.' });
+    const buf = Buffer.from(m[2].replace(/\s+/g, ''), 'base64');
+    if (!buf.length || buf.length > 6 * 1024 * 1024) {
+      return res.status(400).json({ ok: false, error: 'Ukuran file harus 1 byte – 6 MB.' });
+    }
+    const rawName = path.basename(String(filename || 'asset.webp')).toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    const ext = path.extname(rawName);
+    if (!ALLOWED_IMG_EXT.has(ext)) {
+      return res.status(400).json({ ok: false, error: 'Ekstensi gambar hanya boleh .webp, .png, .jpg, atau .jpeg.' });
+    }
+
+    try {
+      let destPath = '';
+      let outName = rawName;
+      let publicUrl = '';
+      let updatedFactions = null;
+
+      if (target === 'mob_sprite') {
+        const dir = path.join(mobsAssetsDir, cleanId);
+        fs.mkdirSync(dir, { recursive: true });
+        destPath = path.join(dir, outName);
+        publicUrl = `/assets/mobs/${cleanId}/${outName}`;
+      } else if (target === 'mob_vfx') {
+        const dir = path.join(projAssetsDir, cleanId);
+        fs.mkdirSync(dir, { recursive: true });
+        destPath = path.join(dir, outName);
+        publicUrl = `/assets/projectiles/${cleanId}/${outName}`;
+      } else if (target === 'combo_link') {
+        const dir = path.join(projAssetsDir, 'combo');
+        fs.mkdirSync(dir, { recursive: true });
+        outName = `link_${cleanId}${ext}`;
+        destPath = path.join(dir, outName);
+        publicUrl = `/assets/projectiles/combo/${outName}`;
+      } else if (target === 'faction_emblem') {
+        const dir = path.join(ROOT_DIR, 'public', 'assets', 'brand');
+        fs.mkdirSync(dir, { recursive: true });
+        outName = `emblem_${cleanId}${ext}`;
+        destPath = path.join(dir, outName);
+        publicUrl = `/assets/brand/${outName}`;
+      }
+
+      fs.writeFileSync(destPath, buf);
+
+      if (target === 'faction_emblem') {
+        const fac = factionMaster.find((f) => f.id === cleanId);
+        if (fac) {
+          fac.emblemUrl = `${publicUrl}?t=${Date.now()}`;
+          syncFactionsInPlace();
+          writeJsonAtomic(FACTIONS_PATH, factionMaster);
+          updatedFactions = factionMaster;
+          if (ioInstance) ioInstance.emit('factions_master_updated', { factions: factionMaster });
+        }
+      }
+
+      const updatedSprites = reloadSprites();
+      const updatedVfx = getAvailableVfx();
+      if (ioInstance) {
+        ioInstance.emit('sprites_updated', {
+          availableSprites: updatedSprites,
+          availableVfx: updatedVfx,
+        });
+      }
+      res.json({
+        ok: true,
+        target,
+        id: cleanId,
+        filename: outName,
+        url: publicUrl,
+        sizeKb: Number((buf.length / 1024).toFixed(1)),
+        factions: updatedFactions,
+      });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
     }
@@ -549,7 +778,9 @@ function mountAdminRoutes(app, roomsMap, ioInstance = null) {
 
   app.post('/api/admin/reload-sprites', requireAdmin, (_req, res) => {
     const updated = reloadSprites();
-    res.json({ ok: true, count: Object.keys(updated).length });
+    const vfx = getAvailableVfx();
+    if (ioInstance) ioInstance.emit('sprites_updated', { availableSprites: updated, availableVfx: vfx });
+    res.json({ ok: true, count: Object.keys(updated).length, vfxUnits: Object.keys(vfx.units || {}).length });
   });
 
   // === Reports & Anti-Cheat ===

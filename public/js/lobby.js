@@ -302,8 +302,9 @@ function renderLobbyWaitUi() {
   const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
   const fLabel = document.getElementById('lwFactionLabel');
   if (fLabel) {
-    const fNames = { plant: 'Plant', zombie: 'Zombie', human: 'Human', robot: 'Robot', worm: 'Giant Worm' };
-    fLabel.innerHTML = `<span class="faction-emblem-sprite fac-${myFaction} fs-emblem-sm"></span> ${fNames[myFaction] || 'Human'}`;
+    const fObj = (factionsMaster || []).find((x) => x.id === myFaction);
+    const fName = fObj?.name || myFaction.charAt(0).toUpperCase() + myFaction.slice(1);
+    fLabel.innerHTML = `${typeof factionEmblemHtml === 'function' ? factionEmblemHtml(myFaction, 'sm') : ''} ${fName}`;
   }
 
   const modeEl = document.getElementById('lwModeOpts');
@@ -375,14 +376,20 @@ function renderLobbyWaitUi() {
   if (bossField && bossOpts) {
     bossField.style.display = lobbySelectedMode === 'raid' ? 'block' : 'none';
     bossOpts.innerHTML = '';
-    const activeBossId = draftSettings.raidBossId || 'boss_human_king_arthur';
-    for (const boss of [
-      { id: 'boss_human_king_arthur', label: '🛡️ Arthur (12k)' },
-      { id: 'boss_plant_worldtree_wyrm', label: '🌿 Yggdrasil (14k)' },
-      { id: 'boss_zombie_grave_behemoth', label: '☠️ Plague (13k)' },
-      { id: 'boss_robot_clockwork_leviathan', label: '⚙️ Chrono (16k)' },
-      { id: 'boss_worm_obsidian_magma_wyrm', label: '🌋 Magma Wyrm (15.5k)' },
-    ]) {
+    const bossPool = (Array.isArray(raidBossList) && raidBossList.length)
+      ? raidBossList.map((b) => ({
+          id: b.id,
+          label: `${b.label || b.name} (${((b.maxHp || 12000) / 1000).toFixed(b.maxHp % 1000 ? 1 : 0)}k)`,
+        }))
+      : [
+          { id: 'boss_human_king_arthur', label: '🛡️ Arthur (12k)' },
+          { id: 'boss_plant_worldtree_wyrm', label: '🌿 Yggdrasil (14k)' },
+          { id: 'boss_zombie_grave_behemoth', label: '☠️ Plague (13k)' },
+          { id: 'boss_robot_clockwork_leviathan', label: '⚙️ Chrono (16k)' },
+          { id: 'boss_worm_obsidian_magma_wyrm', label: '🌋 Magma Wyrm (15.5k)' },
+        ];
+    const activeBossId = draftSettings.raidBossId || bossPool[0]?.id || 'boss_human_king_arthur';
+    for (const boss of bossPool) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'opt-btn' + (activeBossId === boss.id ? ' active' : '');
@@ -426,8 +433,8 @@ function renderLobbyWaitUi() {
   if (dkOpts) {
     dkOpts.innerHTML = '';
     for (const opt of [
-      { id: 'faction', label: '🎯 1 Faksi (9)' },
-      { id: 'mix', label: '🎲 Mix (36)' },
+      { id: 'faction', label: '🎯 1 Faksi' },
+      { id: 'mix', label: `🎲 Mix (${mobs.length || 45})` },
     ]) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -734,11 +741,15 @@ function renderShopModalContent() {
       <span class="shop-sep">|</span>
       ${[
         ['all', 'Semua Faksi'],
-        ['plant', '<span class="faction-emblem-sprite fac-plant fs-emblem-sm"></span>'],
-        ['zombie', '<span class="faction-emblem-sprite fac-zombie fs-emblem-sm"></span>'],
-        ['human', '<span class="faction-emblem-sprite fac-human fs-emblem-sm"></span>'],
-        ['robot', '<span class="faction-emblem-sprite fac-robot fs-emblem-sm"></span>'],
-        ['worm', '<span class="faction-emblem-sprite fac-worm fs-emblem-sm"></span>'],
+        ...(factionsMaster && factionsMaster.length
+          ? factionsMaster.map((f) => [f.id, typeof factionEmblemHtml === 'function' ? factionEmblemHtml(f.id, 'sm') : (f.icon || f.name)])
+          : [
+              ['plant', '<span class="faction-emblem-sprite fac-plant fs-emblem-sm"></span>'],
+              ['zombie', '<span class="faction-emblem-sprite fac-zombie fs-emblem-sm"></span>'],
+              ['human', '<span class="faction-emblem-sprite fac-human fs-emblem-sm"></span>'],
+              ['robot', '<span class="faction-emblem-sprite fac-robot fs-emblem-sm"></span>'],
+              ['worm', '<span class="faction-emblem-sprite fac-worm fs-emblem-sm"></span>'],
+            ]),
       ].map(([id, lbl]) => `<button type="button" class="shop-pill${shopFactionFilter === id ? ' active' : ''}" onclick="setShopFactionFilter('${id}')">${lbl}</button>`).join('')}
     </div>
   `;

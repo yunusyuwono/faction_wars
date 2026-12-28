@@ -174,7 +174,122 @@ function refreshCurrentTab() {
 
 async function ensureMaster() {
   if (!cachedMaster) cachedMaster = await api('/api/admin/master');
+  syncNavCounts();
   return cachedMaster;
+}
+
+function syncNavCounts() {
+  if (!cachedMaster) return;
+  const fc = document.getElementById('navFacCount');
+  const mc = document.getElementById('navMobCount');
+  const bc = document.getElementById('navBossCount');
+  if (fc) fc.textContent = String((cachedMaster.factions || []).length);
+  if (mc) mc.textContent = String((cachedMaster.mobs || []).length);
+  if (bc) bc.textContent = String((cachedMaster.bosses || []).length);
+}
+
+function renderFacEmblem(id, size = 20) {
+  const f = (cachedMaster?.factions || []).find((x) => x.id === id);
+  if (f?.emblemUrl) {
+    return `<img src="${esc(f.emblemUrl)}" style="width:${size}px;height:${size}px;object-fit:contain;border-radius:4px;vertical-align:middle;" />`;
+  }
+  if (f?.emblemPos || FACTIONS.includes(id)) {
+    const pos = f?.emblemPos ? `background-position:${esc(f.emblemPos)};` : '';
+    return `<span class="fac-emb f-${esc(id)}" style="width:${size}px;height:${size}px;${pos}"></span>`;
+  }
+  return `<span style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:5px;font-size:${Math.max(11, Math.round(size * 0.65))}px;background:${esc(f?.bgTint || 'rgba(58,87,232,0.2)')};border:1px solid ${esc(f?.color || '#3a57e8')};vertical-align:middle;">${esc(f?.icon || '⚔️')}</span>`;
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(new Error('Gagal membaca file'));
+    r.readAsDataURL(file);
+  });
+}
+
+async function uploadDirectAsset(target, id, filename, file) {
+  if (!file) return;
+  if (file.size > 6 * 1024 * 1024) {
+    toast('Ukuran file maksimal 6 MB!', 'err');
+    return;
+  }
+  toast(`Mengupload ${filename}...`, 'ok');
+  try {
+    const dataUrl = await readFileAsDataUrl(file);
+    const outName = filename || file.name;
+    const r = await api('/api/admin/upload-asset', {
+      method: 'POST',
+      body: JSON.stringify({ target, id, filename: outName, dataUrl }),
+    });
+    if (!r.ok) {
+      toast(r.error || 'Upload gagal', 'err');
+      return;
+    }
+    if (r.factions && cachedMaster) cachedMaster.factions = r.factions;
+    cachedAssets = null;
+    toast(`✅ ${r.filename} (${r.sizeKb} KB) berhasil diupload!`, 'ok');
+    return r;
+  } catch (err) {
+    toast(err.message || 'Upload error', 'err');
+  }
+}
+
+function triggerQuickUpload(target, id, filename, cb) {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.webp,.png,.jpg,.jpeg';
+  inp.onchange = async () => {
+    const file = inp.files?.[0];
+    if (!file) return;
+    const extMatch = (file.name.match(/\.(webp|png|jpg|jpeg)$/i) || [])[0] || '.webp';
+    const finalName = filename ? filename.replace(/\.ext$/i, extMatch.toLowerCase()) : file.name.toLowerCase();
+    const res = await uploadDirectAsset(target, id, finalName, file);
+    if (res && typeof cb === 'function') cb(res);
+  };
+  inp.click();
+}
+
+async function openUnitAssetModal(id, name, isBoss = false) {
+  const slots = isBoss
+    ? [
+        { target: 'mob_sprite', file: 'idle.png', label: 'Sprite Idle (idle.png)', url: `/assets/mobs/${id}/idle.png` },
+        { target: 'mob_sprite', file: 'sheet25d.webp', label: 'Spritesheet 5×4 (sheet25d.webp)', url: `/assets/mobs/${id}/sheet25d.webp` },
+        { target: 'mob_vfx', file: 'attack1_strip.webp', label: 'Boss Attack 1 Strip (attack1_strip.webp)', url: `/assets/projectiles/${id}/attack1_strip.webp` },
+        { target: 'mob_vfx', file: 'attack2_strip.webp', label: 'Boss Attack 2 Strip (attack2_strip.webp)', url: `/assets/projectiles/${id}/attack2_strip.webp` },
+        { target: 'mob_vfx', file: 'ult_strip.webp', label: 'Boss Ult Strip (ult_strip.webp)', url: `/assets/projectiles/${id}/ult_strip.webp` },
+        { target: 'mob_vfx', file: 'proj.png', label: 'Proyektil (proj.png)', url: `/assets/projectiles/${id}/proj.png` },
+        { target: 'mob_vfx', file: 'impact.png', label: 'Impact (impact.png)', url: `/assets/projectiles/${id}/impact.png` },
+        { target: 'mob_vfx', file: 'wave.png', label: 'Wave Aura (wave.png)', url: `/assets/projectiles/${id}/wave.png` },
+      ]
+    : [
+        { target: 'mob_sprite', file: 'idle.png', label: 'Sprite Idle (idle.png)', url: `/assets/mobs/${id}/idle.png` },
+        { target: 'mob_sprite', file: 'sheet25d.webp', label: 'Spritesheet 5×4 (sheet25d.webp)', url: `/assets/mobs/${id}/sheet25d.webp` },
+        { target: 'mob_vfx', file: 'vfx_strip.webp', label: 'VFX Strip 4-Frame (vfx_strip.webp)', url: `/assets/projectiles/${id}/vfx_strip.webp` },
+        { target: 'mob_vfx', file: 'proj.png', label: 'Proyektil / Slash (proj.png)', url: `/assets/projectiles/${id}/proj.png` },
+        { target: 'mob_vfx', file: 'impact.png', label: 'Impact (impact.png)', url: `/assets/projectiles/${id}/impact.png` },
+        { target: 'mob_vfx', file: 'crit_proj.png', label: 'Crit Proyektil (crit_proj.png)', url: `/assets/projectiles/${id}/crit_proj.png` },
+        { target: 'mob_vfx', file: 'crit_impact.png', label: 'Crit Impact (crit_impact.png)', url: `/assets/projectiles/${id}/crit_impact.png` },
+        { target: 'mob_vfx', file: 'wave.png', label: 'Wave Aura (wave.png)', url: `/assets/projectiles/${id}/wave.png` },
+      ];
+  const ts = Date.now();
+  const cards = slots.map((s) => `
+    <div class="media-card" style="padding:10px;gap:8px;">
+      <div style="font-size:12px;font-weight:700;">${esc(s.label)}</div>
+      <div style="height:64px;display:flex;align-items:center;justify-content:center;background:#111827;border-radius:8px;overflow:hidden;">
+        <img src="${s.url}?t=${ts}" style="max-width:100%;max-height:60px;object-fit:contain;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" />
+        <span style="display:none;font-size:11px;color:#94a3b8;">Belum ada file</span>
+      </div>
+      <button type="button" class="btn btn-primary" style="font-size:11px;padding:6px 10px;" onclick="triggerQuickUpload('${s.target}','${esc(id)}','${s.file}',()=>openUnitAssetModal('${esc(id)}','${esc(name)}',${isBoss}))">📤 Upload ${esc(s.file)}</button>
+    </div>`).join('');
+
+  openModal(
+    `📤 Upload Aset: ${name} (${id})`,
+    `<p style="font-size:12px;color:var(--hp-muted);margin:0;">File langsung disimpan ke server &amp; otomatis aktif di semua tab pemain (tanpa restart / edit kode). Maks 6 MB per file.</p>
+     <div class="media-grid" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr));">${cards}</div>`,
+    `<button class="btn" onclick="closeModal();refreshCurrentTab()">Selesai</button>`
+  );
 }
 async function ensureConfig() {
   if (!cachedConfig) cachedConfig = (await api('/api/admin/game-config')).config;
@@ -215,16 +330,17 @@ async function sendBroadcast() {
 async function renderOverview() {
   const box = document.getElementById('tabContent');
   box.innerHTML = '<div class="card"><div class="card-body">Memuat ringkasan server...</div></div>';
-  const d = await api('/api/admin/overview');
+  const [d] = await Promise.all([api('/api/admin/overview'), ensureMaster()]);
   document.getElementById('dbBadge').textContent = `DB: ${d.dbMode.toUpperCase()}`;
   const t = d.totals;
   const a = d.assetSummary || {};
   const fw = d.aiProfile?.factionWins || {};
   const maxFw = Math.max(1, ...Object.values(fw));
-  const bars = FACTIONS.map((f) => {
+  const facList = getDynamicFactions();
+  const bars = (facList.length ? facList : FACTIONS).map((f) => {
     const v = fw[f] || 0;
     return `<div class="bar-row">
-      <span style="width:94px;display:flex;align-items:center;gap:6px;text-transform:capitalize;font-weight:700;"><span class="fac-emb f-${f}"></span>${f}</span>
+      <span style="width:110px;display:flex;align-items:center;gap:6px;text-transform:capitalize;font-weight:700;">${renderFacEmblem(f, 20)}${esc(f)}</span>
       <div class="bar-track"><div class="bar-fill" style="width:${(v/maxFw)*100}%"></div></div>
       <b style="width:36px;text-align:right;">${v}</b>
     </div>`;
@@ -360,8 +476,10 @@ async function renderFactions() {
       <div style="font-size:12px;color:var(--hp-muted);">${esc(f.desc || '-')}</div>
       <div style="font-size:11px;"><b>Ult (${esc(f.ultType)}):</b> ${esc(f.ultTitle)} • CD ${f.ultCooldown}s</div>
       <div style="display:flex;flex-wrap:wrap;gap:4px;">${(f.traits||[]).map((t)=>`<span class="pill pill-primary">${esc(t)}</span>`).join('')}</div>
-      <div style="display:flex;gap:6px;margin-top:auto;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;">
         <button class="btn btn-primary" style="flex:1;" onclick='openFactionModal(${JSON.stringify(f).replace(/'/g, "&apos;")})'>✏️ Edit</button>
+        <button class="btn" title="Upload Emblem Faksi" onclick="triggerQuickUpload('faction_emblem','${esc(f.id)}','emblem_${esc(f.id)}.ext',()=>renderFactions())">🖼️ Emblem</button>
+        <button class="btn" title="Upload Combo Link Beam" onclick="triggerQuickUpload('combo_link','${esc(f.id)}','link_${esc(f.id)}.ext',()=>renderFactions())">🔗 Beam</button>
         <button class="btn btn-danger" onclick="deleteFaction('${esc(f.id)}')">🗑️</button>
       </div>
     </div>`;
@@ -471,14 +589,18 @@ async function renderMobs() {
     const rarPill = m.rarity === 'legendary' ? 'pill-warning' : m.rarity === 'rare' ? 'pill-info' : 'pill-muted';
     return `<tr>
       <td><div class="mob-cell"><img class="mob-thumb" src="/assets/mobs/${m.id}/idle.png" alt="" onerror="this.style.opacity=0.2" /><div><b>${esc(m.name)}</b><div style="font-size:11px;color:var(--hp-muted)">${esc(m.id)}</div></div></div></td>
-      <td><span class="fac-emb f-${m.faction}"></span> ${m.faction}</td>
+      <td>${renderFacEmblem(m.faction, 18)} ${esc(m.faction)}</td>
       <td><span class="pill ${rarPill}">${m.rarity}</span></td>
       <td><b>${m.base_cost}</b></td>
       <td>${m.base_hp}</td>
       <td>${m.base_damage} <span style="font-size:11px;color:var(--hp-muted)">(${dps}/s)</span></td>
       <td>${m.range_type} ${m.min_range}-${m.max_range}${(m.lane_spread||0)>0?` ↕${m.lane_spread*2+1}L`:''}</td>
       <td>${(m.tags || []).map((t) => `<span class="pill pill-primary">${t}</span>`).join(' ')}</td>
-      <td><button class="btn btn-primary" onclick="openMobEditor('${m.id}')">✏️ Edit</button></td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-primary" onclick="openMobEditor('${m.id}')">✏️</button>
+        <button class="btn" title="Upload Sprite & VFX" onclick="openUnitAssetModal('${esc(m.id)}','${esc(m.name)}',false)">📤</button>
+        <button class="btn btn-danger" title="Hapus Mob" onclick="deleteMob('${esc(m.id)}')">🗑️</button>
+      </td>
     </tr>`;
   }).join('');
 
@@ -488,7 +610,7 @@ async function renderMobs() {
         <div class="filter-bar">
           <select class="hp-select" style="width:150px;" onchange="mobFactionFilter=this.value;renderMobs()">
             <option value="all">Semua Faksi</option>
-            ${(cachedMaster?.factions?.map((x)=>x.id) || FACTIONS).map((f) => `<option value="${f}"${mobFactionFilter===f?' selected':''}>${f.toUpperCase()}</option>`).join('')}
+            ${(getDynamicFactions().length ? getDynamicFactions() : FACTIONS).map((f) => `<option value="${f}"${mobFactionFilter===f?' selected':''}>${f.toUpperCase()}</option>`).join('')}
           </select>
           <select class="hp-select" style="width:140px;" onchange="mobRarityFilter=this.value;renderMobs()">
             <option value="all">Semua Rarity</option>
@@ -496,7 +618,10 @@ async function renderMobs() {
           </select>
           <span class="pill pill-muted">${list.length} mob</span>
         </div>
-        <button class="btn" onclick="downloadCsv('mobs')">⬇️ Export CSV</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="openNewMobModal()">+ Tambah Mob Baru</button>
+          <button class="btn" onclick="downloadCsv('mobs')">⬇️ Export CSV</button>
+        </div>
       </div>
       <div class="card-body" style="padding:0;">
         <table class="hp-table">
@@ -505,6 +630,76 @@ async function renderMobs() {
         </table>
       </div>
     </div>`;
+}
+
+function openNewMobModal() {
+  const facs = getDynamicFactions().length ? getDynamicFactions() : FACTIONS;
+  const tagChecks = UNIVERSAL_TAGS.map((t) => `<label class="chk-pill"><input type="checkbox" name="nmTag" value="${t}"/> ${t}</label>`).join('');
+  const vsChecks = UNIVERSAL_TAGS.map((t) => `<label class="chk-pill"><input type="checkbox" name="nmVs" value="${t}"/> ${t}</label>`).join('');
+  openModal(
+    '+ Tambah Mob Baru',
+    `<div class="form-grid">
+       <div class="field"><label>Mob ID (huruf kecil + _)</label><input id="nm_id" class="hp-input" placeholder="cth: military_rifleman" /></div>
+       <div class="field"><label>Nama Mob</label><input id="nm_name" class="hp-input" placeholder="cth: Rifleman" /></div>
+       <div class="field"><label>Faksi</label><select id="nm_faction" class="hp-select">${facs.map((f)=>`<option${mobFactionFilter===f?' selected':''}>${f}</option>`).join('')}</select></div>
+       <div class="field"><label>Rarity</label><select id="nm_rarity" class="hp-select">${['common','rare','legendary'].map((r)=>`<option>${r}</option>`).join('')}</select></div>
+       <div class="field"><label>Range Type</label><select id="nm_rtype" class="hp-select">${['melee','short','mid','long'].map((r)=>`<option>${r}</option>`).join('')}</select></div>
+       <div class="field"><label>Base Cost</label><input id="nm_cost" class="hp-input" type="number" value="65" /></div>
+       <div class="field"><label>Base HP</label><input id="nm_hp" class="hp-input" type="number" value="240" /></div>
+       <div class="field"><label>Base Damage</label><input id="nm_dmg" class="hp-input" type="number" value="28" /></div>
+       <div class="field"><label>Attack CD (s)</label><input id="nm_acd" class="hp-input" type="number" step="0.05" value="1.0" /></div>
+       <div class="field"><label>Move Speed</label><input id="nm_spd" class="hp-input" type="number" step="0.05" value="0.7" /></div>
+       <div class="field"><label>Spawn CD (s)</label><input id="nm_scd" class="hp-input" type="number" step="0.1" value="3.0" /></div>
+       <div class="field"><label>Min Range</label><input id="nm_minr" class="hp-input" type="number" value="0" /></div>
+       <div class="field"><label>Max Range</label><input id="nm_maxr" class="hp-input" type="number" value="1" /></div>
+       <div class="field"><label>Lane Spread</label><input id="nm_ls" class="hp-input" type="number" value="0" /></div>
+     </div>
+     <div class="field"><label>Universal Trait Tags Unit</label><div class="checkbox-row">${tagChecks}</div></div>
+     <div class="field"><label>Strong vs Tags</label><div class="checkbox-row">${vsChecks}</div></div>
+     <p style="font-size:12px;color:var(--hp-muted);margin:0;">Setelah mob dibuat, folder sprite &amp; proyektil otomatis disiapkan — langsung klik tombol 📤 untuk upload gambar!</p>`,
+    `<button class="btn" onclick="closeModal()">Batal</button>
+     <button class="btn btn-primary" onclick="createMob()">✅ Buat Mob</button>`
+  );
+}
+
+async function createMob() {
+  const payload = {
+    id: document.getElementById('nm_id').value.trim(),
+    name: document.getElementById('nm_name').value.trim(),
+    faction: document.getElementById('nm_faction').value,
+    rarity: document.getElementById('nm_rarity').value,
+    range_type: document.getElementById('nm_rtype').value,
+    base_cost: document.getElementById('nm_cost').value,
+    base_hp: document.getElementById('nm_hp').value,
+    base_damage: document.getElementById('nm_dmg').value,
+    attack_cooldown: document.getElementById('nm_acd').value,
+    move_speed: document.getElementById('nm_spd').value,
+    spawn_cooldown: document.getElementById('nm_scd').value,
+    min_range: document.getElementById('nm_minr').value,
+    max_range: document.getElementById('nm_maxr').value,
+    lane_spread: document.getElementById('nm_ls').value,
+    tags: Array.from(document.querySelectorAll('input[name="nmTag"]:checked')).map((i) => i.value),
+    strong_vs_tags: Array.from(document.querySelectorAll('input[name="nmVs"]:checked')).map((i) => i.value),
+  };
+  const r = await api('/api/admin/mobs', { method: 'POST', body: JSON.stringify(payload) });
+  if (r.ok) {
+    cachedMaster.mobs = r.mobs;
+    cachedAssets = null;
+    syncNavCounts();
+    toast(`Mob "${r.mob.name}" dibuat! Silakan upload asetnya.`, 'ok');
+    openUnitAssetModal(r.mob.id, r.mob.name, false);
+  } else toast(r.error || 'Gagal membuat mob', 'err');
+}
+
+async function deleteMob(mobId) {
+  if (!confirm(`Hapus mob "${mobId}" dari data/mobs.json?`)) return;
+  const r = await api(`/api/admin/mobs/${encodeURIComponent(mobId)}`, { method: 'DELETE' });
+  if (r.ok) {
+    cachedMaster.mobs = r.mobs;
+    syncNavCounts();
+    toast(`Mob ${mobId} dihapus`, 'ok');
+    renderMobs();
+  } else toast(r.error || 'Gagal menghapus mob', 'err');
 }
 
 function openMobEditor(mobId) {
@@ -547,7 +742,8 @@ function openMobEditor(mobId) {
      </div>
      <div class="field"><label>Universal Trait Tags Unit</label><div class="checkbox-row">${tagChecks}</div></div>
      <div class="field"><label>Strong vs Tags</label><div class="checkbox-row">${vsChecks}</div></div>`,
-    `<button class="btn" onclick="closeModal()">Batal</button>
+    `<button class="btn" onclick="openUnitAssetModal('${esc(m.id)}','${esc(m.name)}',false)">📤 Upload Aset</button>
+     <button class="btn" onclick="closeModal()">Batal</button>
      <button class="btn btn-primary" onclick="saveMobEdit('${m.id}')">💾 Simpan ke mobs.json</button>`
   );
 }
@@ -580,30 +776,111 @@ async function saveMobEdit(mobId) {
   else toast(r.error || 'Gagal menyimpan mob', 'err');
 }
 
-// === 4. RAID BOSSES ===
+// === 4. RAID BOSSES CRUD ===
 async function renderBosses() {
   const d = await ensureMaster();
   const a = await ensureAssets();
   const cards = d.bosses.map((b) => {
     const ba = a.bossAssets.find((x) => x.id === b.id);
     const vfxImgs = (ba?.vfx || []).map((f) => `<div style="font-size:10px;color:var(--hp-muted);">${f.name} (${f.sizeKb} KB)<img class="strip-preview" src="/assets/projectiles/${b.id}/${f.name}" /></div>`).join('');
+    const hpVal = b.maxHp ?? b.hp ?? 12000;
     return `<div class="media-card">
       <div style="display:flex;align-items:center;gap:12px;">
-        <img src="/assets/mobs/${b.id}/idle.png" style="width:68px;height:68px;object-fit:contain;background:#131a26;border-radius:10px;padding:4px;" />
-        <div>
-          <b>${esc(b.label || b.id)}</b>
-          <div style="font-size:11px;color:var(--hp-muted);"><span class="fac-emb f-${b.faction}"></span> ${b.faction}</div>
+        <img src="/assets/mobs/${b.id}/idle.png" style="width:68px;height:68px;object-fit:contain;background:#131a26;border-radius:10px;padding:4px;" onerror="this.style.opacity=0.25" />
+        <div style="flex:1;min-width:0;">
+          <b>${esc(b.label || b.name || b.id)}</b>
+          <div style="font-size:11px;color:var(--hp-muted);">${renderFacEmblem(b.faction, 16)} ${esc(b.faction)} • <code>${esc(b.id)}</code></div>
           <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;">
-            <span class="pill pill-danger">❤️ ${b.hp}</span>
+            <span class="pill pill-danger">❤️ ${hpVal.toLocaleString('id-ID')}</span>
             <span class="pill pill-warning">⚔️ ${b.damage}</span>
+            <span class="pill pill-info">Rng ${b.range ?? 3}</span>
           </div>
         </div>
       </div>
-      <div style="font-size:11px;color:var(--hp-muted);"><b>Mini-Bosses:</b> ${(b.miniBosses||[]).join(', ')}</div>
+      <div style="font-size:11px;color:var(--hp-muted);"><b>Mini-Bosses:</b> ${(b.miniBosses||[]).join(', ') || '-'}</div>
       <div style="display:flex;flex-direction:column;gap:6px;">${vfxImgs}</div>
+      <div style="display:flex;gap:6px;margin-top:auto;">
+        <button class="btn btn-primary" style="flex:1;" onclick='openBossModal(${JSON.stringify(b).replace(/'/g, "&apos;")})'>✏️ Edit</button>
+        <button class="btn" title="Upload Boss Sprite & VFX" onclick="openUnitAssetModal('${esc(b.id)}','${esc(b.name || b.id)}',true)">📤 Aset</button>
+        <button class="btn btn-danger" onclick="deleteBoss('${esc(b.id)}')">🗑️</button>
+      </div>
     </div>`;
   }).join('');
-  document.getElementById('tabContent').innerHTML = `<div class="card"><div class="card-header"><h3>5 Co-op Raid Bosses &amp; VFX Strips</h3></div><div class="card-body"><div class="media-grid">${cards}</div></div></div>`;
+  document.getElementById('tabContent').innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <h3>Co-op Raid Bosses (${d.bosses.length})</h3>
+        <button class="btn btn-primary" onclick="openBossModal(null)">+ Tambah Boss Baru</button>
+      </div>
+      <div class="card-body"><div class="media-grid">${cards}</div></div>
+    </div>`;
+}
+
+function openBossModal(item) {
+  const facs = getDynamicFactions().length ? getDynamicFactions() : FACTIONS;
+  const b = item || {
+    id: '', name: '', label: '', faction: facs[0] || 'human', fallbackMobId: '',
+    maxHp: 14000, damage: 165, range: 3, speed: 0.32,
+    earlyMobs: [], midMobs: [], lateMobs: [], miniBosses: [],
+  };
+  openModal(
+    `${item ? 'Edit' : 'Tambah'} Raid Boss`,
+    `<div class="form-grid">
+      <div class="field"><label>Boss ID (awalan boss_)</label><input id="bs_id" class="hp-input" value="${esc(b.id)}" ${item?'readonly':''} placeholder="boss_military_tank" /></div>
+      <div class="field"><label>Nama Boss</label><input id="bs_name" class="hp-input" value="${esc(b.name)}" placeholder="Iron Juggernaut" /></div>
+      <div class="field"><label>Label Pendek (Lobby)</label><input id="bs_label" class="hp-input" value="${esc(b.label)}" placeholder="🛡️ Iron Tank (Military)" /></div>
+      <div class="field"><label>Faksi</label><select id="bs_fac" class="hp-select">${facs.map((f)=>`<option${b.faction===f?' selected':''}>${f}</option>`).join('')}</select></div>
+      <div class="field"><label>Fallback Mob ID</label><input id="bs_fb" class="hp-input" value="${esc(b.fallbackMobId || '')}" placeholder="opsional" /></div>
+      <div class="field"><label>Max HP</label><input id="bs_hp" class="hp-input" type="number" value="${b.maxHp ?? 14000}" /></div>
+      <div class="field"><label>Damage</label><input id="bs_dmg" class="hp-input" type="number" value="${b.damage ?? 165}" /></div>
+      <div class="field"><label>Range (blok)</label><input id="bs_rng" class="hp-input" type="number" value="${b.range ?? 3}" /></div>
+      <div class="field"><label>Move Speed</label><input id="bs_spd" class="hp-input" type="number" step="0.02" value="${b.speed ?? 0.32}" /></div>
+    </div>
+    <div class="field"><label>Early Wave Mobs (koma)</label><input id="bs_early" class="hp-input" value="${esc((b.earlyMobs||[]).join(', '))}" /></div>
+    <div class="field"><label>Mid Wave Mobs (koma)</label><input id="bs_mid" class="hp-input" value="${esc((b.midMobs||[]).join(', '))}" /></div>
+    <div class="field"><label>Late Wave Mobs (koma)</label><input id="bs_late" class="hp-input" value="${esc((b.lateMobs||[]).join(', '))}" /></div>
+    <div class="field"><label>Mini-Bosses (koma)</label><input id="bs_mini" class="hp-input" value="${esc((b.miniBosses||[]).join(', '))}" /></div>`,
+    `<button class="btn" onclick="closeModal()">Batal</button>
+     <button class="btn btn-primary" onclick="saveBoss()">💾 Simpan Boss</button>`
+  );
+}
+
+async function saveBoss() {
+  const payload = {
+    id: document.getElementById('bs_id').value.trim(),
+    name: document.getElementById('bs_name').value.trim(),
+    label: document.getElementById('bs_label').value.trim(),
+    faction: document.getElementById('bs_fac').value,
+    fallbackMobId: document.getElementById('bs_fb').value.trim(),
+    maxHp: Number(document.getElementById('bs_hp').value),
+    damage: Number(document.getElementById('bs_dmg').value),
+    range: Number(document.getElementById('bs_rng').value),
+    speed: Number(document.getElementById('bs_spd').value),
+    earlyMobs: document.getElementById('bs_early').value,
+    midMobs: document.getElementById('bs_mid').value,
+    lateMobs: document.getElementById('bs_late').value,
+    miniBosses: document.getElementById('bs_mini').value,
+  };
+  const r = await api('/api/admin/bosses', { method: 'POST', body: JSON.stringify(payload) });
+  if (r.ok) {
+    cachedMaster.bosses = r.bosses;
+    cachedAssets = null;
+    syncNavCounts();
+    toast(`Boss "${r.boss.name}" tersimpan!`, 'ok');
+    closeModal();
+    renderBosses();
+  } else toast(r.error || 'Gagal menyimpan boss', 'err');
+}
+
+async function deleteBoss(id) {
+  if (!confirm(`Hapus Raid Boss "${id}"?`)) return;
+  const r = await api(`/api/admin/bosses/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (r.ok) {
+    cachedMaster.bosses = r.bosses;
+    syncNavCounts();
+    toast(`Boss ${id} dihapus`, 'ok');
+    renderBosses();
+  } else toast(r.error || 'Gagal menghapus boss', 'err');
 }
 
 // === 5. SKILLS & COMBINATIONS CRUD ===
@@ -655,7 +932,7 @@ function openComboModal(group, item) {
     `<div class="form-grid">
       <div class="field"><label>ID</label><input id="cb_id" class="hp-input" value="${esc(c.id)}" ${item?'readonly':''} placeholder="human_new_combo" /></div>
       <div class="field"><label>Nama</label><input id="cb_name" class="hp-input" value="${esc(c.name)}" /></div>
-      <div class="field"><label>Faksi</label><select id="cb_fac" class="hp-select"><option value="">universal</option>${FACTIONS.map((f)=>`<option value="${f}"${c.faction===f?' selected':''}>${f}</option>`).join('')}</select></div>
+      <div class="field"><label>Faksi</label><select id="cb_fac" class="hp-select"><option value="">universal</option>${(getDynamicFactions().length ? getDynamicFactions() : FACTIONS).map((f)=>`<option value="${f}"${c.faction===f?' selected':''}>${f}</option>`).join('')}</select></div>
       <div class="field"><label>Color Hex</label><input id="cb_col" class="hp-input" value="${esc(c.color || '#3a57e8')}" /></div>
       <div class="field"><label>DMG Bonus (0.12 = 12%)</label><input id="cb_dmg" class="hp-input" type="number" step="0.01" value="${c.dmgBonus || 0}" /></div>
       <div class="field"><label>Atk Speed Bonus</label><input id="cb_aspd" class="hp-input" type="number" step="0.01" value="${c.atkSpeedBonus || 0}" /></div>
@@ -806,7 +1083,7 @@ function openShopModal(item) {
       <div class="field"><label>Kategori</label><select id="si_cat" class="hp-select">${['emote','frame','banner','title','tile_border','bundle'].map((k)=>`<option${c.category===k?' selected':''}>${k}</option>`).join('')}</select></div>
       <div class="field"><label>Jenis Bayar</label><select id="si_cur" class="hp-select"><option value="coin"${c.currency==='coin'?' selected':''}>Koin Trials</option><option value="idr"${c.currency==='idr'?' selected':''}>QRIS Rupiah</option></select></div>
       <div class="field"><label>Harga</label><input id="si_pr" class="hp-input" type="number" value="${c.price}" /></div>
-      <div class="field"><label>Faksi</label><select id="si_fac" class="hp-select"><option value="all">all</option>${FACTIONS.map((f)=>`<option${c.faction===f?' selected':''}>${f}</option>`).join('')}</select></div>
+      <div class="field"><label>Faksi</label><select id="si_fac" class="hp-select"><option value="all">all</option>${(getDynamicFactions().length ? getDynamicFactions() : FACTIONS).map((f)=>`<option${c.faction===f?' selected':''}>${f}</option>`).join('')}</select></div>
       <div class="field"><label>Lock Rank Tier</label><select id="si_tier" class="hp-select"><option value="">Terbuka Semua</option>${TIERS.map((t)=>`<option${c.requiredTier===t?' selected':''}>${t}</option>`).join('')}</select></div>
       <div class="field"><label>Skor Laris</label><input id="si_pop" class="hp-input" type="number" value="${c.popularity || 50}" /></div>
     </div>`,
