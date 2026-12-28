@@ -555,6 +555,7 @@
         }
         el.style.left = `${((u.col + 0.5) / cols) * 100}%`;
         el.style.top = `${((u.row + 0.5) / rows) * 100}%`;
+        el.classList.toggle('top-row', u.row === 0);
         // 2.5D painter's algorithm depth sort: lower lane units stand in front of upper lanes
         el.style.zIndex = String(10 + Math.round(u.row * 4) + (u.isBoss ? 8 : u.isLegendary ? 2 : 0));
         const inSpawnZone = u.team === 1 ? Math.round(u.col) <= 3 : Math.round(u.col) >= 16;
@@ -701,6 +702,11 @@
         }
         overlay.classList.add('show');
         renderScorecard(state.stats);
+        const btnRetSet = document.getElementById('btnReturnMatchSettings');
+        if (btnRetSet) {
+          const isMultiplayer = gameMode === 'raid' || !draftSettings?.aiLevel;
+          btnRetSet.textContent = isMultiplayer ? `⚙️ Pengaturan Room (${currentRoomCode})` : '⚙️ Pengaturan Match';
+        }
         // Victory Faction Emblem Showcase ("<FACTION> WIN!")
         const winEmbEl = document.getElementById('winnerEmblemShowcase');
         if (winEmbEl) {

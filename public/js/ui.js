@@ -238,7 +238,7 @@
       }
     }
 
-    document.getElementById('btnArena').addEventListener('click', () => {
+    document.getElementById('btnArena')?.addEventListener('click', () => {
       const idx = ARENA_THEMES.findIndex((t) => t.id === currentArenaTheme);
       const next = ARENA_THEMES[(idx + 1) % ARENA_THEMES.length];
       applyArenaTheme(next.id, true);
@@ -248,7 +248,7 @@
     applyArenaTheme(currentArenaTheme, false);
 
     const settingsOverlayEl = document.getElementById('settingsOverlay');
-    document.getElementById('btnSettings').addEventListener('click', () => {
+    document.getElementById('btnSettings')?.addEventListener('click', () => {
       renderSettingButtons();
       renderAiButtons();
       renderArenaButtons();
@@ -337,25 +337,58 @@
       }
       const s1 = stats[1];
       const s2 = stats[2];
-      const p2Label = gameMode === 'raid' ? 'BOSS' : 'P2';
-      const rows = [
-        ['Kills', s1.kills, s2.kills],
-        ['Total Dmg', s1.totalDamage, s2.totalDamage],
-        ['Crits', s1.crits, s2.crits],
-        ['Reactions', s1.reactions, s2.reactions],
-        ['Chests', s1.chestsCollected, s2.chestsCollected],
-        ['Ults', s1.ultsUsed, s2.ultsUsed],
-        ['Max Combo', `×${s1.maxCombo}`, `×${s2.maxCombo}`],
-        ['MVP Unit', getMvpMobName(s1.byMob), getMvpMobName(s2.byMob)],
+      const p1Label = roomPlayerNames[1] || 'P1';
+      const p2Label = gameMode === 'raid' ? 'BOSS' : (draftSettings?.aiLevel ? 'AI' : (roomPlayerNames[2] || 'P2'));
+      const metrics = [
+        ['Kills', s1.kills || 0, s2.kills || 0],
+        ['Total Dmg', s1.totalDamage || 0, s2.totalDamage || 0],
+        ['Crits', s1.crits || 0, s2.crits || 0],
+        ['Reactions', s1.reactions || 0, s2.reactions || 0],
+        ['Chests', s1.chestsCollected || 0, s2.chestsCollected || 0],
+        ['Ults', s1.ultsUsed || 0, s2.ultsUsed || 0],
+        ['Max Combo', s1.maxCombo || 0, s2.maxCombo || 0],
       ];
+      const rowsHtml = metrics.map(([lbl, v1, v2]) => {
+        const sum = Math.max(1, v1 + v2);
+        const w1 = v1 + v2 === 0 ? 50 : Math.round((v1 / sum) * 100);
+        const w2 = 100 - w1;
+        const txt1 = lbl === 'Max Combo' ? `×${v1}` : v1.toLocaleString('id-ID');
+        const txt2 = lbl === 'Max Combo' ? `×${v2}` : v2.toLocaleString('id-ID');
+        return `<div class="go-stat-row">
+          <div class="go-stat-nums">
+            <span class="p1-val">${txt1}</span>
+            <span class="mid-lbl">${lbl}</span>
+            <span class="p2-val">${txt2}</span>
+          </div>
+          <div class="go-stat-bar">
+            <div class="b1" style="width:${w1}%"></div>
+            <div class="b2" style="width:${w2}%"></div>
+          </div>
+        </div>`;
+      }).join('');
       box.innerHTML = `
-        <table class="scorecard-table">
-          <thead><tr><th>Statistik</th><th class="p1-col">P1</th><th class="p2-col">${p2Label}</th></tr></thead>
-          <tbody>
-            ${rows.map(([k, v1, v2]) => `<tr><td>${k}</td><td class="p1-col">${v1}</td><td class="p2-col">${v2}</td></tr>`).join('')}
-          </tbody>
-        </table>
+        <div class="go-stat-nums" style="margin-bottom:4px;font-size:11px;">
+          <span class="p1-val">🟢 ${p1Label}</span>
+          <span class="mid-lbl">VS</span>
+          <span class="p2-val">${p2Label} 🔴</span>
+        </div>
+        ${rowsHtml}
+        <div class="go-mvp-row">
+          <div class="go-mvp-box"><span style="color:#86efac;">MVP ${p1Label}</span><b>${getMvpMobName(s1.byMob)}</b></div>
+          <div class="go-mvp-box"><span style="color:#fca5a5;">MVP ${p2Label}</span><b>${getMvpMobName(s2.byMob)}</b></div>
+        </div>
       `;
+    }
+
+    function rematchSameSettings() {
+      const payload = {
+        ...draftSettings,
+        gameMode,
+        deckMode,
+        p1Faction: teamFactions[1],
+        p2Faction: teamFactions[2],
+      };
+      socket.emit('restart_game', payload);
     }
 
     let factionSelectShouldRestart = false;
@@ -729,7 +762,17 @@
       }
     }
 
-    document.getElementById('btnFullscreen').addEventListener('click', async () => {
+    // Hide Fullscreen button when already running as an installed PWA
+    (function syncFullscreenBtnVisibility() {
+      const btn = document.getElementById('btnFullscreen');
+      if (!btn) return;
+      const isInstalled =
+        window.matchMedia?.('(display-mode: standalone)')?.matches ||
+        window.navigator.standalone === true;
+      if (isInstalled) btn.style.display = 'none';
+    })();
+
+    document.getElementById('btnFullscreen')?.addEventListener('click', async () => {
       if (document.fullscreenElement) {
         try { await document.exitFullscreen(); } catch {}
       } else {

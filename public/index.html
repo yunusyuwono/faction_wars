@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css?v=20261229e" />
+  <link rel="stylesheet" href="/css/main.css?v=20261229f" />
 </head>
 <body>
   <!-- Animated Splash Screen -->
@@ -91,6 +91,13 @@
       <span>Equal-Footing PvP</span>
     </div>
   </div>
+  <!-- Room Code pinned at the very top edge (never crowds battle topbar!) -->
+  <button
+    id="btnRoom"
+    class="room-code-top-notch"
+    title="Kelola Room / Kode Kamar"
+  >🔑 MAIN</button>
+
   <div class="topbar">
     <div class="team-stat">
       <span class="team-label-p1">P1</span>
@@ -100,21 +107,8 @@
     </div>
 
     <div class="center-status">
-      <button
-        id="btnRoom"
-        class="timer-pill"
-        style="cursor:pointer"
-        title="Kelola Room / Kode Kamar"
-      >🔑 MAIN</button>
       <div class="timer-pill" id="timerPill">00:00</div>
       <div class="status-badge" id="statusBadge">Menghubungkan...</div>
-      <button
-        id="btnArena"
-        class="icon-btn"
-        title="Ganti Arena Background"
-        aria-label="Ganti Arena"
-        data-icon="map"
-      ></button>
       <button
         id="btnDex"
         class="icon-btn"
@@ -144,13 +138,6 @@
         title="Suara"
         aria-label="Suara"
         data-icon="sound"
-      ></button>
-      <button
-        id="btnSettings"
-        class="icon-btn"
-        title="Pengaturan Match"
-        aria-label="Pengaturan"
-        data-icon="gear"
       ></button>
       <button
         id="btnReload"
@@ -519,14 +506,26 @@
     </div>
   </div>
 
-  <!-- Game Over Overlay -->
+  <!-- Game Over Overlay (Side-by-Side Gaming Victory/Defeat Card!) -->
   <div id="gameOverOverlay" class="overlay">
-    <div id="winnerEmblemShowcase" class="winner-emblem-showcase" style="display:none;"></div>
-    <h2 id="winnerText">Game Over</h2>
-    <p id="winnerSub">Pertandingan selesai.</p>
-    <div id="scorecardBox" class="scorecard-box"></div>
-    <div id="matchRewardBox" class="match-reward-box"></div>
-    <button class="primary-btn" onclick="socket.emit('return_to_lobby')">Main Lagi</button>
+    <div class="go-shell">
+      <div class="go-grid">
+        <div class="go-left">
+          <div id="winnerEmblemShowcase" class="winner-emblem-showcase" style="display:none;"></div>
+          <h2 id="winnerText">Game Over</h2>
+          <p id="winnerSub">Pertandingan selesai.</p>
+          <div id="matchRewardBox" class="match-reward-box"></div>
+        </div>
+        <div class="go-right">
+          <div class="go-stats-head">📊 STATISTIK PERTANDINGAN</div>
+          <div id="scorecardBox" class="scorecard-box"></div>
+        </div>
+      </div>
+      <div class="go-actions">
+        <button type="button" class="primary-btn go-btn-rematch" onclick="rematchSameSettings()">⚔️ Match Ulang</button>
+        <button type="button" id="btnReturnMatchSettings" class="secondary-btn go-btn-settings" onclick="socket.emit('return_to_lobby')">⚙️ Pengaturan Match</button>
+      </div>
+    </div>
   </div>
 
   <!-- Leaderboard Overlay -->
@@ -612,14 +611,14 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/icons.js?v=20261229e"></script>
-  <script src="/js/state.js?v=20261229e"></script>
-  <script src="/js/audio.js?v=20261229e"></script>
-  <script src="/js/fx.js?v=20261229e"></script>
-  <script src="/js/units.js?v=20261229e"></script>
-  <script src="/js/grid.js?v=20261229e"></script>
-  <script src="/js/ui.js?v=20261229e"></script>
-  <script src="/js/lobby.js?v=20261229e"></script>
-  <script src="/js/network.js?v=20261229e"></script>
+  <script src="/js/icons.js?v=20261229f"></script>
+  <script src="/js/state.js?v=20261229f"></script>
+  <script src="/js/audio.js?v=20261229f"></script>
+  <script src="/js/fx.js?v=20261229f"></script>
+  <script src="/js/units.js?v=20261229f"></script>
+  <script src="/js/grid.js?v=20261229f"></script>
+  <script src="/js/ui.js?v=20261229f"></script>
+  <script src="/js/lobby.js?v=20261229f"></script>
+  <script src="/js/network.js?v=20261229f"></script>
 </body>
 </html>
