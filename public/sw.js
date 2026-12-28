@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocket-legions-v4';
+const CACHE_NAME = 'pocket-legions-v5';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/assets/brand/logo.webp',
@@ -23,15 +23,26 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'CLEAR_CACHE') {
+    e.waitUntil(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))));
+  }
+});
+
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
   // Never cache Socket.io or API calls
   if (url.pathname.startsWith('/socket.io') || url.pathname.startsWith('/api/')) return;
-  // Network-first for HTML/JS/CSS; always return a valid Response to avoid TypeError
+  const isCodeOrNav =
+    e.request.mode === 'navigate' ||
+    /\.(html|js|css)$/i.test(url.pathname) ||
+    url.pathname === '/' ||
+    url.pathname === '/manifest.json';
+  // Force network no-store for HTML/JS/CSS so mobile updates always land on time
   e.respondWith(
-    fetch(e.request).catch(async () => {
+    fetch(e.request, isCodeOrNav ? { cache: 'no-store' } : undefined).catch(async () => {
       const cached = await caches.match(e.request);
       return cached || new Response('', { status: 504, statusText: 'Offline' });
     })

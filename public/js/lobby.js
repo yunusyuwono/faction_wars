@@ -1,3 +1,33 @@
+// Force clear SW caches & HTTP disk cache on reload so mobile always gets the latest update!
+async function forceHardReload() {
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+  } catch {}
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+  } catch {}
+  const url = new URL(window.location.href);
+  url.searchParams.set('_v', String(Date.now()));
+  window.location.replace(url.toString());
+}
+
+// Strip temporary cache-busting query param so URL stays clean after hard reload
+(function cleanReloadParam() {
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('_v')) {
+      url.searchParams.delete('_v');
+      window.history.replaceState({}, '', url.toString());
+    }
+  } catch {}
+})();
+
 // Register lightweight PWA Service Worker & capture native Install prompt!
 let deferredInstallPrompt = null;
 if ('serviceWorker' in navigator) {

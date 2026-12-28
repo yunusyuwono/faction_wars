@@ -46,6 +46,7 @@
         <button type="button" class="icon-btn js-bgm-toggle" title="Musik Latar (BGM)" aria-label="Musik Latar" onclick="toggleBgm()"></button>
         <button type="button" class="icon-btn js-sfx-toggle" title="Suara SFX" aria-label="Suara SFX" onclick="toggleMute()"></button>
         <button type="button" class="icon-btn" title="Panduan Singkat" aria-label="Panduan" onclick="openGuideModal()">❓</button>
+        <button type="button" class="icon-btn" title="Muat Ulang &amp; Bersihkan Cache" aria-label="Reload" onclick="forceHardReload()">🔄</button>
       </div>
     </div>
 
@@ -132,10 +133,10 @@
       <button
         id="btnReload"
         class="icon-btn"
-        title="Muat Ulang (Reload)"
+        title="Muat Ulang &amp; Bersihkan Cache"
         aria-label="Reload"
         data-icon="reload"
-        onclick="window.location.reload()"
+        onclick="forceHardReload()"
       ></button>
       <button
         id="btnSurrender"
@@ -237,7 +238,7 @@
           <input id="playerNameInput" type="text" maxlength="14" class="lobby-name-input" placeholder="Nama kamu..." autocomplete="off" />
           <button type="button" class="icon-btn" title="Leaderboard" onclick="openLeaderboardModal()">🏆</button>
           <button type="button" class="icon-btn" title="Panduan Singkat" onclick="openGuideModal()">❓</button>
-          <button type="button" class="icon-btn" title="Muat Ulang" onclick="window.location.reload()">🔄</button>
+          <button type="button" class="icon-btn" title="Muat Ulang &amp; Bersihkan Cache" onclick="forceHardReload()">🔄</button>
         </div>
       </div>
 

@@ -54,7 +54,17 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders(res, filePath) {
+    // Always fetch fresh HTML/JS/CSS/SW/manifest so mobile updates arrive immediately
+    // while keeping heavy static media (WebP/PNG/WAV/MP3) cached cleanly!
+    if (/\.(html|js|css|json)$/i.test(filePath) && !/data[\\/]/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+  },
+}));
 
 app.get('/api/stats', (_req, res) => {
   res.json(getStatsSummary());
