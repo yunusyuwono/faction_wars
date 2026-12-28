@@ -75,9 +75,24 @@ function normalizeUserKey(raw) {
   return String(raw || '').trim().slice(0, 48).toLowerCase();
 }
 
+function resolveProfileKey(rawKey, displayName = '') {
+  const key = normalizeUserKey(rawKey);
+  if (!key || key === 'ai' || key === 'p1' || key === 'p2') return '';
+  if (key.startsWith('g_') && profiles[key]) return key;
+  // Prefer matching a Google-bound profile by display name so progress never splits into guest!
+  const cleanName = String(displayName || rawKey || '').trim().toLowerCase();
+  if (cleanName && !key.startsWith('g_')) {
+    const gMatch = Object.values(profiles).find(
+      (pr) => pr.authType === 'google' && String(pr.name || '').trim().toLowerCase() === cleanName
+    );
+    if (gMatch) return gMatch.userId;
+  }
+  return key;
+}
+
 function ensureProfile(userKey, displayName = '') {
-  const key = normalizeUserKey(userKey);
-  if (!key || key === 'ai' || key === 'p1' || key === 'p2') return null;
+  const key = resolveProfileKey(userKey, displayName);
+  if (!key) return null;
   if (!profiles[key]) {
     profiles[key] = {
       userId: key,
@@ -183,7 +198,7 @@ function countPair24h(a, b, nowMs = Date.now()) {
   return count;
 }
 
-function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, forfeit = false, disconnect = false, mode = 'ranked', durationSec = 120, nowMs = Date.now() }) {
+function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, forfeit = false, disconnect = false, mode = 'ranked', aiLevel = 'normal', durationSec = 120, nowMs = Date.now() }) {
   const p = ensureProfile(userKey, displayName);
   if (!p) return null;
 
@@ -200,9 +215,11 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
   p.dailyMatchCount += 1;
 
   const opp = opponentKey ? ensureProfile(opponentKey) : null;
-  const oppMmr = opp ? opp.mmr : p.mmr;
+  const aiMmrMap = { beginner: 450, easy: 650, normal: 900, hard: 1350, master: 1850 };
+  const aiRpMult = { beginner: 0.45, easy: 0.65, normal: 0.85, hard: 1.0, master: 1.2 };
+  const oppMmr = opp ? opp.mmr : (mode === 'pve' ? (aiMmrMap[aiLevel] || 900) : p.mmr);
   const beforeInfo = getTierInfo(p.rp);
-  const rpDelta = mode === 'casual' ? 0 : computeRpDelta({
+  let rpDelta = mode === 'casual' ? 0 : computeRpDelta({
     won,
     playerMmr: p.mmr,
     oppMmr,
@@ -210,6 +227,10 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
     forfeit,
     disconnect,
   });
+  if (mode === 'pve' && rpDelta !== 0) {
+    const mult = aiRpMult[aiLevel] || 0.85;
+    rpDelta = rpDelta > 0 ? Math.max(8, Math.round(rpDelta * mult)) : Math.min(-4, Math.round(rpDelta * 0.6));
+  }
 
   if (rpDelta < 0 && p.shieldMatches > 0) {
     p.shieldMatches -= 1;

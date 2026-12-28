@@ -136,7 +136,8 @@ function recordMatchResult(room) {
         rankEcon.awardRaidCoins(names[t], names[t], gs.winner === 'raid_win');
       }
     } else if (gs.winner === 1 || gs.winner === 2) {
-      const mode = room.players[2] ? 'ranked' : 'casual';
+      const mode = room.players[2] ? 'ranked' : 'pve';
+      const aiLevel = room.matchSettings.aiLevel || 'normal';
       for (const t of [1, 2]) {
         if (t === 2 && !room.players[2]) continue;
         const oppTeam = t === 1 ? 2 : 1;
@@ -150,6 +151,7 @@ function recordMatchResult(room) {
           forfeit: isForfeit && gs.winner !== t,
           disconnect: isDisconnect && gs.winner !== t,
           mode,
+          aiLevel,
           durationSec: Math.floor(gs.elapsed || 0),
         });
       }
