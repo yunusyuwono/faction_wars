@@ -1236,14 +1236,21 @@ async function triggerGoogleSignIn() {
   try { window.google.accounts.id.cancel?.(); } catch {}
   if (wrap) {
     wrap.innerHTML = '';
-    window.google.accounts.id.renderButton(wrap, {
-      theme: 'filled_blue',
-      size: 'large',
-      shape: 'pill',
-      text: 'signin_with',
-      locale: 'id',
-      width: 260,
-    });
+    const slot = document.createElement('div');
+    wrap.appendChild(slot);
+    setTimeout(() => {
+      try {
+        window.google.accounts.id.renderButton(slot, {
+          type: 'standard',
+          theme: 'filled_blue',
+          size: 'large',
+          shape: 'rectangular',
+          text: 'continue_with',
+          locale: 'id',
+          width: 300,
+        });
+      } catch {}
+    }, 40);
   }
   if (!googleUserId) setGoogleLoginStatus('', '');
 }

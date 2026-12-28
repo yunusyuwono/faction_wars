@@ -3436,7 +3436,7 @@
   z-index: 10000 !important;
 }
 .google-login-modal {
-  max-width: 400px;
+  max-width: 420px;
   width: 92vw;
   gap: 14px;
   align-items: center;
@@ -3444,29 +3444,24 @@
   overflow: visible !important;
 }
 .gl-btn-wrap {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  display: block;
   width: 100%;
-  min-height: 52px;
-  padding: 6px 0;
+  min-height: 56px;
+  padding: 8px 0;
+  text-align: center;
   overflow: visible !important;
+  box-sizing: content-box !important;
 }
 .gl-btn-wrap > div {
-  display: flex !important;
-  justify-content: center !important;
-  align-items: center !important;
-  width: 280px !important;
-  min-height: 44px !important;
+  display: inline-block !important;
   overflow: visible !important;
+  box-sizing: content-box !important;
 }
 .gl-btn-wrap iframe {
-  width: 280px !important;
-  min-width: 260px !important;
-  height: 44px !important;
-  min-height: 44px !important;
+  color-scheme: light;
   max-width: none !important;
-  display: block !important;
+  max-height: none !important;
+  border: 0 !important;
 }
 .gl-status {
   width: 100%;
