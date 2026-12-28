@@ -42,7 +42,7 @@ const {
   DEFAULT_ROOM_CODE,
 } = require('./server/constants');
 const { getStatsSummary, getLeaderboardSummary } = require('./server/storage');
-const { initDb, isPgEnabled } = require('./server/db');
+const { initDb, getDbMode } = require('./server/db');
 const {
   CURRENT_SEASON_ID,
   RANK_TIERS,
@@ -99,7 +99,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
-    db: isPgEnabled() ? 'postgresql' : 'json',
+    db: getDbMode(),
     seasonId: CURRENT_SEASON_ID,
   });
 });
