@@ -134,6 +134,7 @@
     socket.on('arena_updated', (data) => {
       if (data?.arena) {
         applyArenaTheme(data.arena, false);
+        if (lobbyModeView === 'wait' && typeof renderLobbyWaitUi === 'function') renderLobbyWaitUi();
         const found = ARENA_THEMES.find((t) => t.id === data.arena);
         if (found) showErr(`Arena: ${found.label}`);
       }

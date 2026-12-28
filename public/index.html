@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css?v=20261229d" />
+  <link rel="stylesheet" href="/css/main.css?v=20261229e" />
 </head>
 <body>
   <!-- Animated Splash Screen -->
@@ -260,12 +260,7 @@
           <span class="lp-chip lp-mini">🏆<b id="lpSeasonPt">0</b></span>
         </div>
         <div class="lobby-top-actions">
-          <button type="button" class="secondary-btn" style="padding:5px 10px; font-size:11px;" onclick="showTitleScreen()">← Beranda</button>
-          <button type="button" id="btnInstallPwa" class="install-pwa-btn js-install-pwa" onclick="promptInstallPwa()">📲 Install</button>
-          <button type="button" class="icon-btn" title="Toko &amp; Rank" onclick="openShopModal()">🛒</button>
-          <button type="button" class="icon-btn" title="Leaderboard" onclick="openLeaderboardModal()">🏆</button>
-          <button type="button" class="icon-btn" title="Panduan Singkat" onclick="openGuideModal()">❓</button>
-          <button type="button" class="icon-btn" title="Muat Ulang &amp; Bersihkan Cache" onclick="forceHardReload()">🔄</button>
+          <button type="button" class="secondary-btn" style="padding:6px 12px; font-size:11.5px; font-weight:800;" onclick="showTitleScreen()">← Beranda</button>
         </div>
       </div>
 
@@ -360,6 +355,10 @@
             <div class="lw-field">
               <label>Mode Dek Kartu</label>
               <div class="opt-row" id="lwDeckOpts"></div>
+            </div>
+            <div class="lw-field" id="lwArenaField">
+              <label>Pilih Arena Pertempuran</label>
+              <div class="lw-arena-grid" id="lwArenaOpts"></div>
             </div>
           </div>
         </div>
@@ -613,14 +612,14 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/icons.js?v=20261229d"></script>
-  <script src="/js/state.js?v=20261229d"></script>
-  <script src="/js/audio.js?v=20261229d"></script>
-  <script src="/js/fx.js?v=20261229d"></script>
-  <script src="/js/units.js?v=20261229d"></script>
-  <script src="/js/grid.js?v=20261229d"></script>
-  <script src="/js/ui.js?v=20261229d"></script>
-  <script src="/js/lobby.js?v=20261229d"></script>
-  <script src="/js/network.js?v=20261229d"></script>
+  <script src="/js/icons.js?v=20261229e"></script>
+  <script src="/js/state.js?v=20261229e"></script>
+  <script src="/js/audio.js?v=20261229e"></script>
+  <script src="/js/fx.js?v=20261229e"></script>
+  <script src="/js/units.js?v=20261229e"></script>
+  <script src="/js/grid.js?v=20261229e"></script>
+  <script src="/js/ui.js?v=20261229e"></script>
+  <script src="/js/lobby.js?v=20261229e"></script>
+  <script src="/js/network.js?v=20261229e"></script>
 </body>
 </html>

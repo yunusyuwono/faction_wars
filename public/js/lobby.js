@@ -320,7 +320,7 @@ function renderLobbyWaitUi() {
     ]) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'opt-btn' + (lobbySelectedMode === m.id ? ' active' : '');
+      b.className = `opt-btn mode-${m.id}` + (lobbySelectedMode === m.id ? ' active' : '');
       b.textContent = m.label;
       b.onclick = () => {
         lobbySelectedMode = m.id;
@@ -363,7 +363,7 @@ function renderLobbyWaitUi() {
     for (const lv of levels) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'opt-btn' + (draftSettings.aiLevel === lv.id ? ' active' : '');
+      b.className = `opt-btn ai-${lv.id}` + (draftSettings.aiLevel === lv.id ? ' active' : '');
       b.textContent = lv.label;
       b.onclick = () => {
         draftSettings.aiLevel = lv.id;
@@ -455,8 +455,27 @@ function renderLobbyWaitUi() {
     }
   }
 
+  const arOpts = document.getElementById('lwArenaOpts');
+  if (arOpts && typeof ARENA_THEMES !== 'undefined') {
+    arOpts.innerHTML = '';
+    for (const t of ARENA_THEMES) {
+      const parts = String(t.label || t.id).split(' ');
+      const icon = parts[0] || '⚔️';
+      const name = parts.slice(1).join(' ') || t.id;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `lw-arena-chip ar-${t.id}` + (currentArenaTheme === t.id ? ' active' : '');
+      b.innerHTML = `<span class="lw-arena-icon">${icon}</span><span>${name}</span>`;
+      b.onclick = () => {
+        if (typeof applyArenaTheme === 'function') applyArenaTheme(t.id, true);
+        renderLobbyWaitUi();
+      };
+      arOpts.appendChild(b);
+    }
+  }
+
   const isHost = myTeam !== 2;
-  for (const id of ['lwModeOpts', 'lwAiOpts', 'lwBossOpts', 'lwStarterOpts', 'lwHpOpts', 'lwDeckOpts']) {
+  for (const id of ['lwModeOpts', 'lwAiOpts', 'lwBossOpts', 'lwStarterOpts', 'lwHpOpts', 'lwDeckOpts', 'lwArenaOpts']) {
     const el = document.getElementById(id);
     if (!el) continue;
     el.querySelectorAll('button').forEach((btn) => { btn.disabled = !isHost; });

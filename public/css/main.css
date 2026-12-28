@@ -2396,22 +2396,78 @@
 .lw-right .opt-row { display: flex; gap: 6px; flex-wrap: nowrap; }
 .lw-right .opt-btn {
   flex: 1;
-  padding: 7px 8px;
-  font-size: 11.5px;
+  padding: 6px 8px;
+  font-size: 11px;
   font-weight: 800;
   border-radius: 9px;
-  background: rgba(15, 23, 42, 0.8);
-  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(24, 34, 54, 0.92), rgba(13, 19, 32, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 3px solid rgba(0, 0, 0, 0.45);
   color: #cbd5e1;
-  transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  cursor: pointer;
+  transition: transform 0.08s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
-.lw-right .opt-btn:hover:not(:disabled) { border-color: rgba(96, 165, 250, 0.65); color: #fff; }
+.lw-right .opt-btn:hover:not(:disabled) { border-color: rgba(96, 165, 250, 0.65); color: #fff; transform: translateY(-1px); }
+.lw-right .opt-btn:active:not(:disabled) { transform: translateY(1px); }
 .lw-right .opt-btn.active {
-  background: linear-gradient(180deg, #2563eb, #1d4ed8);
-  border-color: #60a5fa;
+  background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+  border-color: #93c5fd;
+  border-bottom-color: #1e3a8a;
   color: #fff;
-  box-shadow: 0 0 12px rgba(59, 130, 246, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 14px rgba(59, 130, 246, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
+/* Mode-specific glowing tabs */
+#lwModeOpts .opt-btn.mode-pvp.active  { background: linear-gradient(180deg, #3b82f6, #1d4ed8); border-color: #93c5fd; border-bottom-color: #1e3a8a; box-shadow: 0 0 14px rgba(59,130,246,0.5); }
+#lwModeOpts .opt-btn.mode-pve.active  { background: linear-gradient(180deg, #22c55e, #15803d); border-color: #86efac; border-bottom-color: #14532d; box-shadow: 0 0 14px rgba(34,197,94,0.5); }
+#lwModeOpts .opt-btn.mode-raid.active { background: linear-gradient(180deg, #ef4444, #b91c1c); border-color: #fca5a5; border-bottom-color: #7f1d1d; box-shadow: 0 0 14px rgba(239,68,68,0.55); }
+
+/* Color-coded AI difficulty badges */
+#lwAiOpts .opt-btn.ai-beginner.active { background: linear-gradient(180deg, #4ade80, #16a34a); border-color: #bbf7d0; border-bottom-color: #14532d; color: #052e16; box-shadow: 0 0 12px rgba(74,222,128,0.45); }
+#lwAiOpts .opt-btn.ai-easy.active     { background: linear-gradient(180deg, #2dd4bf, #0d9488); border-color: #99f6e4; border-bottom-color: #115e59; color: #042f2e; box-shadow: 0 0 12px rgba(45,212,191,0.45); }
+#lwAiOpts .opt-btn.ai-normal.active   { background: linear-gradient(180deg, #3b82f6, #1d4ed8); border-color: #93c5fd; border-bottom-color: #1e3a8a; box-shadow: 0 0 12px rgba(59,130,246,0.45); }
+#lwAiOpts .opt-btn.ai-hard.active     { background: linear-gradient(180deg, #f59e0b, #b45309); border-color: #fde68a; border-bottom-color: #78350f; box-shadow: 0 0 12px rgba(245,158,11,0.45); }
+#lwAiOpts .opt-btn.ai-master.active   { background: linear-gradient(180deg, #f43f5e, #9f1239); border-color: #fda4af; border-bottom-color: #4c0519; box-shadow: 0 0 14px rgba(244,63,94,0.55); }
+
+/* Arena Selector Grid (PvP, PvE & Co-op) */
+.lw-arena-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 5px;
+}
+.lw-arena-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 4px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 2px solid rgba(0, 0, 0, 0.45);
+  color: #cbd5e1;
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.08s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.lw-arena-chip:hover:not(:disabled) { border-color: rgba(250, 204, 21, 0.55); color: #fff; transform: translateY(-1px); }
+.lw-arena-chip.active {
+  border-color: #fbbf24;
+  color: #fef08a;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.35), inset 0 0 12px rgba(251, 191, 36, 0.16);
+}
+.lw-arena-chip.ar-general.active     { background: linear-gradient(180deg, rgba(51,65,85,0.9), rgba(15,23,42,0.95)); }
+.lw-arena-chip.ar-plant.active       { background: linear-gradient(180deg, rgba(21,128,61,0.75), rgba(15,23,42,0.95)); }
+.lw-arena-chip.ar-zombie.active      { background: linear-gradient(180deg, rgba(107,33,168,0.75), rgba(15,23,42,0.95)); }
+.lw-arena-chip.ar-human.active       { background: linear-gradient(180deg, rgba(29,78,216,0.75), rgba(15,23,42,0.95)); }
+.lw-arena-chip.ar-robot.active       { background: linear-gradient(180deg, rgba(14,116,144,0.75), rgba(15,23,42,0.95)); }
+.lw-arena-chip.ar-volcano.active     { background: linear-gradient(180deg, rgba(194,65,12,0.8), rgba(15,23,42,0.95)); }
+.lw-arena-chip.ar-labyrinth.active   { background: linear-gradient(180deg, rgba(120,53,15,0.8), rgba(15,23,42,0.95)); }
+.lw-arena-chip.ar-toxic_swamp.active { background: linear-gradient(180deg, rgba(77,124,15,0.8), rgba(15,23,42,0.95)); }
+.lw-arena-chip.ar-ice_peaks.active   { background: linear-gradient(180deg, rgba(2,132,199,0.8), rgba(15,23,42,0.95)); }
+.lw-arena-icon { font-size: 14px; line-height: 1; }
 
 /* Gaming Mini Portrait Cards for Co-op Raid Bosses */
 #lwBossOpts {
