@@ -509,6 +509,7 @@ async function refreshPlayerProfileUi() {
   const titleEl = document.getElementById('tpcTitle');
   const rpEl = document.getElementById('tpcRp');
   const barEl = document.getElementById('tpcBarFill');
+  const badgeEl = document.getElementById('tpcBadgeSprite');
   const mEl = document.getElementById('tpcMatches');
   const stEl = document.getElementById('tpcStreak');
   const spEl = document.getElementById('tpcSeasonPt');
@@ -516,9 +517,10 @@ async function refreshPlayerProfileUi() {
   if (!name) {
     if (rankEl) rankEl.textContent = 'Guest';
     if (coinsEl) coinsEl.textContent = '💰0';
-    if (titleEl) titleEl.textContent = '🏷️ Guest Mode';
+    if (titleEl) titleEl.textContent = 'Guest Mode';
     if (rpEl) rpEl.textContent = 'Isi nama / Login';
     if (barEl) barEl.style.width = '0%';
+    if (badgeEl) badgeEl.className = 'rank-badge-sprite tier-recruit tpc-badge-lg';
     return null;
   }
   try {
@@ -528,9 +530,10 @@ async function refreshPlayerProfileUi() {
     if (!p) return null;
     if (rankEl) rankEl.textContent = p.rank;
     if (coinsEl) coinsEl.textContent = `💰${p.trialsCoins}`;
+    if (badgeEl) badgeEl.className = `rank-badge-sprite tier-${p.tier || 'recruit'} tpc-badge-lg`;
     const eqTitle = p.equipped?.title;
     const prettyTitle = TITLE_LABELS[eqTitle] || eqTitle || 'Grid Cadet';
-    if (titleEl) titleEl.textContent = `🏷️ ${prettyTitle}`;
+    if (titleEl) titleEl.textContent = prettyTitle;
     const { prev, next } = getNextTierTarget(p.rp || 0);
     const pct = Math.max(4, Math.min(100, Math.round((((p.rp || 0) - prev) / (next - prev)) * 100)));
     if (rpEl) rpEl.textContent = `${p.rp} / ${next} RP`;
@@ -560,13 +563,22 @@ async function openShopModal() {
     const items = catRes?.cosmetics || [];
     const owned = new Set(prof?.ownedCosmetics || []);
     const equipped = prof?.equipped || {};
+    const tierStrip = ['recruit', 'scout', 'vanguard', 'commander', 'warlord', 'sovereign']
+      .map((t) => `<div class="tier-showcase-item${prof?.tier === t ? ' active' : ''}">
+        <div class="rank-badge-sprite tier-${t} tier-badge-md"></div>
+        <span>${t.charAt(0).toUpperCase() + t.slice(1)}</span>
+      </div>`).join('');
     const headerHtml = prof
-      ? `<div class="shop-summary">
-          <div><b>${prof.name}</b> • <span style="color:var(--gold)">${prof.rank}</span> (${prof.rp} RP)</div>
-          <div>Season ${prof.seasonId}: <b>${prof.seasonPoints} pt</b> • <b>💰${prof.trialsCoins}</b> Koin Trials</div>
-          <div style="font-size:10px; color:var(--muted);">Equal-Footing PvP: semua item murni kosmetik (tanpa bonus stat).</div>
-        </div>`
-      : `<div class="shop-summary">Isi <b>Nama Kamu</b> di Beranda dulu untuk melihat Rank, RP, dan membeli kosmetik dengan Koin Trials.</div>`;
+      ? `<div class="shop-summary shop-summary-hero">
+          <div class="rank-badge-sprite tier-${prof.tier || 'recruit'} shop-badge-xl"></div>
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; text-align:left;">
+            <div><b>${prof.name}</b> • <span style="color:var(--gold)">${prof.rank}</span> (${prof.rp} RP)</div>
+            <div>Season ${prof.seasonId}: <b>${prof.seasonPoints} pt</b> • <b>💰${prof.trialsCoins}</b> Koin Trials</div>
+            <div style="font-size:10px; color:var(--muted);">Equal-Footing PvP: semua item murni kosmetik (tanpa bonus stat).</div>
+          </div>
+        </div>
+        <div class="tier-showcase-row">${tierStrip}</div>`
+      : `<div class="shop-summary">Isi <b>Nama Kamu</b> di Beranda dulu untuk melihat Rank, RP, dan membeli kosmetik dengan Koin Trials.</div><div class="tier-showcase-row">${tierStrip}</div>`;
     const gridHtml = items.map((c) => {
       const isOwned = owned.has(c.id);
       const isEq = equipped[c.category] === c.id;
