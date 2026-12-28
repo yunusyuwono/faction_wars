@@ -15,20 +15,31 @@ function getDbMode() {
 }
 
 async function initDb() {
-  // Priority 1: MySQL / MariaDB (e.g. Hostinger)
-  if (process.env.MYSQL_HOST && process.env.MYSQL_USER && process.env.MYSQL_DATABASE) {
+  const url = process.env.DATABASE_URL || '';
+  const isMysqlUrl = /^mysql2?:\/\//i.test(url);
+
+  // Priority 1: MySQL / MariaDB (Hostinger DATABASE_URL=mysql://... OR MYSQL_* env vars)
+  if (isMysqlUrl || (process.env.MYSQL_HOST && process.env.MYSQL_USER && process.env.MYSQL_DATABASE)) {
     try {
       const mysql = require('mysql2/promise');
-      mysqlPool = mysql.createPool({
-        host: process.env.MYSQL_HOST,
-        port: Number(process.env.MYSQL_PORT || 3306),
-        user: process.env.MYSQL_USER,
-        password: process.env.MYSQL_PASSWORD || '',
-        database: process.env.MYSQL_DATABASE,
-        waitForConnections: true,
-        connectionLimit: Number(process.env.DB_MAX_POOL || 10),
-        multipleStatements: true,
-      });
+      const poolConfig = isMysqlUrl
+        ? {
+            uri: url,
+            waitForConnections: true,
+            connectionLimit: Number(process.env.DB_MAX_POOL || 10),
+            multipleStatements: true,
+          }
+        : {
+            host: process.env.MYSQL_HOST,
+            port: Number(process.env.MYSQL_PORT || 3306),
+            user: process.env.MYSQL_USER,
+            password: process.env.MYSQL_PASSWORD || '',
+            database: process.env.MYSQL_DATABASE,
+            waitForConnections: true,
+            connectionLimit: Number(process.env.DB_MAX_POOL || 10),
+            multipleStatements: true,
+          };
+      mysqlPool = mysql.createPool(poolConfig);
       const schemaPath = path.join(ROOT_DIR, 'db', 'schema.mysql.sql');
       const sql = fs.readFileSync(schemaPath, 'utf8');
       await mysqlPool.query(sql);
@@ -42,8 +53,7 @@ async function initDb() {
   }
 
   // Priority 2: PostgreSQL
-  const url = process.env.DATABASE_URL;
-  if (url) {
+  if (url && /^postgres(ql)?:\/\//i.test(url)) {
     try {
       const { Pool } = require('pg');
       pgPool = new Pool({
