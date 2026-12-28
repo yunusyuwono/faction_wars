@@ -302,8 +302,8 @@ function renderLobbyWaitUi() {
   const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
   const fLabel = document.getElementById('lwFactionLabel');
   if (fLabel) {
-    const fNames = { plant: '🌿 Plant', zombie: '🧟 Zombie', human: '🪖 Human', robot: '🤖 Robot', worm: '🐛 Worm' };
-    fLabel.textContent = fNames[myFaction] || '🪖 Human';
+    const fNames = { plant: '🌿 Plant', zombie: '🧟 Zombie', human: '🛡️ Human', robot: '🤖 Robot', worm: '🐛 Worm' };
+    fLabel.textContent = fNames[myFaction] || '🛡️ Human';
   }
 
   const modeEl = document.getElementById('lwModeOpts');
@@ -515,7 +515,7 @@ async function refreshPlayerProfileUi() {
   const pkEl = document.getElementById('tpcPeak');
   if (!name) {
     if (rankEl) rankEl.textContent = 'Guest';
-    if (coinsEl) coinsEl.textContent = '🪙0';
+    if (coinsEl) coinsEl.textContent = '💰0';
     if (titleEl) titleEl.textContent = '🏷️ Guest Mode';
     if (rpEl) rpEl.textContent = 'Isi nama / Login';
     if (barEl) barEl.style.width = '0%';
@@ -527,7 +527,7 @@ async function refreshPlayerProfileUi() {
     const p = data?.profile;
     if (!p) return null;
     if (rankEl) rankEl.textContent = p.rank;
-    if (coinsEl) coinsEl.textContent = `🪙${p.trialsCoins}`;
+    if (coinsEl) coinsEl.textContent = `💰${p.trialsCoins}`;
     const eqTitle = p.equipped?.title;
     const prettyTitle = TITLE_LABELS[eqTitle] || eqTitle || 'Grid Cadet';
     if (titleEl) titleEl.textContent = `🏷️ ${prettyTitle}`;
@@ -563,7 +563,7 @@ async function openShopModal() {
     const headerHtml = prof
       ? `<div class="shop-summary">
           <div><b>${prof.name}</b> • <span style="color:var(--gold)">${prof.rank}</span> (${prof.rp} RP)</div>
-          <div>Season ${prof.seasonId}: <b>${prof.seasonPoints} pt</b> • <b>🪙${prof.trialsCoins}</b> Koin Trials</div>
+          <div>Season ${prof.seasonId}: <b>${prof.seasonPoints} pt</b> • <b>💰${prof.trialsCoins}</b> Koin Trials</div>
           <div style="font-size:10px; color:var(--muted);">Equal-Footing PvP: semua item murni kosmetik (tanpa bonus stat).</div>
         </div>`
       : `<div class="shop-summary">Isi <b>Nama Kamu</b> di Beranda dulu untuk melihat Rank, RP, dan membeli kosmetik dengan Koin Trials.</div>`;
@@ -576,7 +576,7 @@ async function openShopModal() {
           ? `<button type="button" class="secondary-btn" disabled style="font-size:11px; padding:4px 8px; border-color:var(--gold); color:var(--gold);">Dipakai</button>`
           : isOwned
             ? `<button type="button" class="secondary-btn" style="font-size:11px; padding:4px 8px;" onclick="equipShopItem('${c.id}')">Pakai</button>`
-            : `<button type="button" class="primary-btn" style="font-size:11px; padding:4px 8px;" onclick="buyShopItem('${c.id}')">🪙${c.price}</button>`;
+            : `<button type="button" class="primary-btn" style="font-size:11px; padding:4px 8px;" onclick="buyShopItem('${c.id}')">💰${c.price}</button>`;
       return `<div class="shop-item">
         <div>
           <div style="font-size:12px; font-weight:800;">${c.name}</div>

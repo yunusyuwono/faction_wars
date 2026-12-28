@@ -172,7 +172,7 @@
       { id: 'general', label: '⚔️ Umum' },
       { id: 'plant', label: '🌿 Plant' },
       { id: 'zombie', label: '🧟 Zombie' },
-      { id: 'human', label: '🪖 Human' },
+      { id: 'human', label: '🛡️ Human' },
       { id: 'robot', label: '🤖 Robot' },
       { id: 'volcano', label: '🌋 Volcano' },
       { id: 'labyrinth', label: '🧱 Labirin' },
@@ -393,10 +393,10 @@
         ultDesc: '100 dmg + Poison 4.5s ke seluruh musuh di 1 lane • CD 20s.',
       },
       human: {
-        name: '🪖 Human',
+        name: '🛡️ Human',
         traits: 'heavy, shielded, aerial',
         counters: 'swarm, undead, regen',
-        ultTitle: '🪖 Frenzy Rally (3+ unit)',
+        ultTitle: '🛡️ Frenzy Rally (3+ unit)',
         ultDesc: 'Buff kecepatan serang/gerak 5s ke tim + +60 HP di 1 lane • CD 20s.',
       },
       robot: {
@@ -573,7 +573,7 @@
       plant:  { label: 'Plant 🌿' },
       robot:  { label: 'Robot 🤖' },
       zombie: { label: 'Zombie 🧟' },
-      human:  { label: 'Human 🪖' },
+      human:  { label: 'Human 🛡️' },
       worm:   { label: 'Worm 🐛' },
     };
 
@@ -654,7 +654,7 @@
     const FACTION_FALLBACK = {
       plant:  { icon: '🌿', bg: '#1e5631', border: '#56d364' },
       zombie: { icon: '🧟', bg: '#4a2c4f', border: '#d2a8ff' },
-      human:  { icon: '🪖', bg: '#1f4e78', border: '#79c0ff' },
+      human:  { icon: '🛡️', bg: '#1f4e78', border: '#79c0ff' },
       robot:  { icon: '🤖', bg: '#4b5563', border: '#e5e7eb' },
       worm:   { icon: '🐛', bg: '#7c2d12', border: '#fb923c' },
     };
@@ -696,14 +696,14 @@
       robot_tesla_lord: '⚡',
       robot_ion_cannon: '💥',
       robot_spark_bot: '⚡',
-      worm_sand_wyrmling: '🪱',
-      worm_pebble_hopper: '🪨',
+      worm_sand_wyrmling: '🐛',
+      worm_pebble_hopper: '🧱',
       worm_spore_burrower: '🍄',
       worm_acid_spitter: '🧪',
       worm_coil_jumper: '🌀',
       worm_spine_lasher: '🦴',
       worm_dread_tunneler: '🐛',
-      worm_hive_skimmer: '🪽',
+      worm_hive_skimmer: '✨',
       worm_magma_broodling: '🌋',
     };
 
@@ -771,7 +771,7 @@
                 ? '🌋 MAGMA: pilih AREA (3×5) musuh untuk dibakar!'
                 : activeUltFaction === 'zombie'
                   ? '🧟 PLAGUE: pilih BARIS musuh yang diracuni!'
-                  : '🪖 FRENZY: pilih BARIS kawan untuk diberi semangat!',
+                  : '🛡️ FRENZY: pilih BARIS kawan untuk diberi semangat!',
       };
       document.getElementById('modeHint').textContent = hintMap[mode] || hintMap.tower;
       updateDeck();
@@ -872,7 +872,7 @@
       const labels = {
         plant: '🌿 Plant',
         zombie: '🧟 Zombie',
-        human: '🪖 Human',
+        human: '🛡️ Human',
         robot: '🤖 Robot',
         worm: '🐛 Worm',
       };

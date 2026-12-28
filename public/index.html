@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css?v=20261228d" />
+  <link rel="stylesheet" href="/css/main.css?v=20261228e" />
 </head>
 <body>
   <!-- Animated Splash Screen -->
@@ -42,7 +42,7 @@
           <img src="/assets/brand/logo-sm.webp" alt="" class="ts-mini-logo" />
           <input id="titleNameInput" type="text" maxlength="14" class="ts-name-input" placeholder="Nama kamu..." autocomplete="off" />
           <span id="tsRankBadge" class="ts-rank-badge" title="Rank Season S1">Guest</span>
-          <span id="tsCoinsBadge" class="ts-coins-badge" title="Koin Trials (Kosmetik)">🪙0</span>
+          <span id="tsCoinsBadge" class="ts-coins-badge" title="Koin Trials (Kosmetik)">💰0</span>
         </div>
         <div id="tsProfileCard" class="ts-profile-card">
           <div class="tpc-row">
@@ -224,14 +224,14 @@
       <div class="faction-picker-bar" id="factionPickerBar">
         <button class="faction-pick-btn" data-faction="plant" onclick="selectMyFaction('plant')">🌿 Plant</button>
         <button class="faction-pick-btn" data-faction="zombie" onclick="selectMyFaction('zombie')">🧟 Zombie</button>
-        <button class="faction-pick-btn" data-faction="human" onclick="selectMyFaction('human')">🪖 Human</button>
+        <button class="faction-pick-btn" data-faction="human" onclick="selectMyFaction('human')">🛡️ Human</button>
         <button class="faction-pick-btn" data-faction="robot" onclick="selectMyFaction('robot')">🤖 Robot</button>
       </div>
       <div class="filter-pills" id="filterPills">
         <button class="filter-pill active" data-filter="all" onclick="setFilter('all')">All</button>
         <button class="filter-pill" data-filter="plant" onclick="setFilter('plant')">🌿</button>
         <button class="filter-pill" data-filter="zombie" onclick="setFilter('zombie')">🧟</button>
-        <button class="filter-pill" data-filter="human" onclick="setFilter('human')">🪖</button>
+        <button class="filter-pill" data-filter="human" onclick="setFilter('human')">🛡️</button>
         <button class="filter-pill" data-filter="robot" onclick="setFilter('robot')">🤖</button>
         <button class="filter-pill" data-filter="worm" onclick="setFilter('worm')">🐛</button>
         <button class="filter-pill leg" data-filter="legendary" onclick="setFilter('legendary')">★</button>
@@ -323,7 +323,7 @@
             <div class="lw-faction-banner" id="lwFactionBanner">
               <div class="lfb-left">
                 <span class="lfb-label">Faksi Kamu</span>
-                <span id="lwFactionLabel" class="lfb-name">🪖 Human</span>
+                <span id="lwFactionLabel" class="lfb-name">🛡️ Human</span>
               </div>
               <button type="button" class="primary-btn lfb-btn" onclick="openFactionSelectModal(false)">🛡️ Pilih &amp; Lihat Stat</button>
             </div>
@@ -379,8 +379,8 @@
       <h2 style="font-size:20px; text-align:center;">⚔️ Panduan Cepat Pocket Legions</h2>
       <div class="guide-cards">
         <div class="guide-card">
-          <div class="guide-title">1. Siklus Counter (+25% / -15%)</div>
-          <p>🌿 Plant &gt; 🤖 Robot &gt; 🧟 Zombie &gt; 🪖 Human &gt; 🌿 Plant</p>
+          <div class="guide-title">1. Universal Trait Tags (maks +25%)</div>
+          <p>Tidak ada faksi &gt; faksi. Gunakan keunggulan tag unit (<i>heavy, shielded, swarm, aerial, stealth, regen, arcane, undead</i>)!</p>
         </div>
         <div class="guide-card">
           <div class="guide-title">2. Tower vs Walker &amp; Jual</div>
@@ -490,7 +490,7 @@
         </button>
         <button type="button" class="faction-select-card faction-human" data-faction="human" onclick="pickPreMatchFaction('human')">
           <img class="fs-sprite" src="/assets/mobs/human_valkyrie/idle.png" alt="Human" />
-          <div class="fs-name">🪖 Human</div>
+          <div class="fs-name">🛡️ Human</div>
           <div class="fs-hint">🏷️ heavy • shielded</div>
         </button>
         <button type="button" class="faction-select-card faction-robot" data-faction="robot" onclick="pickPreMatchFaction('robot')">
@@ -573,14 +573,14 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/icons.js?v=20261228d"></script>
-  <script src="/js/state.js?v=20261228d"></script>
-  <script src="/js/audio.js?v=20261228d"></script>
-  <script src="/js/fx.js?v=20261228d"></script>
-  <script src="/js/units.js?v=20261228d"></script>
-  <script src="/js/grid.js?v=20261228d"></script>
-  <script src="/js/ui.js?v=20261228d"></script>
-  <script src="/js/lobby.js?v=20261228d"></script>
-  <script src="/js/network.js?v=20261228d"></script>
+  <script src="/js/icons.js?v=20261228e"></script>
+  <script src="/js/state.js?v=20261228e"></script>
+  <script src="/js/audio.js?v=20261228e"></script>
+  <script src="/js/fx.js?v=20261228e"></script>
+  <script src="/js/units.js?v=20261228e"></script>
+  <script src="/js/grid.js?v=20261228e"></script>
+  <script src="/js/ui.js?v=20261228e"></script>
+  <script src="/js/lobby.js?v=20261228e"></script>
+  <script src="/js/network.js?v=20261228e"></script>
 </body>
 </html>

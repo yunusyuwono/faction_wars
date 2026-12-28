@@ -457,7 +457,7 @@
 
         const fList = Array.isArray(u.readyFactions) ? u.readyFactions : (u.readyFaction ? [u.readyFaction] : []);
         const fWrap = document.getElementById('factionUltsWrap');
-        const fIcons = { plant: '🌿', zombie: '🧟', human: '🪖', robot: '🤖', worm: '🌋' };
+        const fIcons = { plant: '🌿', zombie: '🧟', human: '🛡️', robot: '🤖', worm: '🌋' };
         const key = `${fList.join(',')}|${u.factionCd > 0 ? Math.ceil(u.factionCd) : 0}`;
         if (key !== lastReadyFactionsKey) {
           lastReadyFactionsKey = key;
