@@ -140,6 +140,7 @@ function showLobbyMain() {
 function showLobbyWait() {
   hideTitleScreen();
   lobbyModeView = 'wait';
+  setLobbyErr('');
   const ov = document.getElementById('lobbyOverlay');
   const mainV = document.getElementById('lobbyMainView');
   const waitV = document.getElementById('lobbyWaitView');
@@ -149,6 +150,7 @@ function showLobbyWait() {
   renderLobbyWaitUi();
   refreshLobbyShareUi();
   if (typeof setBgmTrack === 'function') setBgmTrack('idle');
+  if (typeof refreshPlayerProfileUi === 'function') refreshPlayerProfileUi();
 }
 
 function hideLobby() {
@@ -378,23 +380,30 @@ function renderLobbyWaitUi() {
     bossField.style.display = lobbySelectedMode === 'raid' ? 'block' : 'none';
     bossOpts.innerHTML = '';
     const bossPool = (Array.isArray(raidBossList) && raidBossList.length)
-      ? raidBossList.map((b) => ({
-          id: b.id,
-          label: `${b.label || b.name} (${((b.maxHp || 12000) / 1000).toFixed(b.maxHp % 1000 ? 1 : 0)}k)`,
-        }))
+      ? raidBossList
       : [
-          { id: 'boss_human_king_arthur', label: '🛡️ Arthur (12k)' },
-          { id: 'boss_plant_worldtree_wyrm', label: '🌿 Yggdrasil (14k)' },
-          { id: 'boss_zombie_grave_behemoth', label: '☠️ Plague (13k)' },
-          { id: 'boss_robot_clockwork_leviathan', label: '⚙️ Chrono (16k)' },
-          { id: 'boss_worm_obsidian_magma_wyrm', label: '🌋 Magma Wyrm (15.5k)' },
+          { id: 'boss_human_king_arthur', name: 'Arthur', faction: 'human', maxHp: 12000 },
+          { id: 'boss_plant_worldtree_wyrm', name: 'Yggdrasil', faction: 'plant', maxHp: 14000 },
+          { id: 'boss_zombie_grave_behemoth', name: 'Plague', faction: 'zombie', maxHp: 13000 },
+          { id: 'boss_robot_clockwork_leviathan', name: 'Chrono', faction: 'robot', maxHp: 16000 },
+          { id: 'boss_worm_obsidian_magma_wyrm', name: 'Magma Wyrm', faction: 'worm', maxHp: 15500 },
+          { id: 'boss_military_titan_dreadnought', name: 'Titan Dreadnought', faction: 'military', maxHp: 15500 },
+          { id: 'boss_shinobi_kage_phantom', name: 'Kage Phantom', faction: 'shinobi', maxHp: 13800 },
         ];
     const activeBossId = draftSettings.raidBossId || bossPool[0]?.id || 'boss_human_king_arthur';
     for (const boss of bossPool) {
+      const sp = availableSprites?.[boss.id];
+      const imgUrl = (typeof sp === 'string' ? sp : sp?.idle) || `/assets/mobs/${boss.id}/idle.png`;
+      const hpTxt = `${((boss.maxHp || 12000) / 1000).toFixed((boss.maxHp || 12000) % 1000 ? 1 : 0)}k`;
+      const emb = typeof factionEmblemHtml === 'function' ? factionEmblemHtml(boss.faction || 'human', 'sm') : '';
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'opt-btn' + (activeBossId === boss.id ? ' active' : '');
-      b.textContent = boss.label;
+      b.className = 'lw-boss-card' + (activeBossId === boss.id ? ' active' : '');
+      b.innerHTML = `
+        <img src="${imgUrl}" alt="${boss.name}" loading="lazy" />
+        <span class="lw-boss-name">${boss.name}</span>
+        <span class="lw-boss-hp">${emb} ❤️${hpTxt}</span>
+      `;
       b.onclick = () => {
         draftSettings.raidBossId = boss.id;
         socket.emit('set_raid_boss', { raidBossId: boss.id });
