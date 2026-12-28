@@ -107,7 +107,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
   },
 }));
 
-app.get('/admin', (_req, res) => {
+app.get(['/admin', '/admin/:section'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 

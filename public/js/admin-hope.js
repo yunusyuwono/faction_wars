@@ -114,11 +114,28 @@ function doLogout() {
   document.getElementById('loginView').style.display = 'grid';
 }
 
+function getTabFromUrl() {
+  const m = window.location.pathname.match(/^\/admin\/([a-z0-9_-]+)\/?$/i);
+  if (m && TAB_TITLES[m[1]]) return m[1];
+  const h = window.location.hash.replace(/^#/, '');
+  if (h && TAB_TITLES[h]) return h;
+  try {
+    const saved = sessionStorage.getItem('pl_admin_tab');
+    if (saved && TAB_TITLES[saved]) return saved;
+  } catch {}
+  return 'overview';
+}
+
 function showApp() {
   document.getElementById('loginView').style.display = 'none';
   document.getElementById('appView').classList.add('show');
-  refreshCurrentTab();
+  switchTab(getTabFromUrl(), false);
 }
+
+window.addEventListener('popstate', () => {
+  if (!token) return;
+  switchTab(getTabFromUrl(), false);
+});
 
 function onGlobalSearch(val) {
   searchText = String(val || '').trim().toLowerCase();
@@ -143,8 +160,16 @@ const TAB_TITLES = {
   reports: ['Laporan & Anti-Cheat Ledger', 'Riwayat pertandingan, deteksi win-trading (pair_count_24h), clear flag & export CSV.'],
 };
 
-function switchTab(tab) {
+function switchTab(tab, pushUrl = true) {
+  if (!TAB_TITLES[tab]) tab = 'overview';
   activeTab = tab;
+  try { sessionStorage.setItem('pl_admin_tab', tab); } catch {}
+  const targetPath = tab === 'overview' ? '/admin' : `/admin/${tab}`;
+  if (pushUrl && window.location.pathname !== targetPath) {
+    window.history.pushState({ tab }, '', targetPath);
+  } else if (!pushUrl && window.location.pathname !== targetPath && /^\/admin(\/|$)/.test(window.location.pathname)) {
+    window.history.replaceState({ tab }, '', targetPath);
+  }
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
   const [t, s] = TAB_TITLES[tab] || ['Admin', ''];
   document.getElementById('heroTitle').textContent = t;
