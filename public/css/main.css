@@ -3436,19 +3436,37 @@
   z-index: 10000 !important;
 }
 .google-login-modal {
-  max-width: 380px;
+  max-width: 400px;
   width: 92vw;
-  gap: 12px;
+  gap: 14px;
   align-items: center;
   text-align: center;
+  overflow: visible !important;
 }
 .gl-btn-wrap {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 48px;
   width: 100%;
-  padding: 4px 0;
+  min-height: 52px;
+  padding: 6px 0;
+  overflow: visible !important;
+}
+.gl-btn-wrap > div {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 280px !important;
+  min-height: 44px !important;
+  overflow: visible !important;
+}
+.gl-btn-wrap iframe {
+  width: 280px !important;
+  min-width: 260px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-width: none !important;
+  display: block !important;
 }
 .gl-status {
   width: 100%;
