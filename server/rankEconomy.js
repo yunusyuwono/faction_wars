@@ -15,16 +15,32 @@ const RANK_TIERS = [
 ];
 
 const COSMETIC_CATALOG = [
-  { id: 'emote_wave', category: 'emote', name: 'Salam Grid', price: 250 },
-  { id: 'emote_shock', category: 'emote', name: 'Kaget Chibi', price: 320 },
-  { id: 'frame_wood', category: 'frame', name: 'Frame Kayu', price: 500 },
-  { id: 'frame_stone', category: 'frame', name: 'Frame Batu', price: 700 },
-  { id: 'banner_worm', category: 'banner', name: 'Banner Giant Worm', price: 650 },
-  { id: 'banner_human', category: 'banner', name: 'Banner Human', price: 600 },
-  { id: 'title_tactician', category: 'title', name: 'Tactician', price: 750 },
-  { id: 'title_collector', category: 'title', name: 'Collector', price: 950 },
-  { id: 'border_gold', category: 'tile_border', name: 'Bingkai Arena Emas', price: 1600 },
-  { id: 'bundle_starter', category: 'bundle', name: 'Bundle Koleksi Faksi', price: 3200 },
+  // Koin Trials (Evergreen, non-P2W)
+  { id: 'emote_wave', category: 'emote', name: 'Salam Grid', currency: 'coin', price: 250, faction: 'all', requiredTier: null, popularity: 92 },
+  { id: 'emote_shock', category: 'emote', name: 'Kaget Chibi', currency: 'coin', price: 320, faction: 'all', requiredTier: null, popularity: 78 },
+  { id: 'frame_wood', category: 'frame', name: 'Frame Kayu', currency: 'coin', price: 500, faction: 'plant', requiredTier: null, popularity: 85 },
+  { id: 'frame_stone', category: 'frame', name: 'Frame Batu', currency: 'coin', price: 700, faction: 'human', requiredTier: null, popularity: 70 },
+  { id: 'banner_worm', category: 'banner', name: 'Banner Giant Worm', currency: 'coin', price: 650, faction: 'worm', requiredTier: null, popularity: 95 },
+  { id: 'banner_human', category: 'banner', name: 'Banner Human', currency: 'coin', price: 600, faction: 'human', requiredTier: null, popularity: 88 },
+  { id: 'title_tactician', category: 'title', name: 'Tactician', currency: 'coin', price: 750, faction: 'all', requiredTier: null, popularity: 81 },
+  { id: 'title_collector', category: 'title', name: 'Collector', currency: 'coin', price: 950, faction: 'all', requiredTier: null, popularity: 64 },
+  { id: 'border_gold', category: 'tile_border', name: 'Bingkai Arena Emas', currency: 'coin', price: 1600, faction: 'all', requiredTier: null, popularity: 90 },
+  { id: 'bundle_starter', category: 'bundle', name: 'Bundle Koleksi Faksi', currency: 'coin', price: 3200, faction: 'all', requiredTier: null, popularity: 76 },
+
+  // QRIS / Rupiah (Rp5.000 - Rp15.000, Non-P2W cosmetic deck themes)
+  { id: 'qris_plant_pack', category: 'bundle', name: 'Paket Emerald Plant', currency: 'idr', price: 5000, faction: 'plant', requiredTier: null, popularity: 84 },
+  { id: 'qris_worm_pack', category: 'bundle', name: 'Paket Obsidian Worm', currency: 'idr', price: 10000, faction: 'worm', requiredTier: null, popularity: 98 },
+  { id: 'qris_robot_pack', category: 'bundle', name: 'Paket Neon Robot', currency: 'idr', price: 10000, faction: 'robot', requiredTier: null, popularity: 94 },
+  { id: 'qris_zombie_pack', category: 'bundle', name: 'Paket Plague Zombie', currency: 'idr', price: 10000, faction: 'zombie', requiredTier: null, popularity: 89 },
+  { id: 'qris_human_royal', category: 'bundle', name: 'Paket Royal Human', currency: 'idr', price: 15000, faction: 'human', requiredTier: null, popularity: 91 },
+  { id: 'qris_border_royal', category: 'tile_border', name: 'Arena Royal Glow', currency: 'idr', price: 15000, faction: 'all', requiredTier: null, popularity: 87 },
+
+  // Rank-Locked Showcase (bisa dipreview semua pemain, terbuka saat mencapai tier)
+  { id: 'rank_scout_compass', category: 'frame', name: 'Frame Compass Rim', currency: 'coin', price: 300, faction: 'all', requiredTier: 'scout', popularity: 72 },
+  { id: 'rank_vanguard_bulwark', category: 'frame', name: 'Frame Iron Bulwark', currency: 'coin', price: 550, faction: 'human', requiredTier: 'vanguard', popularity: 79 },
+  { id: 'rank_commander_epaulette', category: 'title', name: 'Tactical Marshal', currency: 'coin', price: 900, faction: 'robot', requiredTier: 'commander', popularity: 83 },
+  { id: 'rank_warlord_crown', category: 'title', name: 'Deck Sovereign', currency: 'coin', price: 1400, faction: 'zombie', requiredTier: 'warlord', popularity: 86 },
+  { id: 'rank_sovereign_crest', category: 'tile_border', name: 'Gilded Sovereign Aura', currency: 'coin', price: 2200, faction: 'all', requiredTier: 'sovereign', popularity: 99 },
 ];
 
 function getDataDir() {
@@ -350,6 +366,12 @@ function awardRaidCoins(userKey, displayName, won) {
   };
 }
 
+function isTierUnlocked(playerTier, requiredTier) {
+  if (!requiredTier) return true;
+  const order = RANK_TIERS.map((t) => t.id);
+  return order.indexOf(playerTier || 'recruit') >= order.indexOf(requiredTier);
+}
+
 function purchaseCosmetic(userKey, itemId) {
   const p = ensureProfile(userKey);
   if (!p) return { ok: false, error: 'Isi nama pemain dulu.' };
@@ -357,6 +379,13 @@ function purchaseCosmetic(userKey, itemId) {
   if (!item) return { ok: false, error: 'Item tidak ditemukan.' };
   if (p.ownedCosmetics.includes(itemId)) {
     return { ok: false, error: 'Item sudah dimiliki.' };
+  }
+  const pTier = getTierInfo(p.rp).tier;
+  if (!isTierUnlocked(pTier, item.requiredTier)) {
+    return { ok: false, error: `Butuh Rank ${item.requiredTier.toUpperCase()} untuk membeli item ini.` };
+  }
+  if (item.currency === 'idr') {
+    return { ok: false, error: 'Item ini dibeli lewat QRIS (Rupiah).' };
   }
   if (p.trialsCoins < item.price) {
     return { ok: false, error: 'Koin Trials tidak cukup.' };
@@ -366,6 +395,32 @@ function purchaseCosmetic(userKey, itemId) {
   saveAll();
   if (isPgEnabled()) upsertProfileToPg(p);
   return { ok: true, profile: getProfileSummary(p.userId), item };
+}
+
+function createQrisIntent(userKey, itemId) {
+  const p = ensureProfile(userKey);
+  if (!p) return { ok: false, error: 'Isi nama pemain / Login Google dulu.' };
+  const item = COSMETIC_CATALOG.find((c) => c.id === itemId);
+  if (!item || item.currency !== 'idr') {
+    return { ok: false, error: 'Item QRIS tidak ditemukan.' };
+  }
+  const pTier = getTierInfo(p.rp).tier;
+  if (!isTierUnlocked(pTier, item.requiredTier)) {
+    return { ok: false, error: `Butuh Rank ${item.requiredTier.toUpperCase()}.` };
+  }
+  if (p.ownedCosmetics.includes(itemId)) {
+    return { ok: false, error: 'Item sudah dimiliki.' };
+  }
+  const orderId = `PL-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  return {
+    ok: true,
+    orderId,
+    itemId: item.id,
+    itemName: item.name,
+    amountIdr: item.price,
+    status: 'pending_gateway',
+    note: 'QRIS siap dihubungkan ke payment gateway (Midtrans / Xendit / Tripay) via webhook idempoten.',
+  };
 }
 
 function equipCosmetic(userKey, itemId) {
@@ -461,6 +516,7 @@ module.exports = {
   recordRankedMatch,
   awardRaidCoins,
   purchaseCosmetic,
+  createQrisIntent,
   equipCosmetic,
   getSeasonLeaderboard,
   linkGoogleAccount,

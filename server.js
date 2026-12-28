@@ -49,6 +49,7 @@ const {
   COSMETIC_CATALOG,
   getProfileSummary,
   purchaseCosmetic,
+  createQrisIntent,
   equipCosmetic,
   getSeasonLeaderboard,
   linkGoogleAccount,
@@ -168,6 +169,11 @@ app.get('/api/season/leaderboard', (_req, res) => {
 app.post('/api/shop/buy', (req, res) => {
   const { name, itemId } = req.body || {};
   res.json(purchaseCosmetic(name, itemId));
+});
+
+app.post('/api/shop/qris-intent', (req, res) => {
+  const { name, itemId } = req.body || {};
+  res.json(createQrisIntent(name, itemId));
 });
 
 app.post('/api/shop/equip', (req, res) => {

@@ -556,21 +556,51 @@ async function refreshPlayerProfileUi() {
 let selectedShopPreviewId = null;
 let cachedShopCatalog = [];
 let cachedShopProfile = null;
+let shopSearchQuery = '';
+let shopCurrencyFilter = 'all'; // 'all' | 'coin' | 'idr' | 'rank'
+let shopFactionFilter = 'all';  // 'all' | 'plant' | 'zombie' | 'human' | 'robot' | 'worm'
+let shopSortBy = 'popular';     // 'popular' | 'price_asc' | 'price_desc'
+let lastQrisIntent = null;
+
+const TIER_ORDER_LIST = ['recruit', 'scout', 'vanguard', 'commander', 'warlord', 'sovereign'];
+function isShopTierUnlocked(playerTier, reqTier) {
+  if (!reqTier) return true;
+  return TIER_ORDER_LIST.indexOf(playerTier || 'recruit') >= TIER_ORDER_LIST.indexOf(reqTier);
+}
+
+function formatRupiah(n) {
+  return `Rp${Number(n || 0).toLocaleString('id-ID')}`;
+}
+
+function formatShopPrice(item) {
+  return item.currency === 'idr' ? formatRupiah(item.price) : `💰${item.price}`;
+}
 
 function buildCosmeticPreviewMarkup(item, prof) {
   const playerName = prof?.name || getPlayerName() || 'Pemain';
   const tier = prof?.tier || 'recruit';
-  if (item.id === 'frame_wood') {
-    return `<div class="sp-avatar-frame frame-wood"><div class="rank-badge-sprite tier-${tier}" style="width:52px;height:52px;"></div></div><div class="sp-cap">${playerName} • Bingkai Kayu Hangat</div>`;
+  if (item.id === 'frame_wood' || item.id === 'rank_scout_compass') {
+    const showTier = item.requiredTier || tier;
+    return `<div class="sp-avatar-frame frame-wood"><div class="rank-badge-sprite tier-${showTier}" style="width:52px;height:52px;"></div></div><div class="sp-cap">${playerName} • ${item.name}</div>`;
   }
-  if (item.id === 'frame_stone') {
-    return `<div class="sp-avatar-frame frame-stone"><div class="rank-badge-sprite tier-${tier}" style="width:52px;height:52px;"></div></div><div class="sp-cap">${playerName} • Bingkai Batu Benteng</div>`;
+  if (item.id === 'frame_stone' || item.id === 'rank_vanguard_bulwark') {
+    const showTier = item.requiredTier || tier;
+    return `<div class="sp-avatar-frame frame-stone"><div class="rank-badge-sprite tier-${showTier}" style="width:52px;height:52px;"></div></div><div class="sp-cap">${playerName} • ${item.name}</div>`;
   }
-  if (item.id === 'banner_worm') {
-    return `<div class="sp-banner banner-worm"><img src="/assets/mobs/worm_dread_tunneler/idle.png" alt="Worm" /><div><b>${playerName}</b><span>Banner Giant Worm</span></div></div>`;
+  if (item.faction === 'worm' || item.id === 'banner_worm') {
+    return `<div class="sp-banner banner-worm"><img src="/assets/mobs/worm_dread_tunneler/idle.png" alt="Worm" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
   }
-  if (item.id === 'banner_human') {
-    return `<div class="sp-banner banner-human"><img src="/assets/mobs/human_knight/idle.png" alt="Human" /><div><b>${playerName}</b><span>Banner Human</span></div></div>`;
+  if (item.faction === 'human' || item.id === 'banner_human') {
+    return `<div class="sp-banner banner-human"><img src="/assets/mobs/human_knight/idle.png" alt="Human" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
+  }
+  if (item.faction === 'plant') {
+    return `<div class="sp-banner banner-plant"><img src="/assets/mobs/plant_elder_titan/idle.png" alt="Plant" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
+  }
+  if (item.faction === 'robot') {
+    return `<div class="sp-banner banner-robot"><img src="/assets/mobs/robot_omega/idle.png" alt="Robot" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
+  }
+  if (item.faction === 'zombie') {
+    return `<div class="sp-banner banner-zombie"><img src="/assets/mobs/zombie_dread_lord/idle.png" alt="Zombie" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
   }
   if (item.id === 'emote_wave') {
     return `<div class="sp-emote-bubble">👋</div><div class="sp-cap">Animasi sapaan di arena &amp; lobby</div>`;
@@ -578,18 +608,83 @@ function buildCosmeticPreviewMarkup(item, prof) {
   if (item.id === 'emote_shock') {
     return `<div class="sp-emote-bubble">😱</div><div class="sp-cap">Ekspresi kaget saat kena crit/ulti!</div>`;
   }
-  if (item.id === 'title_tactician' || item.id === 'title_collector') {
+  if (item.category === 'title') {
     return `<div class="sp-title-pill">★ ${item.name}</div><div class="sp-cap">Tampil di kartu profil: <b>${playerName}</b></div>`;
   }
-  if (item.id === 'border_gold') {
-    return `<div class="sp-tile-grid">${'<span></span>'.repeat(9)}</div><div class="sp-cap">Bingkai grid arena 5×20 bercahaya emas</div>`;
+  if (item.category === 'tile_border') {
+    return `<div class="sp-tile-grid">${'<span></span>'.repeat(9)}</div><div class="sp-cap">${item.name} — grid arena 5×20</div>`;
   }
-  return `<div class="sp-bundle"><span>👋</span><img src="/assets/mobs/human_valkyrie/idle.png" alt="Bundle" /><div class="sp-title-pill">★ Bundle</div></div><div class="sp-cap">1 Banner + 1 Emote + 1 Title Koleksi</div>`;
+  return `<div class="sp-bundle"><span>👋</span><img src="/assets/mobs/human_valkyrie/idle.png" alt="Bundle" /><div class="sp-title-pill">★ ${item.name}</div></div><div class="sp-cap">1 Banner + 1 Emote + 1 Title Koleksi</div>`;
 }
 
 function previewShopItem(itemId) {
   selectedShopPreviewId = itemId;
+  lastQrisIntent = null;
   renderShopModalContent();
+}
+
+function setShopCurrencyFilter(val) {
+  shopCurrencyFilter = val;
+  renderShopModalContent();
+}
+
+function setShopFactionFilter(val) {
+  shopFactionFilter = val;
+  renderShopModalContent();
+}
+
+function setShopSort(val) {
+  shopSortBy = val;
+  renderShopModalContent();
+}
+
+function setShopSearch(val) {
+  shopSearchQuery = String(val || '');
+  renderShopModalContent();
+  const inp = document.getElementById('shopSearchInput');
+  if (inp) {
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  }
+}
+
+async function startQrisCheckout(itemId) {
+  const name = getPlayerName();
+  if (!name) return;
+  try {
+    const res = await fetch('/api/shop/qris-intent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, itemId }),
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      if (typeof showErr === 'function') showErr(data.error || 'Gagal membuat order QRIS.');
+      return;
+    }
+    lastQrisIntent = data;
+    renderShopModalContent();
+  } catch {}
+}
+
+function getFilteredShopItems() {
+  const q = shopSearchQuery.trim().toLowerCase();
+  const list = (cachedShopCatalog || []).filter((c) => {
+    if (shopCurrencyFilter === 'coin' && c.currency !== 'coin') return false;
+    if (shopCurrencyFilter === 'idr' && c.currency !== 'idr') return false;
+    if (shopCurrencyFilter === 'rank' && !c.requiredTier) return false;
+    if (shopFactionFilter !== 'all' && c.faction !== shopFactionFilter) return false;
+    if (q) {
+      const hay = `${c.name} ${c.category} ${c.faction} ${c.requiredTier || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const normPrice = (it) => (it.currency === 'idr' ? it.price : it.price * 5);
+  if (shopSortBy === 'price_asc') list.sort((a, b) => normPrice(a) - normPrice(b));
+  else if (shopSortBy === 'price_desc') list.sort((a, b) => normPrice(b) - normPrice(a));
+  else list.sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+  return list;
 }
 
 function renderShopModalContent() {
@@ -597,17 +692,20 @@ function renderShopModalContent() {
   if (!box) return;
   const name = getPlayerName();
   const prof = cachedShopProfile;
-  const items = cachedShopCatalog || [];
+  const playerTier = prof?.tier || 'recruit';
+  const filtered = getFilteredShopItems();
   const owned = new Set(prof?.ownedCosmetics || []);
   const equipped = prof?.equipped || {};
-  const tierStrip = ['recruit', 'scout', 'vanguard', 'commander', 'warlord', 'sovereign']
-    .map((t) => `<div class="tier-showcase-item${prof?.tier === t ? ' active' : ''}">
+
+  const tierStrip = TIER_ORDER_LIST
+    .map((t) => `<div class="tier-showcase-item${playerTier === t ? ' active' : ''}">
       <div class="rank-badge-sprite tier-${t} tier-badge-md"></div>
       <span>${t.charAt(0).toUpperCase() + t.slice(1)}</span>
     </div>`).join('');
+
   const headerHtml = prof
     ? `<div class="shop-summary shop-summary-hero">
-        <div class="rank-badge-sprite tier-${prof.tier || 'recruit'} shop-badge-xl"></div>
+        <div class="rank-badge-sprite tier-${playerTier} shop-badge-xl"></div>
         <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; text-align:left;">
           <div><b>${prof.name}</b> • <span style="color:var(--gold)">${prof.rank}</span> (${prof.rp} RP)</div>
           <div>Season ${prof.seasonId}: <b>${prof.seasonPoints} pt</b> • <b>💰${prof.trialsCoins}</b> Koin Trials</div>
@@ -615,50 +713,100 @@ function renderShopModalContent() {
         </div>
       </div>
       <div class="tier-showcase-row">${tierStrip}</div>`
-    : `<div class="shop-summary">Isi <b>Nama Kamu</b> di Beranda dulu untuk melihat Rank, RP, dan membeli kosmetik dengan Koin Trials.</div><div class="tier-showcase-row">${tierStrip}</div>`;
+    : `<div class="shop-summary">Isi <b>Nama Kamu</b> di Beranda dulu untuk melihat Rank, RP, dan membeli kosmetik.</div><div class="tier-showcase-row">${tierStrip}</div>`;
 
-  const previewItem = items.find((c) => c.id === selectedShopPreviewId) || items[0] || null;
+  const filterBarHtml = `
+    <div class="shop-toolbar">
+      <input id="shopSearchInput" class="shop-search" type="text" placeholder="🔍 Cari item, faksi, rank..." value="${shopSearchQuery.replace(/"/g, '&quot;')}" oninput="setShopSearch(this.value)" />
+      <select class="shop-sort" onchange="setShopSort(this.value)">
+        <option value="popular"${shopSortBy === 'popular' ? ' selected' : ''}>🔥 Paling Laris</option>
+        <option value="price_asc"${shopSortBy === 'price_asc' ? ' selected' : ''}>↑ Murah → Tinggi</option>
+        <option value="price_desc"${shopSortBy === 'price_desc' ? ' selected' : ''}>↓ Tinggi → Murah</option>
+      </select>
+    </div>
+    <div class="shop-filter-row">
+      ${[
+        ['all', 'Semua'],
+        ['coin', '💰 Koin'],
+        ['idr', '💳 QRIS (Rp)'],
+        ['rank', '🔒 Rank'],
+      ].map(([id, lbl]) => `<button type="button" class="shop-pill${shopCurrencyFilter === id ? ' active' : ''}" onclick="setShopCurrencyFilter('${id}')">${lbl}</button>`).join('')}
+      <span class="shop-sep">|</span>
+      ${[
+        ['all', 'Semua Faksi'],
+        ['plant', '🌿'],
+        ['zombie', '🧟'],
+        ['human', '🛡️'],
+        ['robot', '🤖'],
+        ['worm', '🐛'],
+      ].map(([id, lbl]) => `<button type="button" class="shop-pill${shopFactionFilter === id ? ' active' : ''}" onclick="setShopFactionFilter('${id}')">${lbl}</button>`).join('')}
+    </div>
+  `;
+
+  const previewItem = (cachedShopCatalog || []).find((c) => c.id === selectedShopPreviewId) || filtered[0] || null;
   let previewHtml = '';
   if (previewItem) {
     const isOwned = owned.has(previewItem.id);
     const isEq = equipped[previewItem.category] === previewItem.id;
+    const unlocked = isShopTierUnlocked(playerTier, previewItem.requiredTier);
     const actionBtn = !name
-      ? `<button type="button" class="secondary-btn" disabled style="font-size:12px; padding:6px 12px;">Isi Nama Dulu</button>`
+      ? `<button type="button" class="secondary-btn" disabled style="font-size:12px; padding:6px 12px;">Isi Nama / Login Dulu</button>`
       : isEq
         ? `<button type="button" class="secondary-btn" disabled style="font-size:12px; padding:6px 12px; border-color:var(--gold); color:var(--gold);">✓ Sedang Dipakai</button>`
         : isOwned
           ? `<button type="button" class="primary-btn" style="font-size:12px; padding:6px 14px;" onclick="equipShopItem('${previewItem.id}')">Pakai Sekarang</button>`
-          : `<button type="button" class="primary-btn" style="font-size:12px; padding:6px 14px;" onclick="buyShopItem('${previewItem.id}')">Beli 💰${previewItem.price}</button>`;
+          : !unlocked
+            ? `<button type="button" class="secondary-btn" disabled style="font-size:12px; padding:6px 12px; border-color:#f59e0b; color:#fde68a;">🔒 Butuh Rank ${previewItem.requiredTier.toUpperCase()} (Hanya Preview)</button>`
+            : previewItem.currency === 'idr'
+              ? `<button type="button" class="qris-btn" onclick="startQrisCheckout('${previewItem.id}')">💳 Bayar QRIS ${formatRupiah(previewItem.price)}</button>`
+              : `<button type="button" class="primary-btn" style="font-size:12px; padding:6px 14px;" onclick="buyShopItem('${previewItem.id}')">Beli 💰${previewItem.price}</button>`;
+
+    const qrisBox = lastQrisIntent && lastQrisIntent.itemId === previewItem.id
+      ? `<div class="qris-checkout-box">
+          <div><b>Order QRIS:</b> <code>${lastQrisIntent.orderId}</code> • <b>${formatRupiah(lastQrisIntent.amountIdr)}</b></div>
+          <div style="font-size:10px; color:var(--muted);">${lastQrisIntent.note}</div>
+        </div>`
+      : '';
+
     previewHtml = `
       <div class="shop-preview-card">
         <div class="sp-head">
-          <span>👁️ Preview: <b>${previewItem.name}</b></span>
-          <span class="sp-cat">${previewItem.category.replace('_', ' ')}</span>
+          <span>👁️ Preview: <b>${previewItem.name}</b>${previewItem.requiredTier ? ` <span class="sp-lock-tag">🔒 ${previewItem.requiredTier}</span>` : ''}</span>
+          <span class="sp-cat">${previewItem.category.replace('_', ' ')} • ${previewItem.faction}</span>
         </div>
         <div class="sp-stage">${buildCosmeticPreviewMarkup(previewItem, prof)}</div>
         <div class="sp-actions">${actionBtn}</div>
+        ${qrisBox}
       </div>
     `;
   }
 
-  const gridHtml = items.map((c) => {
-    const isOwned = owned.has(c.id);
-    const isEq = equipped[c.category] === c.id;
-    const isSel = previewItem && previewItem.id === c.id;
-    const badge = isEq
-      ? `<span class="si-badge eq">Dipakai</span>`
-      : isOwned
-        ? `<span class="si-badge own">Dimiliki</span>`
-        : `<span class="si-badge price">💰${c.price}</span>`;
-    return `<div class="shop-item${isSel ? ' active' : ''}" onclick="previewShopItem('${c.id}')" style="cursor:pointer;">
-      <div style="min-width:0; text-align:left;">
-        <div style="font-size:12px; font-weight:800;">${c.name}</div>
-        <div style="font-size:10px; color:var(--muted); text-transform:capitalize;">${c.category.replace('_', ' ')} • Ketuk preview</div>
-      </div>
-      ${badge}
-    </div>`;
-  }).join('');
-  box.innerHTML = `${headerHtml}${previewHtml}<div class="shop-grid">${gridHtml}</div>`;
+  const gridHtml = filtered.length
+    ? filtered.map((c) => {
+        const isOwned = owned.has(c.id);
+        const isEq = equipped[c.category] === c.id;
+        const unlocked = isShopTierUnlocked(playerTier, c.requiredTier);
+        const isSel = previewItem && previewItem.id === c.id;
+        const badge = isEq
+          ? `<span class="si-badge eq">Dipakai</span>`
+          : isOwned
+            ? `<span class="si-badge own">Dimiliki</span>`
+            : !unlocked
+              ? `<span class="si-badge lock">🔒 ${c.requiredTier}</span>`
+              : c.currency === 'idr'
+                ? `<span class="si-badge qris">${formatRupiah(c.price)}</span>`
+                : `<span class="si-badge price">💰${c.price}</span>`;
+        return `<div class="shop-item${isSel ? ' active' : ''}${!unlocked ? ' locked' : ''}" onclick="previewShopItem('${c.id}')" style="cursor:pointer;">
+          <div style="min-width:0; text-align:left;">
+            <div style="font-size:12px; font-weight:800;">${c.name}</div>
+            <div style="font-size:10px; color:var(--muted); text-transform:capitalize;">${c.category.replace('_', ' ')} • ${c.faction} • 🔥${c.popularity}</div>
+          </div>
+          ${badge}
+        </div>`;
+      }).join('')
+    : `<div style="grid-column:1/-1; padding:16px; color:var(--muted); font-size:12px;">Tidak ada item yang cocok dengan filter / pencarian.</div>`;
+
+  box.innerHTML = `${headerHtml}${filterBarHtml}${previewHtml}<div class="shop-grid">${gridHtml}</div>`;
 }
 
 async function openShopModal() {

@@ -3336,6 +3336,39 @@
 .sp-tile-grid span { width: 22px; height: 14px; border-radius: 2px; background: rgba(148, 163, 184, 0.35); }
 .sp-bundle { display: flex; align-items: center; gap: 10px; font-size: 28px; }
 .sp-bundle img { width: 48px; height: 48px; object-fit: contain; }
+.shop-toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+.shop-search {
+  flex: 1; min-width: 150px; padding: 7px 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12px; font-weight: 700;
+}
+.shop-sort {
+  padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font-size: 12px; font-weight: 700;
+}
+.shop-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.shop-sep { color: var(--muted); font-size: 11px; padding: 0 2px; }
+.shop-pill {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 23, 42, 0.72); color: #cbd5e1;
+  font-size: 10px; font-weight: 800; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+}
+.shop-pill.active { border-color: var(--gold); background: rgba(250, 204, 21, 0.2); color: #fef08a; }
+.si-badge.qris { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.45); }
+.si-badge.lock { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); text-transform: capitalize; }
+.shop-item.locked { opacity: 0.84; }
+.qris-btn {
+  appearance: none; border: 1.5px solid #34d399;
+  background: linear-gradient(180deg, #10b981, #059669); color: #052e16;
+  font-size: 12px; font-weight: 900; padding: 7px 16px; border-radius: 10px; cursor: pointer;
+}
+.qris-checkout-box {
+  font-size: 11px; background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.4); border-radius: 8px; padding: 7px 10px; text-align: left;
+}
+.sp-lock-tag { font-size: 10px; color: #fcd34d; margin-left: 4px; text-transform: capitalize; }
+.sp-banner.banner-plant  { background: linear-gradient(90deg, rgba(20, 83, 45, 0.85), rgba(15, 23, 42, 0.9)); border: 1.5px solid #4ade80; }
+.sp-banner.banner-robot  { background: linear-gradient(90deg, rgba(51, 65, 85, 0.9), rgba(15, 23, 42, 0.92)); border: 1.5px solid #38bdf8; }
+.sp-banner.banner-zombie { background: linear-gradient(90deg, rgba(88, 28, 135, 0.85), rgba(15, 23, 42, 0.9)); border: 1.5px solid #c084fc; }
 .tpc-row {
   display: flex;
   align-items: center;
