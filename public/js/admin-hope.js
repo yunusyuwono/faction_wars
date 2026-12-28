@@ -816,6 +816,112 @@ async function renderBosses() {
     </div>`;
 }
 
+const BOSS_WAVE_GROUPS = [
+  { key: 'earlyMobs', label: 'Early Wave Mobs' },
+  { key: 'midMobs', label: 'Mid Wave Mobs' },
+  { key: 'lateMobs', label: 'Late Wave Mobs' },
+  { key: 'miniBosses', label: 'Mini-Bosses' },
+];
+let bossMobSelections = { earlyMobs: new Set(), midMobs: new Set(), lateMobs: new Set(), miniBosses: new Set() };
+let bossPickerShowAllFactions = false;
+
+function buildMobFallbackOptions(selectedId, faction) {
+  const allMobs = [...(cachedMaster?.mobs || [])].sort((a, b) => {
+    const af = a.faction === faction ? 0 : 1;
+    const bf = b.faction === faction ? 0 : 1;
+    return af - bf || a.base_cost - b.base_cost;
+  });
+  return `<option value="">— Otomatis sesuai faksi —</option>` + allMobs.map((m) =>
+    `<option value="${esc(m.id)}"${selectedId === m.id ? ' selected' : ''}>${esc(m.name)} (${esc(m.faction)} • ❤️${m.base_hp} ⚔️${m.base_damage})</option>`
+  ).join('');
+}
+
+function renderBossWavePickers() {
+  const wrap = document.getElementById('bossWavePickersWrap');
+  if (!wrap) return;
+  const fac = document.getElementById('bs_fac')?.value || '';
+  const allMobs = cachedMaster?.mobs || [];
+  const sameFacCount = allMobs.filter((m) => m.faction === fac).length;
+  const onlyFac = !bossPickerShowAllFactions && sameFacCount > 0;
+
+  const filterNote = sameFacCount === 0
+    ? `<span class="pill pill-warning">Faksi ${esc(fac)} belum punya mob — menampilkan semua mob</span>`
+    : `<label class="chk-pill" style="margin:0;">
+         <input type="checkbox" ${bossPickerShowAllFactions ? 'checked' : ''} onchange="bossPickerShowAllFactions=this.checked;renderBossWavePickers()" />
+         Tampilkan semua faksi (${allMobs.length} mob)
+       </label>`;
+
+  const sections = BOSS_WAVE_GROUPS.map(({ key, label }) => {
+    const sel = bossMobSelections[key] || new Set();
+    const list = allMobs
+      .filter((m) => !onlyFac || m.faction === fac || sel.has(m.id))
+      .sort((a, b) => {
+        const aSel = sel.has(a.id) ? 0 : 1;
+        const bSel = sel.has(b.id) ? 0 : 1;
+        const aFac = a.faction === fac ? 0 : 1;
+        const bFac = b.faction === fac ? 0 : 1;
+        const aLeg = key === 'miniBosses' ? (a.rarity === 'legendary' ? 0 : 1) : (a.rarity === 'legendary' ? 1 : 0);
+        const bLeg = key === 'miniBosses' ? (b.rarity === 'legendary' ? 0 : 1) : (b.rarity === 'legendary' ? 1 : 0);
+        return aSel - bSel || aFac - bFac || aLeg - bLeg || a.base_cost - b.base_cost;
+      });
+
+    const cards = list.map((m) => {
+      const checked = sel.has(m.id);
+      const isLeg = m.rarity === 'legendary';
+      const isRare = m.rarity === 'rare';
+      const dps = (m.base_damage / Math.max(0.1, m.attack_cooldown)).toFixed(0);
+      const rTxt = m.range_type === 'melee' ? `M ${m.min_range}-${m.max_range}` : `${String(m.range_type || 'r')[0].toUpperCase()} ${m.min_range}-${m.max_range}`;
+      const spread = (m.lane_spread || 0) > 0 ? ` ↕${m.lane_spread * 2 + 1}L` : '';
+      const rarBadge = isLeg ? `<span style="color:#d97706;">★</span>` : isRare ? `<span style="color:#0891b2;">◆</span>` : '';
+      return `<label class="mob-pick-card${checked ? ' checked' : ''}${isLeg ? ' legendary' : ''}">
+        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBossWaveMob('${key}','${esc(m.id)}',this)" />
+        <img class="mob-pick-thumb" src="/assets/mobs/${esc(m.id)}/idle.png" alt="" loading="lazy" onerror="this.style.opacity=0.2" />
+        <div class="mob-pick-info">
+          <div class="mob-pick-name">${rarBadge}<span>${esc(m.name)}</span></div>
+          <div class="mob-pick-stats">💰${m.base_cost} • ❤️${m.base_hp} • ⚔️${m.base_damage} (${dps}/s)</div>
+          <div class="mob-pick-sub">${renderFacEmblem(m.faction, 13)} <span>${rTxt}${spread}</span> • <span>⏱${m.attack_cooldown}s</span></div>
+        </div>
+      </label>`;
+    }).join('');
+
+    return `<div class="mob-pick-section">
+      <div class="mob-pick-head">
+        <span>${label}</span>
+        <span class="pill ${sel.size ? 'pill-primary' : 'pill-muted'}" id="bs_cnt_${key}">${sel.size} dipilih</span>
+      </div>
+      <div class="mob-pick-grid">${cards || '<div style="font-size:12px;color:var(--hp-muted);padding:8px;">Belum ada mob tersedia.</div>'}</div>
+    </div>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <div class="mob-pick-toolbar">
+      <span>Pilih mob untuk tiap fase wave (klik kartu untuk centang / lepas):</span>
+      ${filterNote}
+    </div>
+    ${sections}
+  `;
+}
+
+function toggleBossWaveMob(groupKey, mobId, inputEl) {
+  const sel = bossMobSelections[groupKey];
+  if (!sel) return;
+  if (inputEl.checked) sel.add(mobId);
+  else sel.delete(mobId);
+  inputEl.closest('.mob-pick-card')?.classList.toggle('checked', inputEl.checked);
+  const badge = document.getElementById(`bs_cnt_${groupKey}`);
+  if (badge) {
+    badge.textContent = `${sel.size} dipilih`;
+    badge.className = `pill ${sel.size ? 'pill-primary' : 'pill-muted'}`;
+  }
+}
+
+function onBossFactionChanged() {
+  const fac = document.getElementById('bs_fac')?.value || '';
+  const fbEl = document.getElementById('bs_fb');
+  if (fbEl) fbEl.innerHTML = buildMobFallbackOptions(fbEl.value, fac);
+  renderBossWavePickers();
+}
+
 function openBossModal(item) {
   const facs = getDynamicFactions().length ? getDynamicFactions() : FACTIONS;
   const b = item || {
@@ -823,26 +929,39 @@ function openBossModal(item) {
     maxHp: 14000, damage: 165, range: 3, speed: 0.32,
     earlyMobs: [], midMobs: [], lateMobs: [], miniBosses: [],
   };
+  bossMobSelections = {
+    earlyMobs: new Set(b.earlyMobs || []),
+    midMobs: new Set(b.midMobs || []),
+    lateMobs: new Set(b.lateMobs || []),
+    miniBosses: new Set(b.miniBosses || []),
+  };
+  const allMobs = cachedMaster?.mobs || [];
+  const hasCrossFactionSelected = BOSS_WAVE_GROUPS.some(({ key }) =>
+    [...bossMobSelections[key]].some((id) => {
+      const m = allMobs.find((x) => x.id === id);
+      return m && m.faction !== b.faction;
+    })
+  );
+  bossPickerShowAllFactions = hasCrossFactionSelected;
+
   openModal(
     `${item ? 'Edit' : 'Tambah'} Raid Boss`,
     `<div class="form-grid">
       <div class="field"><label>Boss ID (awalan boss_)</label><input id="bs_id" class="hp-input" value="${esc(b.id)}" ${item?'readonly':''} placeholder="boss_military_tank" /></div>
       <div class="field"><label>Nama Boss</label><input id="bs_name" class="hp-input" value="${esc(b.name)}" placeholder="Iron Juggernaut" /></div>
       <div class="field"><label>Label Pendek (Lobby)</label><input id="bs_label" class="hp-input" value="${esc(b.label)}" placeholder="🛡️ Iron Tank (Military)" /></div>
-      <div class="field"><label>Faksi</label><select id="bs_fac" class="hp-select">${facs.map((f)=>`<option${b.faction===f?' selected':''}>${f}</option>`).join('')}</select></div>
-      <div class="field"><label>Fallback Mob ID</label><input id="bs_fb" class="hp-input" value="${esc(b.fallbackMobId || '')}" placeholder="opsional" /></div>
+      <div class="field"><label>Faksi</label><select id="bs_fac" class="hp-select" onchange="onBossFactionChanged()">${facs.map((f)=>`<option${b.faction===f?' selected':''}>${f}</option>`).join('')}</select></div>
+      <div class="field"><label>Fallback Mob</label><select id="bs_fb" class="hp-select">${buildMobFallbackOptions(b.fallbackMobId || '', b.faction)}</select></div>
       <div class="field"><label>Max HP</label><input id="bs_hp" class="hp-input" type="number" value="${b.maxHp ?? 14000}" /></div>
       <div class="field"><label>Damage</label><input id="bs_dmg" class="hp-input" type="number" value="${b.damage ?? 165}" /></div>
       <div class="field"><label>Range (blok)</label><input id="bs_rng" class="hp-input" type="number" value="${b.range ?? 3}" /></div>
       <div class="field"><label>Move Speed</label><input id="bs_spd" class="hp-input" type="number" step="0.02" value="${b.speed ?? 0.32}" /></div>
     </div>
-    <div class="field"><label>Early Wave Mobs (koma)</label><input id="bs_early" class="hp-input" value="${esc((b.earlyMobs||[]).join(', '))}" /></div>
-    <div class="field"><label>Mid Wave Mobs (koma)</label><input id="bs_mid" class="hp-input" value="${esc((b.midMobs||[]).join(', '))}" /></div>
-    <div class="field"><label>Late Wave Mobs (koma)</label><input id="bs_late" class="hp-input" value="${esc((b.lateMobs||[]).join(', '))}" /></div>
-    <div class="field"><label>Mini-Bosses (koma)</label><input id="bs_mini" class="hp-input" value="${esc((b.miniBosses||[]).join(', '))}" /></div>`,
+    <div id="bossWavePickersWrap" style="display:flex;flex-direction:column;gap:14px;"></div>`,
     `<button class="btn" onclick="closeModal()">Batal</button>
      <button class="btn btn-primary" onclick="saveBoss()">💾 Simpan Boss</button>`
   );
+  renderBossWavePickers();
 }
 
 async function saveBoss() {
@@ -856,10 +975,10 @@ async function saveBoss() {
     damage: Number(document.getElementById('bs_dmg').value),
     range: Number(document.getElementById('bs_rng').value),
     speed: Number(document.getElementById('bs_spd').value),
-    earlyMobs: document.getElementById('bs_early').value,
-    midMobs: document.getElementById('bs_mid').value,
-    lateMobs: document.getElementById('bs_late').value,
-    miniBosses: document.getElementById('bs_mini').value,
+    earlyMobs: Array.from(bossMobSelections.earlyMobs),
+    midMobs: Array.from(bossMobSelections.midMobs),
+    lateMobs: Array.from(bossMobSelections.lateMobs),
+    miniBosses: Array.from(bossMobSelections.miniBosses),
   };
   const r = await api('/api/admin/bosses', { method: 'POST', body: JSON.stringify(payload) });
   if (r.ok) {

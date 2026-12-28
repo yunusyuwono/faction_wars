@@ -450,3 +450,70 @@ body {
   background: var(--hp-primary-soft); border: 1px solid rgba(58,87,232,0.22);
   font-size: 12px; font-weight: 700;
 }
+
+/* Visual Mob Checkbox Picker (Raid Boss Waves) */
+.modal-box { width: min(880px, 100%); }
+.mob-pick-toolbar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding: 8px 12px; border-radius: 10px;
+  background: var(--hp-surface-alt); border: 1px solid var(--hp-border);
+  font-size: 12px;
+}
+.mob-pick-section { display: flex; flex-direction: column; gap: 6px; }
+.mob-pick-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 11px; font-weight: 700; color: var(--hp-muted);
+  text-transform: uppercase; letter-spacing: 0.4px;
+}
+.mob-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 8px;
+  max-height: 230px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.mob-pick-card {
+  position: relative;
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1.5px solid var(--hp-border);
+  background: var(--hp-surface);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.12s, background 0.12s, box-shadow 0.12s;
+}
+.mob-pick-card:hover { border-color: var(--hp-primary); }
+.mob-pick-card.checked {
+  border-color: var(--hp-primary);
+  background: var(--hp-primary-soft);
+  box-shadow: 0 0 0 1px rgba(58,87,232,0.18);
+}
+.mob-pick-card.legendary.checked {
+  border-color: #d97706;
+  background: rgba(245, 158, 11, 0.13);
+  box-shadow: 0 0 0 1px rgba(217,119,6,0.22);
+}
+.mob-pick-card input[type="checkbox"] {
+  width: 16px; height: 16px; margin: 0; accent-color: var(--hp-primary); flex-shrink: 0; cursor: pointer;
+}
+.mob-pick-thumb {
+  width: 44px; height: 44px; border-radius: 8px;
+  background: #131a26; border: 1px solid rgba(255,255,255,0.08);
+  object-fit: contain; padding: 2px; flex-shrink: 0;
+}
+.mob-pick-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.mob-pick-name {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 12px; font-weight: 800; color: var(--hp-text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mob-pick-stats {
+  font-size: 10.5px; color: var(--hp-muted); font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mob-pick-sub {
+  font-size: 10px; color: var(--hp-muted); opacity: 0.9;
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+}
