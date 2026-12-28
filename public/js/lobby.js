@@ -588,19 +588,19 @@ function buildCosmeticPreviewMarkup(item, prof) {
     return `<div class="sp-avatar-frame frame-stone"><div class="rank-badge-sprite tier-${showTier}" style="width:52px;height:52px;"></div></div><div class="sp-cap">${playerName} • ${item.name}</div>`;
   }
   if (item.faction === 'worm' || item.id === 'banner_worm') {
-    return `<div class="sp-banner banner-worm"><img src="/assets/mobs/worm_dread_tunneler/idle.png" alt="Worm" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
+    return `<div class="sp-banner banner-worm"><span class="faction-emblem-sprite fac-worm fs-emblem-lg"></span><img src="/assets/mobs/worm_dread_tunneler/idle.png" alt="Worm" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
   }
   if (item.faction === 'human' || item.id === 'banner_human') {
-    return `<div class="sp-banner banner-human"><img src="/assets/mobs/human_knight/idle.png" alt="Human" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
+    return `<div class="sp-banner banner-human"><span class="faction-emblem-sprite fac-human fs-emblem-lg"></span><img src="/assets/mobs/human_knight/idle.png" alt="Human" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
   }
   if (item.faction === 'plant') {
-    return `<div class="sp-banner banner-plant"><img src="/assets/mobs/plant_elder_titan/idle.png" alt="Plant" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
+    return `<div class="sp-banner banner-plant"><span class="faction-emblem-sprite fac-plant fs-emblem-lg"></span><img src="/assets/mobs/plant_elder_titan/idle.png" alt="Plant" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
   }
   if (item.faction === 'robot') {
-    return `<div class="sp-banner banner-robot"><img src="/assets/mobs/robot_omega/idle.png" alt="Robot" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
+    return `<div class="sp-banner banner-robot"><span class="faction-emblem-sprite fac-robot fs-emblem-lg"></span><img src="/assets/mobs/robot_omega/idle.png" alt="Robot" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
   }
   if (item.faction === 'zombie') {
-    return `<div class="sp-banner banner-zombie"><img src="/assets/mobs/zombie_dread_lord/idle.png" alt="Zombie" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
+    return `<div class="sp-banner banner-zombie"><span class="faction-emblem-sprite fac-zombie fs-emblem-lg"></span><img src="/assets/mobs/zombie_dread_lord/idle.png" alt="Zombie" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
   }
   if (item.id === 'emote_wave') {
     return `<div class="sp-emote-bubble">👋</div><div class="sp-cap">Animasi sapaan di arena &amp; lobby</div>`;
@@ -734,11 +734,11 @@ function renderShopModalContent() {
       <span class="shop-sep">|</span>
       ${[
         ['all', 'Semua Faksi'],
-        ['plant', '🌿'],
-        ['zombie', '🧟'],
-        ['human', '🛡️'],
-        ['robot', '🤖'],
-        ['worm', '🐛'],
+        ['plant', '<span class="faction-emblem-sprite fac-plant fs-emblem-sm"></span>'],
+        ['zombie', '<span class="faction-emblem-sprite fac-zombie fs-emblem-sm"></span>'],
+        ['human', '<span class="faction-emblem-sprite fac-human fs-emblem-sm"></span>'],
+        ['robot', '<span class="faction-emblem-sprite fac-robot fs-emblem-sm"></span>'],
+        ['worm', '<span class="faction-emblem-sprite fac-worm fs-emblem-sm"></span>'],
       ].map(([id, lbl]) => `<button type="button" class="shop-pill${shopFactionFilter === id ? ' active' : ''}" onclick="setShopFactionFilter('${id}')">${lbl}</button>`).join('')}
     </div>
   `;

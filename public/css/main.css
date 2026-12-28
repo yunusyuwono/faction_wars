@@ -3369,6 +3369,30 @@
 .sp-banner.banner-plant  { background: linear-gradient(90deg, rgba(20, 83, 45, 0.85), rgba(15, 23, 42, 0.9)); border: 1.5px solid #4ade80; }
 .sp-banner.banner-robot  { background: linear-gradient(90deg, rgba(51, 65, 85, 0.9), rgba(15, 23, 42, 0.92)); border: 1.5px solid #38bdf8; }
 .sp-banner.banner-zombie { background: linear-gradient(90deg, rgba(88, 28, 135, 0.85), rgba(15, 23, 42, 0.9)); border: 1.5px solid #c084fc; }
+
+/* === 5-Faction Crest Emblem 5x1 Spritesheet (56.6 KB WebP) === */
+.faction-emblem-sprite {
+  display: inline-block;
+  background-image: url('/assets/brand/faction_emblems.webp');
+  background-size: 500% 100%;
+  background-repeat: no-repeat;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.5));
+}
+.faction-emblem-sprite.fac-plant  { background-position: 0% 0%; }
+.faction-emblem-sprite.fac-zombie { background-position: 25% 0%; }
+.faction-emblem-sprite.fac-human  { background-position: 50% 0%; }
+.faction-emblem-sprite.fac-robot  { background-position: 75% 0%; }
+.faction-emblem-sprite.fac-worm   { background-position: 100% 0%; }
+.fs-emblem-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.fs-emblem-md { width: 30px; height: 30px; }
+.fs-emblem-sm { width: 18px; height: 18px; vertical-align: middle; }
+.fs-emblem-lg { width: 46px; height: 46px; }
 .tpc-row {
   display: flex;
   align-items: center;
