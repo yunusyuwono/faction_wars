@@ -1,0 +1,44 @@
+{
+  "audio": {
+    "bgmVolume": 0.12,
+    "sfxVolume": 0.72,
+    "bgmIdleUrl": "/assets/music/bgm_idle.mp3",
+    "bgmBattleUrl": "/assets/music/bgm_battle.mp3",
+    "enableBgmDefault": true
+  },
+  "vfx": {
+    "maxActiveVfxMobile": 10,
+    "maxActiveVfxDesktop": 22,
+    "projBaseFlightMs": 165,
+    "projMsPerBlock": 24,
+    "projMinFlightMs": 190,
+    "projMaxFlightMs": 380,
+    "enableCritWave": true,
+    "enableScreenShake": true
+  },
+  "skills": {
+    "rowBombDamage": 130,
+    "rowBombCooldown": 35,
+    "factionUltCooldown": 20,
+    "legendaryUltDamage": 150,
+    "legendaryUltCooldown": 40,
+    "ultTowerDamageMult": 0.6
+  },
+  "economy": {
+    "passiveIncomeAmount": 10,
+    "passiveIncomeInterval": 1.5,
+    "overdriveIncomeInterval": 1.0,
+    "overdriveTime": 120,
+    "legendaryCostScalePerAlive": 0.35,
+    "chestMinReward": 40,
+    "chestMaxReward": 80
+  },
+  "rank": {
+    "seasonId": "S1",
+    "firstWinCoins": 25,
+    "winCoins": 20,
+    "lossCoins": 10,
+    "raidWinCoins": 30,
+    "raidLossCoins": 12
+  }
+}

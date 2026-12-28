@@ -191,6 +191,14 @@
       showBanner(`🐉 WAVE ${ev.wave}/${ev.totalWaves}: ${ev.name}!`, 'alert', 2800);
     });
 
+    socket.on('admin_broadcast', (ev) => {
+      if (ev?.message) showBanner(`📣 ${ev.message}`, 'legendary', 4200);
+    });
+
+    socket.on('game_config_updated', (cfg) => {
+      if (typeof window.applyRuntimeGameConfig === 'function') window.applyRuntimeGameConfig(cfg);
+    });
+
     socket.on('afk_warning', (ev) => {
       if (ev.team === myTeam) {
         const bar = document.getElementById('afkCheckinBar');

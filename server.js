@@ -103,7 +103,7 @@ app.get('/admin', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
-mountAdminRoutes(app, rooms);
+mountAdminRoutes(app, rooms, io);
 
 app.get('/api/health', (_req, res) => {
   res.json({

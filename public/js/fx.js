@@ -8,6 +8,7 @@
     }
 
     function shakeBoard(hard = false) {
+      if (typeof RUNTIME_VFX_CFG !== 'undefined' && RUNTIME_VFX_CFG.enableScreenShake === false) return;
       const cls = hard ? 'shake-hard' : 'shake';
       boardWrapEl.classList.remove('shake', 'shake-hard');
       void boardWrapEl.offsetWidth;
@@ -337,7 +338,21 @@
     ]);
 
     const IS_MOBILE_FX = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || window.innerWidth <= 960;
-    const MAX_ACTIVE_VFX_STRIPS = IS_MOBILE_FX ? 10 : 22;
+    let MAX_ACTIVE_VFX_STRIPS = IS_MOBILE_FX ? 10 : 22;
+    let RUNTIME_VFX_CFG = {
+      projBaseFlightMs: 165,
+      projMsPerBlock: 24,
+      projMinFlightMs: 190,
+      projMaxFlightMs: 380,
+      enableCritWave: true,
+      enableScreenShake: true,
+    };
+    window.applyRuntimeVfxConfig = function applyRuntimeVfxConfig(vfx) {
+      if (!vfx) return;
+      if (IS_MOBILE_FX && Number.isFinite(Number(vfx.maxActiveVfxMobile))) MAX_ACTIVE_VFX_STRIPS = Math.max(2, Number(vfx.maxActiveVfxMobile));
+      if (!IS_MOBILE_FX && Number.isFinite(Number(vfx.maxActiveVfxDesktop))) MAX_ACTIVE_VFX_STRIPS = Math.max(4, Number(vfx.maxActiveVfxDesktop));
+      RUNTIME_VFX_CFG = { ...RUNTIME_VFX_CFG, ...vfx };
+    };
     let activeVfxStripCount = 0;
 
     function spawnStrip4(row, col, url, extraCls = '', isLeft = false, delayMs = 0, durationMs = 420) {
@@ -400,8 +415,13 @@
       const ex = ((s.toCol + 0.5) / cols) * 100;
       const ey = ((targetRow + 0.5) / rows) * 100;
       const distBlocks = Math.max(0.5, Math.hypot(s.toCol - s.fromCol, targetRow - s.row));
-      // Distance-proportional flight time (short ~190ms, long ~380ms) so projectiles are clearly readable
-      const flightMs = Math.round(Math.min(380, Math.max(190, 165 + distBlocks * 24)));
+      // Distance-proportional flight time driven by live Admin VFX config
+      const flightMs = Math.round(
+        Math.min(
+          RUNTIME_VFX_CFG.projMaxFlightMs,
+          Math.max(RUNTIME_VFX_CFG.projMinFlightMs, RUNTIME_VFX_CFG.projBaseFlightMs + distBlocks * RUNTIME_VFX_CFG.projMsPerBlock)
+        )
+      );
 
       if (CUSTOM_PROJECTILES.has(s.mobId)) {
         const useCrit = s.isCrit && LEGENDARY_CRIT_VFX.has(s.mobId);
@@ -516,7 +536,7 @@
           showFloatingText(targetRow, s.toCol, dmgText, cls);
         }
 
-        if (s.isCrit && Math.hypot(s.toCol - s.fromCol, targetRow - s.row) >= 0.8) {
+        if (s.isCrit && RUNTIME_VFX_CFG.enableCritWave !== false && Math.hypot(s.toCol - s.fromCol, targetRow - s.row) >= 0.8) {
           drawBeam(s.row, s.fromCol, targetRow, s.toCol, `crit-wave ${s.faction || 'human'}`, 300);
         }
 

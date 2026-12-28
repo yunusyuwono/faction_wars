@@ -52,11 +52,16 @@ function getPaths() {
   return {
     profilesPath: path.join(dir, 'profiles.json'),
     ledgerPath: path.join(dir, 'season_ledger.json'),
+    shopPath: path.join(dir, 'shop_catalog.json'),
   };
 }
 
 let profiles = loadJsonSafe(getPaths().profilesPath, {});
 let seasonLedger = loadJsonSafe(getPaths().ledgerPath, []);
+const persistedShop = loadJsonSafe(getPaths().shopPath, null);
+if (Array.isArray(persistedShop) && persistedShop.length > 0) {
+  COSMETIC_CATALOG.splice(0, COSMETIC_CATALOG.length, ...persistedShop);
+}
 
 function saveAll() {
   const { profilesPath, ledgerPath } = getPaths();
@@ -541,6 +546,50 @@ function adminUpdatePlayer(userId, patch = {}) {
   return { ok: true, profile: getProfileSummary(p.userId) };
 }
 
+function adminSaveCatalogItem(item = {}) {
+  const id = String(item.id || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+  if (!id || !item.name) return { ok: false, error: 'ID & Nama item wajib diisi.' };
+  const clean = {
+    id,
+    name: String(item.name).trim(),
+    category: String(item.category || 'emote').trim(),
+    currency: item.currency === 'idr' ? 'idr' : 'coin',
+    price: Math.max(0, Math.round(Number(item.price || 0))),
+    faction: String(item.faction || 'all').trim(),
+    requiredTier: item.requiredTier ? String(item.requiredTier).trim() : null,
+    popularity: Math.max(0, Math.round(Number(item.popularity || 50))),
+  };
+  const idx = COSMETIC_CATALOG.findIndex((c) => c.id === id);
+  if (idx >= 0) COSMETIC_CATALOG[idx] = clean;
+  else COSMETIC_CATALOG.push(clean);
+  try {
+    writeJsonAtomic(getPaths().shopPath, COSMETIC_CATALOG);
+    return { ok: true, item: clean, cosmetics: COSMETIC_CATALOG };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+function adminDeleteCatalogItem(itemId) {
+  const idx = COSMETIC_CATALOG.findIndex((c) => c.id === itemId);
+  if (idx < 0) return { ok: false, error: 'Item tidak ditemukan.' };
+  COSMETIC_CATALOG.splice(idx, 1);
+  try {
+    writeJsonAtomic(getPaths().shopPath, COSMETIC_CATALOG);
+    return { ok: true, cosmetics: COSMETIC_CATALOG };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+function adminClearLedgerFlag(matchId, userId) {
+  const row = seasonLedger.find((r) => r.matchId === matchId && r.userId === userId);
+  if (!row) return { ok: false, error: 'Entri ledger tidak ditemukan.' };
+  row.isFlagged = false;
+  saveAll();
+  return { ok: true };
+}
+
 module.exports = {
   CURRENT_SEASON_ID,
   RANK_TIERS,
@@ -563,4 +612,7 @@ module.exports = {
   getAllProfilesForAdmin,
   getSeasonLedgerForAdmin,
   adminUpdatePlayer,
+  adminSaveCatalogItem,
+  adminDeleteCatalogItem,
+  adminClearLedgerFlag,
 };

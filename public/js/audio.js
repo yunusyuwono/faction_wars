@@ -192,11 +192,29 @@
     // Dual-Track BGM Engine (bgm_idle.mp3 for non-battle, bgm_battle.mp3 for battle)
     // Lazy-loaded with preload="none" & excluded from SW precache to keep mobile loads fast!
     let bgmEnabled = localStorage.getItem('fw_bgm') !== '0';
-    const BGM_VOLUME = 0.12;
+    let BGM_VOLUME = 0.12;
+    let SFX_MASTER_VOL = 0.72;
     const BGM_SRC = {
       idle: '/assets/music/bgm_idle.mp3',
       battle: '/assets/music/bgm_battle.mp3',
     };
+    window.applyRuntimeGameConfig = function applyRuntimeGameConfig(cfg) {
+      if (cfg?.audio) {
+        if (Number.isFinite(Number(cfg.audio.bgmVolume))) {
+          BGM_VOLUME = Math.max(0, Math.min(1, Number(cfg.audio.bgmVolume)));
+          Object.values(bgmTracks).forEach((a) => { if (!a.paused) a.volume = BGM_VOLUME; });
+        }
+        if (Number.isFinite(Number(cfg.audio.sfxVolume))) {
+          SFX_MASTER_VOL = Math.max(0, Math.min(1, Number(cfg.audio.sfxVolume)));
+        }
+        if (cfg.audio.bgmIdleUrl) BGM_SRC.idle = cfg.audio.bgmIdleUrl;
+        if (cfg.audio.bgmBattleUrl) BGM_SRC.battle = cfg.audio.bgmBattleUrl;
+      }
+      if (cfg?.vfx && typeof window.applyRuntimeVfxConfig === 'function') {
+        window.applyRuntimeVfxConfig(cfg.vfx);
+      }
+    };
+    fetch('/api/game-config').then((r) => r.json()).then((c) => window.applyRuntimeGameConfig(c)).catch(() => {});
     const bgmTracks = {};
     let bgmCurrentTrack = 'idle';
     let bgmUnlocked = false;
