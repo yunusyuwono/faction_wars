@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console — Pocket Legions</title>
+  <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel2: #192233;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --gold: #facc15;
+      --green: #4ade80;
+      --red: #f87171;
+      --blue: #60a5fa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    .login-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
+      background: radial-gradient(circle at top, rgba(250, 204, 21, 0.12), #0b0f17 60%);
+    }
+    .login-card {
+      width: min(380px, 100%); background: var(--panel); border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .login-head { display: flex; align-items: center; gap: 10px; }
+    .login-head img { width: 42px; height: 42px; object-fit: contain; }
+    input, select {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 10px; border-radius: 8px; font-size: 13px; outline: none;
+    }
+    input:focus { border-color: var(--gold); }
+    .btn {
+      border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+      padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--gold); }
+    .btn-primary { background: linear-gradient(180deg, #f59e0b, #d97706); color: #0b0f17; border-color: #fde68a; }
+    .btn-danger { border-color: rgba(248,113,113,0.5); color: var(--red); }
+    .err { color: var(--red); font-size: 12px; min-height: 16px; }
+    .app-wrap { display: none; flex-direction: column; min-height: 100vh; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; color: var(--gold); }
+    .brand img { width: 32px; height: 32px; }
+    .nav { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 18px; background: var(--bg); border-bottom: 1px solid var(--border); }
+    .tab-btn {
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .tab-btn.active { background: rgba(250,204,21,0.18); border-color: var(--gold); color: #fef08a; }
+    .content { padding: 16px 18px; max-width: 1320px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .kpi span { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .kpi b { font-size: 22px; color: var(--gold); }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px; overflow-x: auto;
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+    tr.flagged { background: rgba(248, 113, 113, 0.14); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+    .b-google { background: rgba(74,222,128,0.2); color: var(--green); }
+    .b-guest { background: rgba(148,163,184,0.2); color: var(--muted); }
+    .b-flag { background: rgba(248,113,113,0.25); color: var(--red); }
+    .b-ok { background: rgba(96,165,250,0.2); color: var(--blue); }
+    .bar-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .bar-track { flex: 1; height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #fde047); }
+    .subtabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .edit-in { width: 62px; padding: 3px 5px; font-size: 11px; }
+    a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+  </style>
+</head>
+<body>
+  <!-- Admin Login -->
+  <div id="loginView" class="login-wrap">
+    <form class="login-card" onsubmit="doLogin(event)">
+      <div class="login-head">
+        <img src="/assets/brand/logo-sm.webp" alt="Pocket Legions" />
+        <div>
+          <h2 style="font-size:18px; color:var(--gold);">Admin Console</h2>
+          <div style="font-size:11px; color:var(--muted);">Pocket Legions Management</div>
+        </div>
+      </div>
+      <div id="configHint" style="font-size:11px; color:#fde68a; display:none; background:rgba(245,158,11,0.14); padding:8px; border-radius:8px; border:1px solid rgba(250,204,21,0.4);"></div>
+      <label style="font-size:11px; color:var(--muted);">Username</label>
+      <input id="uIn" type="text" value="admin" required autocomplete="username" />
+      <label style="font-size:11px; color:var(--muted);">Password</label>
+      <input id="pIn" type="password" required autocomplete="current-password" placeholder="ADMIN_PASSWORD..." />
+      <div id="loginErr" class="err"></div>
+      <button type="submit" class="btn btn-primary" style="padding:10px;">🔐 Masuk Admin</button>
+      <a href="/" class="btn" style="justify-content:center;">← Kembali ke Game</a>
+    </form>
+  </div>
+
+  <!-- Admin Dashboard App -->
+  <div id="appView" class="app-wrap">
+    <header class="topbar">
+      <div class="brand">
+        <img src="/assets/brand/logo-sm.webp" alt="" />
+        <span>Pocket Legions Admin</span>
+        <span id="dbBadge" class="badge b-ok">DB</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span id="adminUserLabel" style="font-size:12px; color:var(--muted);"></span>
+        <button class="btn" onclick="refreshCurrentTab()">🔄 Refresh</button>
+        <a href="/" class="btn">🎮 Ke Game</a>
+        <button class="btn btn-danger" onclick="doLogout()">Keluar</button>
+      </div>
+    </header>
+
+    <nav class="nav">
+      <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">📊 Dashboard</button>
+      <button class="tab-btn" data-tab="players" onclick="switchTab('players')">👥 Pemain &amp; Rank</button>
+      <button class="tab-btn" data-tab="master" onclick="switchTab('master')">🗃️ Master Data</button>
+      <button class="tab-btn" data-tab="rooms" onclick="switchTab('rooms')">🏠 Live Rooms</button>
+      <button class="tab-btn" data-tab="reports" onclick="switchTab('reports')">📈 Laporan &amp; Anti-Cheat</button>
+    </nav>
+
+    <main id="tabContent" class="content"></main>
+  </div>
+
+  <script>
+    let token = sessionStorage.getItem('pl_admin_token') || '';
+    let activeTab = 'overview';
+    let masterSubTab = 'mobs';
+    let cachedMaster = null;
+
+    async function api(url, opts = {}) {
+      const headers = { ...(opts.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      const res = await fetch(url, { ...opts, headers });
+      if (res.status === 401 && url !== '/api/admin/login') {
+        doLogout();
+        throw new Error('Unauthorized');
+      }
+      return res.json();
+    }
+
+    async function checkStatus() {
+      try {
+        const st = await fetch('/api/admin/status').then((r) => r.json());
+        if (!st.configured) {
+          const el = document.getElementById('configHint');
+          el.style.display = 'block';
+          el.textContent = st.hint;
+        }
+      } catch {}
+    }
+
+    async function doLogin(e) {
+      e.preventDefault();
+      document.getElementById('loginErr').textContent = '';
+      const username = document.getElementById('uIn').value.trim();
+      const password = document.getElementById('pIn').value;
+      try {
+        const data = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        }).then((r) => r.json());
+        if (!data.ok) {
+          document.getElementById('loginErr').textContent = data.error || 'Login gagal.';
+          return;
+        }
+        token = data.token;
+        sessionStorage.setItem('pl_admin_token', token);
+        document.getElementById('adminUserLabel').textContent = `👤 ${data.username}`;
+        showApp();
+      } catch {
+        document.getElementById('loginErr').textContent = 'Gagal menghubungi server.';
+      }
+    }
+
+    function doLogout() {
+      token = '';
+      sessionStorage.removeItem('pl_admin_token');
+      document.getElementById('appView').style.display = 'none';
+      document.getElementById('loginView').style.display = 'flex';
+    }
+
+    function showApp() {
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('appView').style.display = 'flex';
+      refreshCurrentTab();
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      refreshCurrentTab();
+    }
+
+    function refreshCurrentTab() {
+      if (activeTab === 'overview') loadOverview();
+      else if (activeTab === 'players') loadPlayers();
+      else if (activeTab === 'master') loadMaster();
+      else if (activeTab === 'rooms') loadRooms();
+      else if (activeTab === 'reports') loadReports();
+    }
+
+    async function loadOverview() {
+      const box = document.getElementById('tabContent');
+      box.innerHTML = '<div class="panel">Memuat ringkasan...</div>';
+      const d = await api('/api/admin/overview');
+      document.getElementById('dbBadge').textContent = `DB: ${d.dbMode.toUpperCase()}`;
+      const t = d.totals;
+      const fw = d.aiProfile?.factionWins || {};
+      const maxFw = Math.max(1, ...Object.values(fw));
+      const bars = ['plant', 'zombie', 'human', 'robot', 'worm'].map((f) => {
+        const v = fw[f] || 0;
+        return `<div class="bar-row"><span style="width:72px;text-transform:capitalize;">${f}</span><div class="bar-track"><div class="bar-fill" style="width:${(v/maxFw)*100}%"></div></div><b style="width:36px;text-align:right;">${v}</b></div>`;
+      }).join('');
+      box.innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi"><span>Live Rooms</span><b>${t.activeRooms}</b></div>
+          <div class="kpi"><span>Live Players</span><b>${t.livePlayers}</b></div>
+          <div class="kpi"><span>Total Pemain</span><b>${t.players}</b></div>
+          <div class="kpi"><span>Google-Bound</span><b style="color:var(--green)">${t.googlePlayers}</b></div>
+          <div class="kpi"><span>Total Match</span><b>${t.matches}</b></div>
+          <div class="kpi"><span>Total Koin Beredar</span><b>${t.totalCoins.toLocaleString('id-ID')}</b></div>
+          <div class="kpi"><span>Flag Anti-Cheat</span><b style="color:${t.flaggedAlerts ? 'var(--red)' : 'var(--green)'}">${t.flaggedAlerts}</b></div>
+          <div class="kpi"><span>Mobs / Boss</span><b>${t.mobs} / ${t.bosses}</b></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Kemenangan per Faksi (Season ${d.seasonId})</h3><span style="font-size:11px;color:var(--muted);">Uptime: ${Math.floor(d.uptimeSec/60)}m • RAM: ${d.memoryMb} MB</span></div>
+          ${bars}
+        </div>
+      `;
+    }
+
+    async function loadPlayers() {
+      const box = document.getElementById('tabContent');
+      const d = await api('/api/admin/players');
+      const rows = (d.players || []).map((p) => `
+        <tr>
+          <td><b>${p.name}</b><div style="font-size:10px;color:var(--muted)">${p.userId}</div></td>
+          <td><span class="badge ${p.authType === 'google' ? 'b-google' : 'b-guest'}">${p.authType}</span></td>
+          <td>${p.rank}</td>
+          <td><b>${p.rp}</b> <span style="color:var(--muted)">(peak ${p.peakRp})</span></td>
+          <td>${p.seasonPoints}</td>
+          <td>${p.seasonMatches}</td>
+          <td><b>${p.trialsCoins}</b></td>
+          <td>
+            <button class="btn" onclick="editPlayer('${p.userId}', ${p.rp}, ${p.trialsCoins})">Edit</button>
+          </td>
+        </tr>`).join('');
+      box.innerHTML = `
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Daftar Pemain (${d.players.length})</h3>
+            <button class="btn" onclick="downloadCsv('players')">⬇️ Export CSV</button>
+          </div>
+          <table>
+            <thead><tr><th>Pemain</th><th>Auth</th><th>Rank</th><th>RP</th><th>Pt S1</th><th>Match</th><th>Koin</th><th>Aksi</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="8" style="color:var(--muted)">Belum ada pemain tersimpan.</td></tr>'}</tbody>
+          </table>
+        </div>`;
+    }
+
+    async function editPlayer(userId, curRp, curCoins) {
+      const rpStr = prompt(`Set RP baru untuk ${userId}:`, String(curRp));
+      if (rpStr === null) return;
+      const coinStr = prompt(`Set Koin Trials baru untuk ${userId}:`, String(curCoins));
+      if (coinStr === null) return;
+      await api(`/api/admin/players/${encodeURIComponent(userId)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ rp: Number(rpStr), trialsCoins: Number(coinStr) }),
+      });
+      loadPlayers();
+    }
+
+    async function loadMaster() {
+      if (!cachedMaster) cachedMaster = await api('/api/admin/master');
+      const d = cachedMaster;
+      const box = document.getElementById('tabContent');
+      const subBar = `
+        <div class="subtabs">
+          <button class="btn ${masterSubTab === 'mobs' ? 'btn-primary' : ''}" onclick="masterSubTab='mobs';loadMaster()">Mobs (${d.mobs.length})</button>
+          <button class="btn ${masterSubTab === 'bosses' ? 'btn-primary' : ''}" onclick="masterSubTab='bosses';loadMaster()">Boss (${d.bosses.length})</button>
+          <button class="btn ${masterSubTab === 'shop' ? 'btn-primary' : ''}" onclick="masterSubTab='shop';loadMaster()">Toko (${d.cosmetics.length})</button>
+          <button class="btn ${masterSubTab === 'combos' ? 'btn-primary' : ''}" onclick="masterSubTab='combos';loadMaster()">Kombinasi (${d.combinations.length})</button>
+        </div>`;
+      let body = '';
+      if (masterSubTab === 'mobs') {
+        body = `<table><thead><tr><th>ID / Nama</th><th>Faksi</th><th>Rarity</th><th>Cost</th><th>HP</th><th>DMG</th><th>CD</th><th>Save</th></tr></thead><tbody>` +
+          d.mobs.map((m) => `<tr>
+            <td><b>${m.name}</b><div style="font-size:10px;color:var(--muted)">${m.id}</div></td>
+            <td>${m.faction}</td><td>${m.rarity}</td>
+            <td><input class="edit-in" id="mc_${m.id}" type="number" value="${m.base_cost}" /></td>
+            <td><input class="edit-in" id="mh_${m.id}" type="number" value="${m.base_hp}" /></td>
+            <td><input class="edit-in" id="md_${m.id}" type="number" value="${m.base_damage}" /></td>
+            <td><input class="edit-in" id="ma_${m.id}" type="number" step="0.05" value="${m.attack_cooldown}" /></td>
+            <td><button class="btn" onclick="saveMob('${m.id}')">💾</button></td>
+          </tr>`).join('') + `</tbody></table>`;
+      } else if (masterSubTab === 'bosses') {
+        body = `<table><thead><tr><th>ID</th><th>Nama</th><th>Faksi</th><th>HP</th><th>DMG</th></tr></thead><tbody>` +
+          d.bosses.map((b) => `<tr><td>${b.id}</td><td><b>${b.name}</b></td><td>${b.faction}</td><td>${b.hp}</td><td>${b.damage}</td></tr>`).join('') + `</tbody></table>`;
+      } else if (masterSubTab === 'shop') {
+        body = `<table><thead><tr><th>Nama</th><th>Kategori</th><th>Faksi</th><th>Mata Uang</th><th>Harga</th><th>Lock Rank</th><th>Laris</th></tr></thead><tbody>` +
+          d.cosmetics.map((c) => `<tr><td><b>${c.name}</b></td><td>${c.category}</td><td>${c.faction}</td><td>${c.currency}</td><td>${c.currency === 'idr' ? 'Rp' + c.price.toLocaleString('id-ID') : c.price}</td><td>${c.requiredTier || '-'}</td><td>${c.popularity}</td></tr>`).join('') + `</tbody></table>`;
+      } else {
+        body = `<table><thead><tr><th>ID</th><th>Nama</th><th>Faksi</th><th>Mode</th><th>Resep</th></tr></thead><tbody>` +
+          d.combinations.map((c) => `<tr><td>${c.id}</td><td><b>${c.name}</b></td><td>${c.faction}</td><td>${c.mode || '-'}</td><td>${(c.mobs || []).join(' + ')}</td></tr>`).join('') + `</tbody></table>`;
+      }
+      box.innerHTML = `<div class="panel"><div class="panel-head"><h3>Master Data Game</h3>${subBar}</div>${body}</div>`;
+    }
+
+    async function saveMob(id) {
+      const payload = {
+        base_cost: Number(document.getElementById(`mc_${id}`).value),
+        base_hp: Number(document.getElementById(`mh_${id}`).value),
+        base_damage: Number(document.getElementById(`md_${id}`).value),
+        attack_cooldown: Number(document.getElementById(`ma_${id}`).value),
+      };
+      const res = await api(`/api/admin/mobs/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) });
+      if (res.ok) { cachedMaster = null; alert(`Tersimpan: ${id}`); }
+    }
+
+    async function loadRooms() {
+      const d = await api('/api/admin/rooms');
+      const rows = (d.rooms || []).map((r) => `<tr>
+        <td><b>${r.code}</b></td><td>${r.status}</td><td>${r.gameMode}</td><td>${r.arena}</td>
+        <td>${r.p1 || '-'}</td><td>${r.p2 || '-'}</td><td>${r.elapsedSec}s</td><td>${r.unitCount}</td>
+        <td><button class="btn btn-danger" onclick="closeRoom('${r.code}')">Tutup</button></td>
+      </tr>`).join('');
+      document.getElementById('tabContent').innerHTML = `<div class="panel"><div class="panel-head"><h3>Live Rooms (${d.rooms.length})</h3></div>
+        <table><thead><tr><th>Kode</th><th>Status</th><th>Mode</th><th>Arena</th><th>P1</th><th>P2</th><th>Waktu</th><th>Unit</th><th>Aksi</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="9" style="color:var(--muted)">Tidak ada room aktif.</td></tr>'}</tbody></table></div>`;
+    }
+
+    async function closeRoom(code) {
+      if (!confirm(`Tutup paksa room ${code}?`)) return;
+      await api(`/api/admin/rooms/${encodeURIComponent(code)}`, { method: 'DELETE' });
+      loadRooms();
+    }
+
+    async function loadReports() {
+      const d = await api('/api/admin/reports');
+      const mRows = (d.matches || []).map((m) => `<tr>
+        <td>${String(m.timestamp || '').slice(0, 16).replace('T', ' ')}</td>
+        <td><b>${m.roomCode}</b></td><td>${m.arena}</td><td>${m.durationSec}s</td><td>${m.winner}</td><td>${m.aiLevel || 'PvP'}</td>
+      </tr>`).join('');
+      const lRows = (d.ledger || []).map((l) => `<tr class="${l.isFlagged ? 'flagged' : ''}">
+        <td>${l.matchId}</td><td>${l.userId}</td><td>${l.opponentId || '-'}</td>
+        <td>${l.pointsDelta}</td><td>${l.rpDelta}</td><td>${l.pairCount24h}</td>
+        <td><span class="badge ${l.isFlagged ? 'b-flag' : 'b-ok'}">${l.isFlagged ? 'FLAG' : 'OK'}</span></td>
+      </tr>`).join('');
+      document.getElementById('tabContent').innerHTML = `
+        <div class="panel">
+          <div class="panel-head"><h3>Riwayat Match Terbaru (${d.matches.length})</h3><button class="btn" onclick="downloadCsv('matches')">⬇️ Export CSV</button></div>
+          <table><thead><tr><th>Waktu</th><th>Room</th><th>Arena</th><th>Durasi</th><th>Winner</th><th>Mode</th></tr></thead><tbody>${mRows || '<tr><td colspan="6" style="color:var(--muted)">Belum ada data.</td></tr>'}</tbody></table>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Season Ledger &amp; Anti-Win-Trade (${d.ledger.length})</h3></div>
+          <table><thead><tr><th>Match</th><th>User</th><th>Lawan</th><th>Pt</th><th>RP</th><th>Pair 24h</th><th>Status</th></tr></thead><tbody>${lRows || '<tr><td colspan="7" style="color:var(--muted)">Belum ada data.</td></tr>'}</tbody></table>
+        </div>`;
+    }
+
+    async function downloadCsv(kind) {
+      const res = await fetch(`/api/admin/export/${kind}`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) return alert('Gagal export CSV');
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `pocket-legions-${kind}.csv`;
+      a.click();
+    }
+
+    checkStatus();
+    if (token) showApp();
+  </script>
+</body>
+</html>

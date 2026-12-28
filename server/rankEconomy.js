@@ -503,6 +503,44 @@ async function hydrateFromDb() {
   return true;
 }
 
+function getAllProfilesForAdmin() {
+  return Object.values(profiles)
+    .map((p) => getProfileSummary(p.userId))
+    .filter(Boolean)
+    .sort((a, b) => b.seasonPoints - a.seasonPoints || b.rp - a.rp);
+}
+
+function getSeasonLedgerForAdmin() {
+  return seasonLedger.slice();
+}
+
+function adminUpdatePlayer(userId, patch = {}) {
+  const key = normalizeUserKey(userId);
+  const p = profiles[key];
+  if (!p) return { ok: false, error: 'Pemain tidak ditemukan.' };
+  if (patch.rp !== undefined) {
+    const val = Math.max(0, Math.round(Number(patch.rp)));
+    if (Number.isFinite(val)) {
+      p.rp = val;
+      if (val > p.peakRp) p.peakRp = val;
+    }
+  }
+  if (patch.trialsCoins !== undefined) {
+    const val = Math.max(0, Math.round(Number(patch.trialsCoins)));
+    if (Number.isFinite(val)) p.trialsCoins = val;
+  }
+  if (patch.seasonPoints !== undefined) {
+    const val = Math.max(0, Number(patch.seasonPoints));
+    if (Number.isFinite(val)) p.seasonPoints = val;
+  }
+  if (patch.resetPlacement === true) {
+    p.placementDone = 0;
+  }
+  saveAll();
+  if (isPgEnabled()) upsertProfileToPg(p);
+  return { ok: true, profile: getProfileSummary(p.userId) };
+}
+
 module.exports = {
   CURRENT_SEASON_ID,
   RANK_TIERS,
@@ -522,4 +560,7 @@ module.exports = {
   linkGoogleAccount,
   reloadRankFromDisk,
   hydrateFromDb,
+  getAllProfilesForAdmin,
+  getSeasonLedgerForAdmin,
+  adminUpdatePlayer,
 };

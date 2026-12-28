@@ -43,6 +43,7 @@ const {
 } = require('./server/constants');
 const { getStatsSummary, getLeaderboardSummary } = require('./server/storage');
 const { initDb, getDbMode } = require('./server/db');
+const { mountAdminRoutes } = require('./server/admin');
 const {
   CURRENT_SEASON_ID,
   RANK_TIERS,
@@ -97,6 +98,12 @@ app.use(express.static(path.join(__dirname, 'public'), {
     }
   },
 }));
+
+app.get('/admin', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+mountAdminRoutes(app, rooms);
 
 app.get('/api/health', (_req, res) => {
   res.json({
