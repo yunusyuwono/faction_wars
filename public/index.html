@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css?v=20261228o" />
+  <link rel="stylesheet" href="/css/main.css?v=20261228q" />
 </head>
 <body>
   <!-- Animated Splash Screen -->
@@ -568,15 +568,33 @@
     </div>
   </div>
 
+  <!-- Google Sign-In Modal (Centered above Starting Page & Lobby, avoids One Tap clipping) -->
+  <div id="googleLoginOverlay" class="overlay" onclick="if (event.target === this) closeGoogleLoginModal()">
+    <div class="settings-grid google-login-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+        <h2 style="font-size:18px;">🔐 Login Akun Google</h2>
+        <button type="button" class="secondary-btn" style="padding:5px 10px;" onclick="closeGoogleLoginModal()">✕</button>
+      </div>
+      <p style="font-size:12px; color:var(--muted); line-height:1.45; text-align:center;">
+        Tautkan akun Google agar <b>Rank, RP, Koin Trials, &amp; Kosmetik</b> tersimpan permanen di semua perangkat.
+      </p>
+      <div id="googleLoginStatus" class="gl-status" style="display:none;"></div>
+      <div id="googleBtnContainer" class="gl-btn-wrap"></div>
+      <div id="googleLinkedActions" style="display:none; width:100%; justify-content:center; gap:8px;">
+        <button type="button" class="secondary-btn" onclick="signOutGoogleAccount()">Keluar dari Akun Ini</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/icons.js?v=20261228o"></script>
-  <script src="/js/state.js?v=20261228o"></script>
-  <script src="/js/audio.js?v=20261228o"></script>
-  <script src="/js/fx.js?v=20261228o"></script>
-  <script src="/js/units.js?v=20261228o"></script>
-  <script src="/js/grid.js?v=20261228o"></script>
-  <script src="/js/ui.js?v=20261228o"></script>
-  <script src="/js/lobby.js?v=20261228o"></script>
-  <script src="/js/network.js?v=20261228o"></script>
+  <script src="/js/icons.js?v=20261228q"></script>
+  <script src="/js/state.js?v=20261228q"></script>
+  <script src="/js/audio.js?v=20261228q"></script>
+  <script src="/js/fx.js?v=20261228q"></script>
+  <script src="/js/units.js?v=20261228q"></script>
+  <script src="/js/grid.js?v=20261228q"></script>
+  <script src="/js/ui.js?v=20261228q"></script>
+  <script src="/js/lobby.js?v=20261228q"></script>
+  <script src="/js/network.js?v=20261228q"></script>
 </body>
 </html>

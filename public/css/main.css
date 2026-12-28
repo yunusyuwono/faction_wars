@@ -3062,6 +3062,47 @@
 #surrenderOverlay {
   z-index: 970 !important;
 }
+#googleLoginOverlay {
+  z-index: 990 !important;
+}
+#credential_picker_container {
+  z-index: 10000 !important;
+}
+.google-login-modal {
+  max-width: 380px;
+  width: 92vw;
+  gap: 12px;
+  align-items: center;
+  text-align: center;
+}
+.gl-btn-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+  width: 100%;
+  padding: 4px 0;
+}
+.gl-status {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #bae6fd;
+}
+.gl-status.linked {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #6ee7b7;
+}
+.gl-status.err {
+  background: rgba(248, 81, 73, 0.16);
+  border-color: rgba(248, 81, 73, 0.5);
+  color: #ffa198;
+}
 /* Rank Badge 3x2 Spritesheet (Recruit, Scout, Vanguard / Commander, Warlord, Sovereign) */
 .rank-badge-sprite {
   background-image: url('/assets/brand/rank_badges.webp');

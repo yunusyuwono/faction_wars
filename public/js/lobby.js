@@ -922,6 +922,7 @@ async function handleGoogleCredentialResponse(resp) {
     });
     const data = await r.json();
     if (!data?.ok || !data.profile) {
+      setGoogleLoginStatus(data?.error || 'Login Google gagal.', 'err');
       if (typeof showErr === 'function') showErr(data?.error || 'Login Google gagal.');
       return;
     }
@@ -937,28 +938,91 @@ async function handleGoogleCredentialResponse(resp) {
       btn.textContent = '✓ Google';
       btn.classList.add('linked');
     }
+    closeGoogleLoginModal();
     refreshPlayerProfileUi();
     if (typeof showErr === 'function') showErr(`Login berhasil sebagai ${data.profile.name}!`);
   } catch {
+    setGoogleLoginStatus('Gagal menghubungkan akun Google.', 'err');
     if (typeof showErr === 'function') showErr('Gagal menghubungkan akun Google.');
   }
 }
 
+function setGoogleLoginStatus(text, cls = '') {
+  const st = document.getElementById('googleLoginStatus');
+  if (!st) return;
+  if (!text) {
+    st.style.display = 'none';
+    st.textContent = '';
+    st.className = 'gl-status';
+    return;
+  }
+  st.style.display = 'block';
+  st.textContent = text;
+  st.className = `gl-status${cls ? ' ' + cls : ''}`;
+}
+
+function closeGoogleLoginModal() {
+  const ov = document.getElementById('googleLoginOverlay');
+  if (ov) ov.classList.remove('show');
+}
+
+function signOutGoogleAccount() {
+  googleUserId = '';
+  try {
+    localStorage.removeItem('pl_google_uid');
+    window.google?.accounts?.id?.disableAutoSelect?.();
+  } catch {}
+  const btn = document.getElementById('btnGoogleLogin');
+  if (btn) {
+    btn.textContent = 'G Login';
+    btn.classList.remove('linked');
+  }
+  const acts = document.getElementById('googleLinkedActions');
+  if (acts) acts.style.display = 'none';
+  setGoogleLoginStatus('Akun dilepas. Pilih tombol Google di bawah untuk login lagi.', '');
+  refreshPlayerProfileUi();
+}
+
 async function triggerGoogleSignIn() {
   if (!googleClientId) return;
+  const ov = document.getElementById('googleLoginOverlay');
+  const wrap = document.getElementById('googleBtnContainer');
+  const acts = document.getElementById('googleLinkedActions');
+  if (ov) ov.classList.add('show');
+  if (googleUserId) {
+    setGoogleLoginStatus(`Terhubung sebagai ${getPlayerName() || 'Pemain'}. Kamu bisa ganti akun di bawah.`, 'linked');
+    if (acts) acts.style.display = 'flex';
+  } else {
+    setGoogleLoginStatus('Memuat tombol login Google...', '');
+    if (acts) acts.style.display = 'none';
+  }
   const ok = await loadGisScript();
   if (!ok || !window.google?.accounts?.id) {
-    if (typeof showErr === 'function') showErr('Gagal memuat layanan Google Sign-In.');
+    setGoogleLoginStatus('Gagal memuat layanan Google Sign-In. Coba cek koneksi atau nonaktifkan ad-blocker.', 'err');
     return;
   }
   if (!gisInitialized) {
     window.google.accounts.id.initialize({
       client_id: googleClientId,
       callback: handleGoogleCredentialResponse,
+      ux_mode: 'popup',
+      context: 'signin',
     });
     gisInitialized = true;
   }
-  window.google.accounts.id.prompt();
+  try { window.google.accounts.id.cancel?.(); } catch {}
+  if (wrap) {
+    wrap.innerHTML = '';
+    window.google.accounts.id.renderButton(wrap, {
+      theme: 'filled_blue',
+      size: 'large',
+      shape: 'pill',
+      text: 'signin_with',
+      locale: 'id',
+      width: 260,
+    });
+  }
+  if (!googleUserId) setGoogleLoginStatus('', '');
 }
 
 function openSurrenderModal() {
