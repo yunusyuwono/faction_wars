@@ -349,6 +349,29 @@ async function loadAllFromDb() {
   }
 }
 
+async function deletePlayerFromDb(userId) {
+  if (!isPgEnabled() || !userId) return;
+  try {
+    if (dbMode === 'mysql' && mysqlPool) {
+      await mysqlPool.execute('DELETE FROM user_cosmetics WHERE user_id = ?', [userId]);
+      await mysqlPool.execute('UPDATE match_season_ledger SET opponent_id = NULL WHERE opponent_id = ?', [userId]);
+      await mysqlPool.execute('DELETE FROM match_season_ledger WHERE user_id = ?', [userId]);
+      await mysqlPool.execute('DELETE FROM player_profiles WHERE user_id = ?', [userId]);
+      await mysqlPool.execute('DELETE FROM users WHERE user_id = ?', [userId]);
+      return;
+    }
+    if (dbMode === 'postgresql' && pgPool) {
+      await pgPool.query('DELETE FROM user_cosmetics WHERE user_id = $1', [userId]);
+      await pgPool.query('UPDATE match_season_ledger SET opponent_id = NULL WHERE opponent_id = $1', [userId]);
+      await pgPool.query('DELETE FROM match_season_ledger WHERE user_id = $1', [userId]);
+      await pgPool.query('DELETE FROM player_profiles WHERE user_id = $1', [userId]);
+      await pgPool.query('DELETE FROM users WHERE user_id = $1', [userId]);
+    }
+  } catch (err) {
+    console.error(`[DB:${dbMode}] deletePlayer error:`, err.message);
+  }
+}
+
 async function closeDb() {
   if (mysqlPool) {
     await mysqlPool.end().catch(() => {});
@@ -369,5 +392,6 @@ module.exports = {
   appendLedgerToPg,
   saveMatchToPg,
   loadAllFromDb,
+  deletePlayerFromDb,
   closeDb,
 };

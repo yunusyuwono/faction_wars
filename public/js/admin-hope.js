@@ -404,7 +404,10 @@ async function renderPlayers() {
       <td>${p.seasonPoints}</td>
       <td>${p.seasonMatches}</td>
       <td><span class="pill pill-warning">💰 ${p.trialsCoins}</span></td>
-      <td><button class="btn btn-primary" onclick='openEditPlayerModal(${JSON.stringify(p).replace(/'/g, "&apos;")})'>Edit</button></td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-primary" onclick='openEditPlayerModal(${JSON.stringify(p).replace(/'/g, "&apos;")})'>Edit</button>
+        <button class="btn btn-danger" title="Hapus Pemain" onclick="deletePlayer('${esc(p.userId)}','${esc(p.name)}')">🗑️</button>
+      </td>
     </tr>`).join('');
   box.innerHTML = `
     <div class="card">
@@ -445,6 +448,15 @@ async function savePlayerEdit(userId) {
   const r = await api(`/api/admin/players/${encodeURIComponent(userId)}`, { method: 'PUT', body: JSON.stringify(payload) });
   if (r.ok) { toast('Profil pemain diperbarui!', 'ok'); closeModal(); renderPlayers(); }
   else toast(r.error || 'Gagal menyimpan', 'err');
+}
+
+async function deletePlayer(userId, name) {
+  if (!confirm(`Hapus permanen pemain "${name}" (${userId}) beserta profil & ledger-nya dari database?`)) return;
+  const r = await api(`/api/admin/players/${encodeURIComponent(userId)}`, { method: 'DELETE' });
+  if (r.ok) {
+    toast(`Pemain "${name}" berhasil dihapus permanen!`, 'ok');
+    renderPlayers();
+  } else toast(r.error || 'Gagal menghapus pemain', 'err');
 }
 
 function getDynamicFactions() {

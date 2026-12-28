@@ -13,6 +13,7 @@ const {
   getAllProfilesForAdmin,
   getSeasonLedgerForAdmin,
   adminUpdatePlayer,
+  adminDeletePlayer,
   adminSaveCatalogItem,
   adminDeleteCatalogItem,
   adminClearLedgerFlag,
@@ -425,6 +426,12 @@ function mountAdminRoutes(app, roomsMap, ioInstance = null) {
   app.put('/api/admin/players/:userId', requireAdmin, (req, res) => {
     const result = adminUpdatePlayer(req.params.userId, req.body || {});
     if (!result.ok) return res.status(400).json(result);
+    res.json(result);
+  });
+
+  app.delete('/api/admin/players/:userId', requireAdmin, (req, res) => {
+    const result = adminDeletePlayer(req.params.userId);
+    if (!result.ok) return res.status(404).json(result);
     res.json(result);
   });
 

@@ -1,7 +1,7 @@
 const path = require('path');
 const { ROOT_DIR } = require('./constants');
 const { loadJsonSafe, writeJsonAtomic } = require('./storage');
-const { isPgEnabled, upsertProfileToPg, appendLedgerToPg, loadAllFromDb } = require('./db');
+const { isPgEnabled, upsertProfileToPg, appendLedgerToPg, loadAllFromDb, deletePlayerFromDb } = require('./db');
 
 const CURRENT_SEASON_ID = 'S1';
 
@@ -623,6 +623,21 @@ function adminUpdatePlayer(userId, patch = {}) {
   return { ok: true, profile: getProfileSummary(p.userId) };
 }
 
+function adminDeletePlayer(userId) {
+  const key = normalizeUserKey(userId);
+  const p = profiles[key];
+  if (!p) return { ok: false, error: 'Pemain tidak ditemukan.' };
+  const removedName = p.name;
+  delete profiles[key];
+  seasonLedger = seasonLedger.filter((r) => r.userId !== key);
+  for (const r of seasonLedger) {
+    if (r.opponentId === key) r.opponentId = null;
+  }
+  saveAll();
+  if (isPgEnabled()) deletePlayerFromDb(key);
+  return { ok: true, removed: key, name: removedName };
+}
+
 function adminSaveCatalogItem(item = {}) {
   const id = String(item.id || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
   if (!id || !item.name) return { ok: false, error: 'ID & Nama item wajib diisi.' };
@@ -693,6 +708,7 @@ module.exports = {
   getAllProfilesForAdmin,
   getSeasonLedgerForAdmin,
   adminUpdatePlayer,
+  adminDeletePlayer,
   adminSaveCatalogItem,
   adminDeleteCatalogItem,
   adminClearLedgerFlag,
