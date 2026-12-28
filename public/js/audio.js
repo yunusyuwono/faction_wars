@@ -10,6 +10,7 @@
       spawn_legendary: '/assets/audio/spawn_legendary.wav',
       combo_activate: '/assets/audio/combo_activate.wav',
       combo_denied: '/assets/audio/combo_denied.wav',
+      rank_up: '/assets/audio/rank_up.wav',
     };
     const sfxPool = new Map();
     const btnMuteEl = document.getElementById('btnMute');
@@ -144,6 +145,15 @@
     function playComboDeniedSfx() {
       playSfxFile('combo_denied', 0.6, () => {
         playTone(320, 110, 0.2, 'square', 0.045, 0);
+      });
+    }
+
+    function playRankUpSfx() {
+      playSfxFile('rank_up', 0.82, () => {
+        playTone(523, 523, 0.16, 'triangle', 0.07, 0);
+        playTone(659, 659, 0.16, 'triangle', 0.07, 0.12);
+        playTone(784, 784, 0.18, 'triangle', 0.07, 0.24);
+        playTone(1046, 1046, 0.42, 'triangle', 0.08, 0.36);
       });
     }
 

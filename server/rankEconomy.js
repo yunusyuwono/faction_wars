@@ -219,6 +219,8 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
   const aiRpMult = { beginner: 0.45, easy: 0.65, normal: 0.85, hard: 1.0, master: 1.2 };
   const oppMmr = opp ? opp.mmr : (mode === 'pve' ? (aiMmrMap[aiLevel] || 900) : p.mmr);
   const beforeInfo = getTierInfo(p.rp);
+  const beforeRankLabel = p.placementDone < p.placementTotal ? `Placement ${p.placementDone}/${p.placementTotal}` : beforeInfo.display;
+  const beforeCoins = p.trialsCoins;
   let rpDelta = mode === 'casual' ? 0 : computeRpDelta({
     won,
     playerMmr: p.mmr,
@@ -300,16 +302,53 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
       appendLedgerToPg(seasonLedger[seasonLedger.length - 1]);
     }
   }
-  return getProfileSummary(p.userId);
+  const summary = getProfileSummary(p.userId);
+  const afterInfo = getTierInfo(p.rp);
+  const tierOrder = RANK_TIERS.map((t) => t.id);
+  const tierUp = tierOrder.indexOf(afterInfo.tier) > tierOrder.indexOf(beforeInfo.tier);
+  const divOrder = { III: 0, II: 1, I: 2 };
+  const divUp = !tierUp && afterInfo.tier === beforeInfo.tier && (divOrder[afterInfo.division] ?? 0) > (divOrder[beforeInfo.division] ?? 0);
+  const placementCompleted = p.placementDone >= p.placementTotal && beforeRankLabel.startsWith('Placement');
+  return {
+    ...summary,
+    matchReward: {
+      rpDelta,
+      coinsDelta: p.trialsCoins - beforeCoins,
+      ptsDelta,
+      beforeRank: beforeRankLabel,
+      afterRank: summary.rank,
+      beforeTier: beforeInfo.tier,
+      afterTier: afterInfo.tier,
+      rankedUp: tierUp || divUp || placementCompleted,
+      tierUp,
+      placementCompleted,
+    },
+  };
 }
 
 function awardRaidCoins(userKey, displayName, won) {
   const p = ensureProfile(userKey, displayName);
   if (!p) return null;
-  p.trialsCoins += won ? 30 : 12;
+  const coinsDelta = won ? 30 : 12;
+  p.trialsCoins += coinsDelta;
   saveAll();
   if (isPgEnabled()) upsertProfileToPg(p);
-  return getProfileSummary(p.userId);
+  const summary = getProfileSummary(p.userId);
+  return {
+    ...summary,
+    matchReward: {
+      rpDelta: 0,
+      coinsDelta,
+      ptsDelta: won ? 15 : 5,
+      beforeRank: summary.rank,
+      afterRank: summary.rank,
+      beforeTier: summary.tier,
+      afterTier: summary.tier,
+      rankedUp: false,
+      tierUp: false,
+      placementCompleted: false,
+    },
+  };
 }
 
 function purchaseCosmetic(userKey, itemId) {

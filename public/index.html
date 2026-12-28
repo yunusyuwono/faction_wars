@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css?v=20261228g" />
+  <link rel="stylesheet" href="/css/main.css?v=20261228h" />
 </head>
 <body>
   <!-- Animated Splash Screen -->
@@ -520,16 +520,7 @@
     <h2 id="winnerText">Game Over</h2>
     <p id="winnerSub">Pertandingan selesai.</p>
     <div id="scorecardBox" class="scorecard-box"></div>
-    <div class="settings-grid">
-      <div class="settings-group">
-        <label>Koin Awal Ronde Berikutnya</label>
-        <div class="opt-row" id="overStarterOpts"></div>
-      </div>
-      <div class="settings-group">
-        <label>HP Markas Ronde Berikutnya</label>
-        <div class="opt-row" id="overBaseHpOpts"></div>
-      </div>
-    </div>
+    <div id="matchRewardBox" class="match-reward-box"></div>
     <button class="primary-btn" onclick="socket.emit('return_to_lobby')">Main Lagi</button>
   </div>
 
@@ -576,14 +567,14 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/icons.js?v=20261228g"></script>
-  <script src="/js/state.js?v=20261228g"></script>
-  <script src="/js/audio.js?v=20261228g"></script>
-  <script src="/js/fx.js?v=20261228g"></script>
-  <script src="/js/units.js?v=20261228g"></script>
-  <script src="/js/grid.js?v=20261228g"></script>
-  <script src="/js/ui.js?v=20261228g"></script>
-  <script src="/js/lobby.js?v=20261228g"></script>
-  <script src="/js/network.js?v=20261228g"></script>
+  <script src="/js/icons.js?v=20261228h"></script>
+  <script src="/js/state.js?v=20261228h"></script>
+  <script src="/js/audio.js?v=20261228h"></script>
+  <script src="/js/fx.js?v=20261228h"></script>
+  <script src="/js/units.js?v=20261228h"></script>
+  <script src="/js/grid.js?v=20261228h"></script>
+  <script src="/js/ui.js?v=20261228h"></script>
+  <script src="/js/lobby.js?v=20261228h"></script>
+  <script src="/js/network.js?v=20261228h"></script>
 </body>
 </html>

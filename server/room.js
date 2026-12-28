@@ -202,6 +202,7 @@ function broadcastRoomState(io, room, shots = []) {
     },
     playerNames: room.playerNames || { 1: 'P1', 2: 'P2' },
     stats: gs.status === 'ended' ? gs.stats : undefined,
+    rewards: gs.status === 'ended' ? (gs.matchRewards || null) : undefined,
     units: gs.units.map((u) => ({
       id: u.id,
       team: u.team,

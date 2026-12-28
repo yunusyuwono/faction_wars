@@ -636,12 +636,50 @@
         const won =
           state.winner === 'raid_win' ||
           state.winner === myTeam;
+        const myReward = state.rewards && myTeam ? state.rewards[myTeam] : null;
         if (lastGameStatus !== 'ended') {
-          playGameOverSfx(won);
+          if (myReward?.rankedUp && typeof playRankUpSfx === 'function') {
+            playRankUpSfx();
+          } else {
+            playGameOverSfx(won);
+          }
           if (typeof setBgmTrack === 'function') setBgmTrack('idle');
+          if (typeof refreshPlayerProfileUi === 'function') refreshPlayerProfileUi();
         }
         overlay.classList.add('show');
         renderScorecard(state.stats);
+        const rewardBox = document.getElementById('matchRewardBox');
+        if (rewardBox) {
+          if (myReward) {
+            const rpTxt = myReward.rpDelta >= 0 ? `+${myReward.rpDelta} RP` : `${myReward.rpDelta} RP`;
+            const rpCls = myReward.rpDelta >= 0 ? 'pos' : 'neg';
+            const confettiHtml = myReward.rankedUp
+              ? `<div class="ru-confetti">${'<span></span>'.repeat(14)}</div>`
+              : '';
+            const upHeader = myReward.rankedUp
+              ? `<div class="ru-banner">🎉 ${myReward.tierUp ? 'RANK TIER UP!' : myReward.placementCompleted ? 'PLACEMENT SELESAI!' : 'NAIK DIVISI!'} 🎉</div>`
+              : '';
+            rewardBox.className = `match-reward-box${myReward.rankedUp ? ' ranked-up' : ''}`;
+            rewardBox.innerHTML = `
+              ${confettiHtml}
+              ${upHeader}
+              <div class="mr-main">
+                <div class="rank-badge-sprite tier-${myReward.afterTier || myReward.tier || 'recruit'} ${myReward.rankedUp ? 'mr-badge-up' : 'mr-badge'}"></div>
+                <div class="mr-info">
+                  <div class="mr-rank">${myReward.afterRank || myReward.rank} <span class="mr-rp-total">(${myReward.rp} RP)</span></div>
+                  <div class="mr-pills">
+                    <span class="mr-pill ${rpCls}">${rpTxt}</span>
+                    <span class="mr-pill coin">+${myReward.coinsDelta || 0} 💰</span>
+                    <span class="mr-pill pt">+${myReward.ptsDelta || 0} Pt S1</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          } else {
+            rewardBox.className = 'match-reward-box';
+            rewardBox.innerHTML = `<div style="font-size:11px; color:var(--muted);">Isi Nama atau Login Google di Beranda untuk mendapat RP &amp; Koin Trials.</div>`;
+          }
+        }
         const winnerText = document.getElementById('winnerText');
         const winnerSub = document.getElementById('winnerSub');
         if (state.winner === 'raid_win') {

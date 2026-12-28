@@ -130,10 +130,12 @@ function recordMatchResult(room) {
     const matchId = `${room.code}_${Date.now()}`;
     const isForfeit = gs.endReason === 'forfeit';
     const isDisconnect = gs.endReason === 'afk' || gs.endReason === 'disconnect';
+    gs.matchRewards = {};
     if (isRaid) {
       for (const t of [1, 2]) {
         if (!room.players[t]) continue;
-        rankEcon.awardRaidCoins(names[t], names[t], gs.winner === 'raid_win');
+        const r = rankEcon.awardRaidCoins(names[t], names[t], gs.winner === 'raid_win');
+        if (r) gs.matchRewards[t] = { ...r.matchReward, rp: r.rp, coins: r.trialsCoins, rank: r.rank, tier: r.tier };
       }
     } else if (gs.winner === 1 || gs.winner === 2) {
       const mode = room.players[2] ? 'ranked' : 'pve';
@@ -142,7 +144,7 @@ function recordMatchResult(room) {
         if (t === 2 && !room.players[2]) continue;
         const oppTeam = t === 1 ? 2 : 1;
         const oppKey = room.players[oppTeam] ? names[oppTeam] : null;
-        rankEcon.recordRankedMatch({
+        const r = rankEcon.recordRankedMatch({
           matchId,
           userKey: names[t],
           displayName: names[t],
@@ -154,6 +156,7 @@ function recordMatchResult(room) {
           aiLevel,
           durationSec: Math.floor(gs.elapsed || 0),
         });
+        if (r) gs.matchRewards[t] = { ...r.matchReward, rp: r.rp, coins: r.trialsCoins, rank: r.rank, tier: r.tier };
       }
     }
   } catch (err) {
