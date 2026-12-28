@@ -33,6 +33,41 @@
     <div class="splash-bar"><div class="splash-bar-fill"></div></div>
     <div class="splash-hint">Ketuk untuk lanjut</div>
   </div>
+
+  <!-- Starting Page / Title Screen Hub (1 full landscape screen, no scroll!) -->
+  <div id="titleScreen" class="title-screen">
+    <div class="ts-topbar">
+      <div class="ts-profile-pill">
+        <img src="/assets/brand/logo-sm.webp" alt="" class="ts-mini-logo" />
+        <input id="titleNameInput" type="text" maxlength="14" class="ts-name-input" placeholder="Nama kamu..." autocomplete="off" />
+      </div>
+      <div class="ts-util-actions">
+        <button type="button" class="install-pwa-btn js-install-pwa" onclick="promptInstallPwa()">📲 Install</button>
+        <button type="button" class="icon-btn js-bgm-toggle" title="Musik Latar (BGM)" aria-label="Musik Latar" onclick="toggleBgm()"></button>
+        <button type="button" class="icon-btn js-sfx-toggle" title="Suara SFX" aria-label="Suara SFX" onclick="toggleMute()"></button>
+        <button type="button" class="icon-btn" title="Panduan Singkat" aria-label="Panduan" onclick="openGuideModal()">❓</button>
+      </div>
+    </div>
+
+    <div class="ts-hero">
+      <img src="/assets/brand/logo.webp" alt="Pocket Legions" class="ts-logo" />
+      <div class="ts-tagline">Real-Time 5×20 Defense • 5 Faksi • Co-op Boss Raid</div>
+    </div>
+
+    <div class="ts-actions">
+      <button type="button" class="ts-btn-primary" onclick="enterPlayMenuFromTitle()">⚔️ MAIN</button>
+      <button type="button" class="ts-btn-secondary" onclick="openDexModal()">🛡️ Faksi &amp; Codex</button>
+      <button type="button" class="ts-btn-secondary" onclick="openLeaderboardModal()">🏆 Peringkat</button>
+    </div>
+
+    <div class="ts-footer-strip">
+      <span>🐉 Boss Raid: <b>Obsidian Magma Wyrm</b></span>
+      <span class="ts-dot">•</span>
+      <span>5 Faksi &amp; 45 Mob HD-2D</span>
+      <span class="ts-dot">•</span>
+      <span>Equal-Footing PvP</span>
+    </div>
+  </div>
   <div class="topbar">
     <div class="team-stat">
       <span class="team-label-p1">P1</span>
@@ -186,7 +221,7 @@
   </div>
 
   <!-- Start Game / Room Lobby Overlay (Single Clean Flow!) -->
-  <div id="lobbyOverlay" class="overlay lobby-overlay show">
+  <div id="lobbyOverlay" class="overlay lobby-overlay">
     <div class="lobby-shell">
       <div class="lobby-topbar">
         <div class="lobby-brand">
@@ -197,7 +232,8 @@
           </div>
         </div>
         <div class="lobby-top-actions">
-          <button type="button" id="btnInstallPwa" class="install-pwa-btn" onclick="promptInstallPwa()">📲 Install App</button>
+          <button type="button" class="secondary-btn" style="padding:5px 10px; font-size:11px;" onclick="showTitleScreen()">← Beranda</button>
+          <button type="button" id="btnInstallPwa" class="install-pwa-btn js-install-pwa" onclick="promptInstallPwa()">📲 Install App</button>
           <input id="playerNameInput" type="text" maxlength="14" class="lobby-name-input" placeholder="Nama kamu..." autocomplete="off" />
           <button type="button" class="icon-btn" title="Leaderboard" onclick="openLeaderboardModal()">🏆</button>
           <button type="button" class="icon-btn" title="Panduan Singkat" onclick="openGuideModal()">❓</button>

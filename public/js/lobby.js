@@ -10,11 +10,13 @@ window.addEventListener('beforeinstallprompt', (e) => {
   deferredInstallPrompt = e;
   const btn = document.getElementById('btnInstallPwa');
   if (btn) btn.classList.add('show');
+  document.querySelectorAll('.js-install-pwa').forEach((el) => el.classList.add('show'));
 });
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
   const btn = document.getElementById('btnInstallPwa');
   if (btn) btn.classList.remove('show');
+  document.querySelectorAll('.js-install-pwa').forEach((el) => el.classList.remove('show'));
 });
 async function promptInstallPwa() {
   if (!deferredInstallPrompt) return;
@@ -23,6 +25,7 @@ async function promptInstallPwa() {
   deferredInstallPrompt = null;
   const btn = document.getElementById('btnInstallPwa');
   if (btn) btn.classList.remove('show');
+  document.querySelectorAll('.js-install-pwa').forEach((el) => el.classList.remove('show'));
 }
 
 // Animated Splash Screen auto-dismiss (or tap to skip!)
@@ -31,11 +34,32 @@ function dismissSplashScreen() {
   if (splashDismissed) return;
   splashDismissed = true;
   const el = document.getElementById('splashScreen');
-  if (!el) return;
-  el.classList.add('hide');
-  setTimeout(() => el.remove(), 480);
+  if (el) {
+    el.classList.add('hide');
+    setTimeout(() => el.remove(), 480);
+  }
+  if (typeof unlockAndStartBgm === 'function') unlockAndStartBgm();
 }
 setTimeout(dismissSplashScreen, 2500);
+
+function showTitleScreen() {
+  const ts = document.getElementById('titleScreen');
+  const ov = document.getElementById('lobbyOverlay');
+  if (ov) ov.classList.remove('show');
+  if (ts) ts.classList.add('show');
+  if (typeof setBgmTrack === 'function') setBgmTrack('idle');
+}
+
+function hideTitleScreen() {
+  const ts = document.getElementById('titleScreen');
+  if (ts) ts.classList.remove('show');
+}
+
+function enterPlayMenuFromTitle() {
+  if (typeof unlockAndStartBgm === 'function') unlockAndStartBgm();
+  hideTitleScreen();
+  showLobbyMain();
+}
 
 // Unified Start Game & Waiting Room Lobby Controller
 let lobbyModeView = 'main'; // 'main' | 'wait'
@@ -50,18 +74,26 @@ function getPlayerName() {
 }
 
 (function initPlayerNameInput() {
-  const input = document.getElementById('playerNameInput');
-  if (!input) return;
+  const inputs = [
+    document.getElementById('playerNameInput'),
+    document.getElementById('titleNameInput'),
+  ].filter(Boolean);
+  if (!inputs.length) return;
   try {
     const saved = localStorage.getItem('pl_player_name') || '';
-    if (saved) input.value = saved;
+    if (saved) inputs.forEach((inp) => { inp.value = saved; });
   } catch {}
-  input.addEventListener('input', () => {
-    try { localStorage.setItem('pl_player_name', input.value.trim().slice(0, 14)); } catch {}
+  inputs.forEach((inp) => {
+    inp.addEventListener('input', () => {
+      const val = inp.value.trim().slice(0, 14);
+      inputs.forEach((other) => { if (other !== inp) other.value = inp.value; });
+      try { localStorage.setItem('pl_player_name', val); } catch {}
+    });
   });
 })();
 
 function showLobbyMain() {
+  hideTitleScreen();
   lobbyModeView = 'main';
   const ov = document.getElementById('lobbyOverlay');
   const mainV = document.getElementById('lobbyMainView');
@@ -70,9 +102,11 @@ function showLobbyMain() {
   if (mainV) mainV.style.display = 'flex';
   if (waitV) waitV.style.display = 'none';
   setLobbyErr('');
+  if (typeof setBgmTrack === 'function') setBgmTrack('idle');
 }
 
 function showLobbyWait() {
+  hideTitleScreen();
   lobbyModeView = 'wait';
   const ov = document.getElementById('lobbyOverlay');
   const mainV = document.getElementById('lobbyMainView');
@@ -82,6 +116,7 @@ function showLobbyWait() {
   if (waitV) waitV.style.display = 'flex';
   renderLobbyWaitUi();
   refreshLobbyShareUi();
+  if (typeof setBgmTrack === 'function') setBgmTrack('idle');
 }
 
 function hideLobby() {

@@ -14,10 +14,12 @@
       buildDeck();
       renderSettingButtons();
       renderAiButtons();
-      showLobbyMain();
-      // If opened via ?room=CODE or QR scan, preview room settings first before joining!
+      // If opened via ?room=CODE or QR scan, bypass Starting Page & preview room right away!
       if (initialUrlRoom) {
+        showLobbyMain();
         lobbyPeekRoom(initialUrlRoom);
+      } else {
+        showTitleScreen();
       }
     });
 
@@ -602,10 +604,13 @@
       if (p1Label) p1Label.textContent = roomPlayerNames[1] || 'P1';
       if (p2Label) p2Label.textContent = state.gameMode === 'raid' ? 'BOSS' : (state.aiLevel ? 'AI' : (roomPlayerNames[2] || 'P2'));
 
-      // Auto-dismiss lobby as soon as match starts countdown or playing; update player slots while waiting
+      // Auto-dismiss lobby & switch BGM to battle as soon as match starts countdown or playing
       if (state.status === 'countdown' || state.status === 'playing') {
+        if (typeof hideTitleScreen === 'function') hideTitleScreen();
         hideLobby();
+        if (typeof setBgmTrack === 'function') setBgmTrack('battle');
       } else if (state.status === 'waiting') {
+        if (typeof setBgmTrack === 'function') setBgmTrack('idle');
         const p1El = document.getElementById('lwP1Status');
         const p2El = document.getElementById('lwP2Status');
         const n1 = roomPlayerNames[1] || 'P1';
@@ -633,6 +638,7 @@
           state.winner === myTeam;
         if (lastGameStatus !== 'ended') {
           playGameOverSfx(won);
+          if (typeof setBgmTrack === 'function') setBgmTrack('idle');
         }
         overlay.classList.add('show');
         renderScorecard(state.stats);

@@ -179,55 +179,163 @@
       }
     }
 
-    // Lightweight Web Audio Chiptune Battle BGM (zero external files!)
+    // Dual-Track BGM Engine (bgm_idle.mp3 for non-battle, bgm_battle.mp3 for battle)
+    // Lazy-loaded with preload="none" & excluded from SW precache to keep mobile loads fast!
     let bgmEnabled = localStorage.getItem('fw_bgm') !== '0';
-    let bgmTimer = null;
+    const BGM_VOLUME = 0.30;
+    const BGM_SRC = {
+      idle: '/assets/music/bgm_idle.mp3',
+      battle: '/assets/music/bgm_battle.mp3',
+    };
+    const bgmTracks = {};
+    let bgmCurrentTrack = 'idle';
+    let bgmUnlocked = false;
+    let bgmFadeTimers = {};
+    let bgmFallbackTimer = null;
     let bgmStep = 0;
     const BGM_MELODY = [262, 330, 392, 523, 392, 330, 294, 349, 440, 587, 440, 349, 330, 392, 494, 659];
     const BGM_BASS   = [131, 131, 131, 131, 147, 147, 147, 147, 165, 165, 165, 165, 196, 196, 196, 196];
     const btnBgmEl = document.getElementById('btnBgm');
     const setBgmIcon = () => {
-      if (!btnBgmEl) return;
-      btnBgmEl.innerHTML = typeof plIcon === 'function' ? plIcon(bgmEnabled ? 'music' : 'musicOff') : (bgmEnabled ? '🎵' : '🔇');
+      const iconHtml = typeof plIcon === 'function' ? plIcon(bgmEnabled ? 'music' : 'musicOff') : (bgmEnabled ? '🎵' : '🔇');
+      if (btnBgmEl) btnBgmEl.innerHTML = iconHtml;
+      document.querySelectorAll('.js-bgm-toggle').forEach((el) => {
+        el.innerHTML = iconHtml;
+      });
+    };
+    const syncMuteIcons = () => {
+      const iconHtml = typeof plIcon === 'function' ? plIcon(isMuted ? 'soundOff' : 'sound') : (isMuted ? '🔇' : '🔊');
+      if (btnMuteEl) btnMuteEl.innerHTML = iconHtml;
+      document.querySelectorAll('.js-sfx-toggle').forEach((el) => {
+        el.innerHTML = iconHtml;
+      });
     };
     setBgmIcon();
+    syncMuteIcons();
 
-    function tickBgm() {
-      if (!bgmEnabled || isMuted) return;
-      const ctx = ensureAudio();
-      if (!ctx) return;
-      const i = bgmStep % BGM_MELODY.length;
-      const mFreq = BGM_MELODY[i];
-      const bFreq = BGM_BASS[i];
-      playTone(mFreq, mFreq, 0.16, 'triangle', 0.018, 0);
-      if (i % 2 === 0) playTone(bFreq, bFreq, 0.22, 'sine', 0.022, 0);
-      bgmStep++;
+    function getBgmAudio(name) {
+      if (bgmTracks[name]) return bgmTracks[name];
+      const src = BGM_SRC[name];
+      if (!src) return null;
+      const a = new Audio();
+      a.src = src;
+      a.loop = true;
+      a.preload = 'none';
+      a.volume = 0;
+      bgmTracks[name] = a;
+      return a;
+    }
+
+    function fadeAudioTo(name, targetVol, durationMs = 650, pauseAtZero = false) {
+      const a = bgmTracks[name];
+      if (!a) return;
+      if (bgmFadeTimers[name]) {
+        clearInterval(bgmFadeTimers[name]);
+        delete bgmFadeTimers[name];
+      }
+      const steps = Math.max(1, Math.round(durationMs / 45));
+      const startVol = a.volume;
+      let step = 0;
+      bgmFadeTimers[name] = setInterval(() => {
+        step++;
+        const t = Math.min(1, step / steps);
+        a.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * t));
+        if (t >= 1) {
+          clearInterval(bgmFadeTimers[name]);
+          delete bgmFadeTimers[name];
+          if (pauseAtZero && targetVol <= 0.001) {
+            try { a.pause(); } catch {}
+          }
+        }
+      }, 45);
+    }
+
+    function stopChiptuneFallback() {
+      if (bgmFallbackTimer) {
+        clearInterval(bgmFallbackTimer);
+        bgmFallbackTimer = null;
+      }
+    }
+
+    function startChiptuneFallback() {
+      if (bgmFallbackTimer || !bgmEnabled) return;
+      bgmFallbackTimer = setInterval(() => {
+        if (!bgmEnabled || isMuted) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const i = bgmStep % BGM_MELODY.length;
+        playTone(BGM_MELODY[i], BGM_MELODY[i], 0.16, 'triangle', 0.015, 0);
+        if (i % 2 === 0) playTone(BGM_BASS[i], BGM_BASS[i], 0.22, 'sine', 0.018, 0);
+        bgmStep++;
+      }, 260);
+    }
+
+    function applyBgmPlayback() {
+      if (!bgmUnlocked) return;
+      if (!bgmEnabled) {
+        stopChiptuneFallback();
+        Object.keys(bgmTracks).forEach((k) => fadeAudioTo(k, 0, 350, true));
+        return;
+      }
+      const activeName = bgmCurrentTrack === 'battle' ? 'battle' : 'idle';
+      const otherName = activeName === 'battle' ? 'idle' : 'battle';
+      if (bgmTracks[otherName]) {
+        fadeAudioTo(otherName, 0, 650, true);
+      }
+      const a = getBgmAudio(activeName);
+      if (!a) return;
+      const p = a.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          stopChiptuneFallback();
+          fadeAudioTo(activeName, BGM_VOLUME, 650, false);
+        }).catch(() => {
+          startChiptuneFallback();
+        });
+      } else {
+        stopChiptuneFallback();
+        fadeAudioTo(activeName, BGM_VOLUME, 650, false);
+      }
+    }
+
+    function setBgmTrack(trackName) {
+      const next = trackName === 'battle' ? 'battle' : 'idle';
+      if (next === bgmCurrentTrack && bgmTracks[next] && !bgmTracks[next].paused) return;
+      bgmCurrentTrack = next;
+      applyBgmPlayback();
+    }
+
+    function unlockAndStartBgm() {
+      bgmUnlocked = true;
+      ensureAudio();
+      applyBgmPlayback();
     }
 
     function startBgmLoop() {
-      if (bgmTimer) return;
-      bgmTimer = setInterval(tickBgm, 260);
+      unlockAndStartBgm();
     }
 
     function toggleBgm() {
       bgmEnabled = !bgmEnabled;
       localStorage.setItem('fw_bgm', bgmEnabled ? '1' : '0');
-      if (btnBgmEl) setBgmIcon();
-      if (bgmEnabled) {
-        ensureAudio();
-        startBgmLoop();
-      }
+      bgmUnlocked = true;
+      setBgmIcon();
+      if (bgmEnabled) ensureAudio();
+      applyBgmPlayback();
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      localStorage.setItem('fw_muted', isMuted ? '1' : '0');
+      syncMuteIcons();
+      if (!isMuted) playTone(520, 660, 0.08, 'sine', 0.04);
     }
 
     if (btnBgmEl) btnBgmEl.addEventListener('click', toggleBgm);
-    window.addEventListener('pointerdown', () => { ensureAudio(); startBgmLoop(); }, { once: true });
+    window.addEventListener('pointerdown', unlockAndStartBgm, { once: true });
+    window.addEventListener('keydown', unlockAndStartBgm, { once: true });
 
-    btnMuteEl.addEventListener('click', () => {
-      isMuted = !isMuted;
-      localStorage.setItem('fw_muted', isMuted ? '1' : '0');
-      btnMuteEl.innerHTML = typeof plIcon === 'function' ? plIcon(isMuted ? 'soundOff' : 'sound') : (isMuted ? '🔇' : '🔊');
-      if (!isMuted) playTone(520, 660, 0.08, 'sine', 0.04);
-    });
+    btnMuteEl.addEventListener('click', toggleMute);
 
     const btnRoomEl = document.getElementById('btnRoom');
     const roomOverlayEl = document.getElementById('roomOverlay');
