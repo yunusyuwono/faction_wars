@@ -110,7 +110,38 @@ app.get('/api/stats', (_req, res) => {
 });
 
 app.get('/api/leaderboard', (_req, res) => {
-  res.json({ leaderboard: getLeaderboardSummary() });
+  const localMap = new Map(getLeaderboardSummary().map((e) => [String(e.name || '').toLowerCase(), e]));
+  const seasonList = getSeasonLeaderboard(25);
+  const merged = seasonList.map((p) => {
+    const loc = localMap.get(String(p.name || '').toLowerCase()) || {};
+    localMap.delete(String(p.name || '').toLowerCase());
+    return {
+      name: p.name,
+      tier: p.tier || 'recruit',
+      rank: p.rank || 'Placement 0/5',
+      rp: p.rp || 600,
+      seasonPoints: p.seasonPoints || 0,
+      seasonMatches: p.seasonMatches || 0,
+      wins: loc.wins || 0,
+      raidWins: loc.raidWins || 0,
+      kills: loc.kills || 0,
+    };
+  });
+  for (const loc of localMap.values()) {
+    merged.push({
+      name: loc.name,
+      tier: 'recruit',
+      rank: 'Recruit',
+      rp: 600,
+      seasonPoints: 0,
+      seasonMatches: (loc.wins || 0) + (loc.losses || 0),
+      wins: loc.wins || 0,
+      raidWins: loc.raidWins || 0,
+      kills: loc.kills || 0,
+    });
+  }
+  merged.sort((a, b) => b.seasonPoints - a.seasonPoints || b.rp - a.rp || (b.wins + b.raidWins * 2) - (a.wins + a.raidWins * 2) || b.kills - a.kills);
+  res.json({ leaderboard: merged.slice(0, 20) });
 });
 
 app.get('/api/catalog', (_req, res) => {
@@ -331,6 +362,8 @@ io.on('connection', (socket) => {
     } else if (mode === 'pve') {
       room.matchSettings.gameMode = 'pvp';
       room.matchSettings.aiLevel = payload.aiLevel && AI_LEVELS[payload.aiLevel] ? payload.aiLevel : 'normal';
+      const aiPool = FACTIONS.filter((f) => f !== room.factions[1]);
+      room.factions[2] = aiPool[Math.floor(Math.random() * aiPool.length)] || 'zombie';
     } else {
       room.matchSettings.gameMode = 'pvp';
       room.matchSettings.aiLevel = null;
@@ -737,6 +770,10 @@ io.on('connection', (socket) => {
     const room = getCurrentRoom(socket);
     if (!room) return;
     room.matchSettings.aiLevel = payload.aiLevel && AI_LEVELS[payload.aiLevel] ? payload.aiLevel : null;
+    if (room.matchSettings.aiLevel && !room.players[2] && room.matchSettings.gameMode !== 'raid') {
+      const aiPool = FACTIONS.filter((f) => f !== room.factions[1]);
+      room.factions[2] = aiPool[Math.floor(Math.random() * aiPool.length)] || 'zombie';
+    }
     if (!isP2Active(room) && room.gameState.status === 'playing') {
       room.gameState.status = 'waiting';
     }

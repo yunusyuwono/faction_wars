@@ -467,14 +467,19 @@ async function openLeaderboardModal() {
     }
     box.innerHTML = `
       <table class="scorecard-table">
-        <thead><tr><th>#</th><th>Pemain</th><th>Menang</th><th>Raid</th><th>Kills</th></tr></thead>
+        <thead><tr><th>#</th><th>Pemain</th><th>Rank</th><th>Pt S1</th><th>RP</th></tr></thead>
         <tbody>
           ${list.map((p, idx) => `<tr>
             <td>${idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : idx + 1}</td>
-            <td style="text-align:left; font-weight:800;">${p.name}</td>
-            <td class="p1-col">${p.wins}</td>
-            <td style="color:var(--gold); font-weight:800;">${p.raidWins}</td>
-            <td>${p.kills}</td>
+            <td style="text-align:left; font-weight:800;">
+              <span style="display:inline-flex; align-items:center; gap:6px;">
+                <span class="rank-badge-sprite tier-${p.tier || 'recruit'}" style="width:24px; height:24px; display:inline-block;"></span>
+                ${p.name}
+              </span>
+            </td>
+            <td style="font-size:10px; color:#fde68a;">${p.rank || 'Recruit'}</td>
+            <td class="p1-col" style="font-weight:800;">${p.seasonPoints ?? 0}</td>
+            <td style="color:#93c5fd; font-weight:800;">${p.rp ?? 600}</td>
           </tr>`).join('')}
         </tbody>
       </table>

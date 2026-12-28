@@ -248,6 +248,11 @@ function resetRoomGame(io, room, newSettings) {
     }
     if (newSettings.p2Faction && FACTIONS.includes(newSettings.p2Faction)) {
       room.factions[2] = newSettings.p2Faction;
+    } else if (room.matchSettings.aiLevel && !room.players[2] && room.matchSettings.gameMode !== 'raid') {
+      // Randomize PvE AI faction across all 5 factions (preferring a different faction from P1)
+      const pool = FACTIONS.filter((f) => f !== room.factions[1]);
+      const pick = pool.length ? pool : FACTIONS;
+      room.factions[2] = pick[Math.floor(Math.random() * pick.length)];
     }
   }
   room.gameState = createInitialState(room.matchSettings);
