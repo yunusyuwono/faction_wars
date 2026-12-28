@@ -303,7 +303,6 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
     }
   }
   const summary = getProfileSummary(p.userId);
-  const afterInfo = getTierInfo(p.rp);
   const tierOrder = RANK_TIERS.map((t) => t.id);
   const tierUp = tierOrder.indexOf(afterInfo.tier) > tierOrder.indexOf(beforeInfo.tier);
   const divOrder = { III: 0, II: 1, I: 2 };
