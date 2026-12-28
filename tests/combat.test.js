@@ -122,20 +122,24 @@ test('option B ultimate nerf + linear/radial barrier falloff + damage variance',
   assert.equal(room.gameState.ultCooldowns[1].legendary, 40);
 });
 
-test('coop boss raid waves and full 5-faction roster complete (45 mobs, 9 per faction)', () => {
+test('coop boss raid waves and full 7-faction roster complete (63 mobs, 9 per faction)', () => {
   const { mobs, RAID_BOSS_WAVES, RAID_TOTAL_WAVES, RAID_BOSS_CATALOG, COUNTDOWN_SECONDS } = require('../server/constants');
-  assert.equal(mobs.length, 45);
-  for (const f of ['plant', 'zombie', 'human', 'robot', 'worm']) {
+  assert.equal(mobs.length, 63);
+  for (const f of ['plant', 'zombie', 'human', 'robot', 'worm', 'military', 'shinobi']) {
     assert.equal(mobs.filter((m) => m.faction === f).length, 9, `${f} must have 9 mobs`);
   }
   assert.equal(COUNTDOWN_SECONDS, 3.0);
   assert.equal(RAID_TOTAL_WAVES, 10);
-  assert.equal(RAID_BOSS_WAVES.length, 5);
+  assert.equal(RAID_BOSS_WAVES.length, 7);
   assert.ok(RAID_BOSS_CATALOG.boss_human_king_arthur.maxHp >= 12000);
   assert.ok(RAID_BOSS_CATALOG.boss_robot_clockwork_leviathan.maxHp >= 16000);
   assert.ok(RAID_BOSS_CATALOG.boss_worm_obsidian_magma_wyrm.maxHp >= 15000);
+  assert.ok(RAID_BOSS_CATALOG.boss_military_titan_dreadnought.maxHp >= 12000);
+  assert.ok(RAID_BOSS_CATALOG.boss_shinobi_kage_phantom.maxHp >= 12000);
   assert.ok(mobMap.get('robot_spark_bot'));
   assert.ok(mobMap.get('worm_sand_wyrmling'));
+  assert.ok(mobMap.get('military_siege_mech'));
+  assert.ok(mobMap.get('shinobi_shadow_ronin'));
 });
 
 test('universal trait tags cover all 36 mobs and respect cap (+25%)', () => {
@@ -228,7 +232,7 @@ test('smart AFK detector distinguishes away vs active coin-saving strategy', () 
   assert.equal(r2.gameState.endReason, 'afk_forfeit');
 });
 
-test('combination system has 32 faction recipes (4T+2W+2H each) + 2 universal synergies with 8s hybrid CD', () => {
+test('combination system has 7-faction recipes (4T+2W+2H each) + 2 universal synergies with 8s hybrid CD', () => {
   const {
     towerCombinations,
     walkerCombinations,
@@ -238,12 +242,12 @@ test('combination system has 32 faction recipes (4T+2W+2H each) + 2 universal sy
     MAX_COMBO_DMG_BONUS,
   } = require('../server/combinations');
 
-  assert.equal(towerCombinations.length, 20);
-  assert.equal(walkerCombinations.length, 10);
-  assert.equal(hybridCombinations.length, 10);
+  assert.equal(towerCombinations.length, 28);
+  assert.equal(walkerCombinations.length, 14);
+  assert.equal(hybridCombinations.length, 14);
   assert.equal(universalCombinations.length, 2);
 
-  for (const f of ['human', 'plant', 'robot', 'zombie', 'worm']) {
+  for (const f of ['human', 'plant', 'robot', 'zombie', 'worm', 'military', 'shinobi']) {
     assert.equal(towerCombinations.filter((r) => r.faction === f).length, 4);
     assert.equal(walkerCombinations.filter((r) => r.faction === f).length, 2);
     assert.equal(hybridCombinations.filter((r) => r.faction === f).length, 2);

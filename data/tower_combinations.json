@@ -23,7 +23,17 @@
     { "id": "worm_chitin_wall",        "faction": "worm",   "name": "Chitin Wall",        "pattern": "vertical",   "units": ["worm_spine_lasher", "worm_spine_lasher"],                "dmgBonus": 0.10, "regenPerSec": 4, "slowChance": 0,    "atkSpeedBonus": 0,    "color": "#f97316" },
     { "id": "worm_acid_burrow",        "faction": "worm",   "name": "Acid Burrow",        "pattern": "horizontal", "units": ["worm_spore_burrower", "worm_acid_spitter"],              "dmgBonus": 0.15, "regenPerSec": 0, "slowChance": 0.25, "atkSpeedBonus": 0,    "color": "#fb923c" },
     { "id": "worm_hopper_ambush",      "faction": "worm",   "name": "Hopper Ambush",      "pattern": "vertical",   "units": ["worm_pebble_hopper", "worm_coil_jumper"],                "dmgBonus": 0.14, "regenPerSec": 0, "slowChance": 0,    "atkSpeedBonus": 0.12, "color": "#ea580c" },
-    { "id": "worm_obsidian_brood",     "faction": "worm",   "name": "Obsidian Brood",     "pattern": "any",        "units": ["worm_dread_tunneler", "worm_hive_skimmer", "worm_magma_broodling"], "dmgBonus": 0.18, "regenPerSec": 4, "slowChance": 0.20, "atkSpeedBonus": 0.10, "color": "#f59e0b" }
+    { "id": "worm_obsidian_brood",     "faction": "worm",   "name": "Obsidian Brood",     "pattern": "any",        "units": ["worm_dread_tunneler", "worm_hive_skimmer", "worm_magma_broodling"], "dmgBonus": 0.18, "regenPerSec": 4, "slowChance": 0.20, "atkSpeedBonus": 0.10, "color": "#f59e0b" },
+
+    { "id": "military_aegis_wall",     "faction": "military", "name": "Aegis Wall",       "pattern": "vertical",   "units": ["military_shielded_scout", "military_shielded_scout"],            "dmgBonus": 0.10, "regenPerSec": 4, "slowChance": 0,    "atkSpeedBonus": 0,    "color": "#f97316" },
+    { "id": "military_sentry_line",    "faction": "military", "name": "Sentry Line",      "pattern": "horizontal", "units": ["military_shielded_scout", "military_sentry_operator"],           "dmgBonus": 0.15, "regenPerSec": 0, "slowChance": 0,    "atkSpeedBonus": 0.12, "color": "#fb923c" },
+    { "id": "military_mortar_support", "faction": "military", "name": "Mortar Support",   "pattern": "horizontal", "units": ["military_rifle_grunt", "military_mortar_trooper"],               "dmgBonus": 0.16, "regenPerSec": 0, "slowChance": 0.22, "atkSpeedBonus": 0,    "color": "#ea580c" },
+    { "id": "military_aegis_bastion",  "faction": "military", "name": "Aegis Bastion",    "pattern": "any",        "units": ["military_sentry_operator", "military_shielded_scout", "military_mortar_trooper"], "dmgBonus": 0.18, "regenPerSec": 4, "slowChance": 0.20, "atkSpeedBonus": 0.10, "color": "#f59e0b" },
+
+    { "id": "shinobi_smoke_line",      "faction": "shinobi",  "name": "Smoke Line",       "pattern": "vertical",   "units": ["shinobi_decoy_ninja", "shinobi_decoy_ninja"],                    "dmgBonus": 0.10, "regenPerSec": 3, "slowChance": 0.25, "atkSpeedBonus": 0,    "color": "#e11d48" },
+    { "id": "shinobi_kunai_crossfire", "faction": "shinobi",  "name": "Kunai Crossfire",  "pattern": "horizontal", "units": ["shinobi_shadow_runner", "shinobi_kunai_marksman"],               "dmgBonus": 0.15, "regenPerSec": 0, "slowChance": 0,    "atkSpeedBonus": 0.12, "color": "#f43f5e" },
+    { "id": "shinobi_seal_ward",       "faction": "shinobi",  "name": "Seal Ward",        "pattern": "vertical",   "units": ["shinobi_seal_acolyte", "shinobi_mirror_shrine_maiden"],          "dmgBonus": 0.14, "regenPerSec": 4, "slowChance": 0.25, "atkSpeedBonus": 0,    "color": "#be123c" },
+    { "id": "shinobi_phantom_array",   "faction": "shinobi",  "name": "Phantom Array",    "pattern": "any",        "units": ["shinobi_kunai_marksman", "shinobi_decoy_ninja", "shinobi_seal_acolyte"], "dmgBonus": 0.18, "regenPerSec": 0, "slowChance": 0.25, "atkSpeedBonus": 0.12, "color": "#a855f7" }
   ],
   "walker": [
     { "id": "human_vanguard_charge",   "faction": "human",  "name": "Vanguard Charge",    "units": ["human_riot", "human_knight"],         "dmgBonus": 0.10, "moveSpeedBonus": 0.15, "atkSpeedBonus": 0,    "color": "#60a5fa" },
@@ -39,7 +49,13 @@
     { "id": "zombie_meatshield_march", "faction": "zombie", "name": "Meatshield March",   "units": ["zombie_butcher", "zombie_spitter"],   "dmgBonus": 0.14, "moveSpeedBonus": 0,    "atkSpeedBonus": 0,    "slowChance": 0.20, "color": "#84cc16" },
 
     { "id": "worm_tunnel_swarm",       "faction": "worm",   "name": "Tunnel Swarm",       "units": ["worm_sand_wyrmling", "worm_pebble_hopper"], "dmgBonus": 0.10, "moveSpeedBonus": 0.15, "atkSpeedBonus": 0.10, "color": "#fb923c" },
-    { "id": "worm_magma_surge",        "faction": "worm",   "name": "Magma Surge",        "units": ["worm_coil_jumper", "worm_spine_lasher"],    "dmgBonus": 0.14, "moveSpeedBonus": 0,    "atkSpeedBonus": 0.10, "color": "#f97316" }
+    { "id": "worm_magma_surge",        "faction": "worm",   "name": "Magma Surge",        "units": ["worm_coil_jumper", "worm_spine_lasher"],    "dmgBonus": 0.14, "moveSpeedBonus": 0,    "atkSpeedBonus": 0.10, "color": "#f97316" },
+
+    { "id": "military_blitz_squad",    "faction": "military", "name": "Blitz Squad",      "units": ["military_recon_driver", "military_jet_striker"], "dmgBonus": 0.12, "moveSpeedBonus": 0.15, "atkSpeedBonus": 0.10, "color": "#f97316" },
+    { "id": "military_armor_push",     "faction": "military", "name": "Armor Push",       "units": ["military_shielded_scout", "military_siege_mech"], "dmgBonus": 0.15, "moveSpeedBonus": 0,   "atkSpeedBonus": 0.10, "color": "#fb923c" },
+
+    { "id": "shinobi_shadow_pack",     "faction": "shinobi",  "name": "Shadow Pack",      "units": ["shinobi_shadow_runner", "shinobi_twin_blade_genin"], "dmgBonus": 0.12, "moveSpeedBonus": 0.15, "atkSpeedBonus": 0.10, "color": "#e11d48" },
+    { "id": "shinobi_crimson_strike",  "faction": "shinobi",  "name": "Crimson Strike",   "units": ["shinobi_kunoichi_hopper", "shinobi_shadow_ronin"],   "dmgBonus": 0.15, "moveSpeedBonus": 0,    "atkSpeedBonus": 0.12, "color": "#f43f5e" }
   ],
   "hybrid": [
     { "id": "human_rally_point",       "faction": "human",  "name": "Rally Point",        "tower": "human_riot",        "walker": "human_knight",       "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.12, "color": "#60a5fa" },
@@ -55,7 +71,13 @@
     { "id": "zombie_toxic_resupply",   "faction": "zombie", "name": "Toxic Resupply",     "tower": "zombie_spitter",    "walker": "zombie_dread_lord",  "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.10, "color": "#84cc16" },
 
     { "id": "worm_spore_trail",        "faction": "worm",   "name": "Spore Trail",        "tower": "worm_spore_burrower", "walker": "worm_sand_wyrmling",   "duration": 4.0, "cooldown": 8.0, "healPct": 0,    "dmgBonus": 0.14, "moveSpeedBonus": 0.12, "color": "#fb923c" },
-    { "id": "worm_magma_refill",       "faction": "worm",   "name": "Magma Refill",       "tower": "worm_acid_spitter",   "walker": "worm_dread_tunneler",  "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.12, "color": "#f97316" }
+    { "id": "worm_magma_refill",       "faction": "worm",   "name": "Magma Refill",       "tower": "worm_acid_spitter",   "walker": "worm_dread_tunneler",  "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.12, "color": "#f97316" },
+
+    { "id": "military_fire_support",   "faction": "military", "name": "Fire Support",     "tower": "military_sentry_operator", "walker": "military_rifle_grunt", "duration": 4.5, "cooldown": 8.0, "healPct": 0,    "dmgBonus": 0.14, "atkSpeedBonus": 0.12, "color": "#f97316" },
+    { "id": "military_heavy_resupply", "faction": "military", "name": "Heavy Resupply",   "tower": "military_mortar_trooper",  "walker": "military_siege_mech",  "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.12, "color": "#fb923c" },
+
+    { "id": "shinobi_shadow_relay",    "faction": "shinobi",  "name": "Shadow Relay",     "tower": "shinobi_kunai_marksman",   "walker": "shinobi_shadow_runner", "duration": 4.0, "cooldown": 8.0, "healPct": 0,    "dmgBonus": 0.14, "moveSpeedBonus": 0.14, "color": "#e11d48" },
+    { "id": "shinobi_mirror_guard",    "faction": "shinobi",  "name": "Mirror Guard",     "tower": "shinobi_mirror_shrine_maiden", "walker": "shinobi_shadow_ronin", "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.12, "color": "#a855f7" }
   ],
   "universal": [
     { "id": "swarm_solidarity",        "name": "Swarm Solidarity", "tag": "swarm", "minCount": 3, "moveSpeedBonus": 0.15, "color": "#f59e0b" },
