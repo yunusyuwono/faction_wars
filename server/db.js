@@ -261,6 +261,94 @@ async function saveMatchToPg(matchId, entry) {
   }
 }
 
+async function loadAllFromDb() {
+  if (!isPgEnabled()) return null;
+  try {
+    let userRows = [];
+    let profileRows = [];
+    let cosmeticRows = [];
+    let ledgerRows = [];
+
+    if (dbMode === 'mysql' && mysqlPool) {
+      [userRows] = await mysqlPool.query('SELECT * FROM users');
+      [profileRows] = await mysqlPool.query('SELECT * FROM player_profiles');
+      [cosmeticRows] = await mysqlPool.query('SELECT user_id, item_id FROM user_cosmetics');
+      [ledgerRows] = await mysqlPool.query(
+        'SELECT * FROM match_season_ledger ORDER BY created_at DESC LIMIT 500'
+      );
+    } else if (dbMode === 'postgresql' && pgPool) {
+      userRows = (await pgPool.query('SELECT * FROM users')).rows;
+      profileRows = (await pgPool.query('SELECT * FROM player_profiles')).rows;
+      cosmeticRows = (await pgPool.query('SELECT user_id, item_id FROM user_cosmetics')).rows;
+      ledgerRows = (
+        await pgPool.query('SELECT * FROM match_season_ledger ORDER BY created_at DESC LIMIT 500')
+      ).rows;
+    } else {
+      return null;
+    }
+
+    const userMap = new Map(userRows.map((u) => [u.user_id, u]));
+    const cosMap = new Map();
+    for (const c of cosmeticRows) {
+      if (!cosMap.has(c.user_id)) cosMap.set(c.user_id, []);
+      cosMap.get(c.user_id).push(c.item_id);
+    }
+
+    const profiles = {};
+    for (const r of profileRows) {
+      const u = userMap.get(r.user_id) || {};
+      const owned = cosMap.get(r.user_id) || ['frame_wood'];
+      if (!owned.includes('frame_wood')) owned.unshift('frame_wood');
+      profiles[r.user_id] = {
+        userId: r.user_id,
+        googleSub: u.google_sub || undefined,
+        name: u.display_name || r.user_id,
+        authType: u.auth_type || 'guest',
+        rp: Number(r.rp ?? 600),
+        mmr: Number(r.mmr ?? 600),
+        peakRp: Number(r.peak_rp ?? 600),
+        placementDone: Number(r.placement_done ?? 0),
+        placementTotal: Number(r.placement_total ?? 5),
+        shieldMatches: Number(r.shield_matches ?? 0),
+        demotionBuffer: Number(r.demotion_buffer ?? 0),
+        seasonId: r.season_id || 'S1',
+        seasonPoints: Number(r.season_points ?? 0),
+        seasonMatches: Number(r.season_matches ?? 0),
+        winStreak: Number(r.win_streak ?? 0),
+        dailyMatchCount: Number(r.daily_match_cnt ?? 0),
+        dailyDate: r.daily_date || '',
+        firstWinDate: r.first_win_date || '',
+        adCountDate: r.ad_count_date || '',
+        adCount: Number(r.ad_count ?? 0),
+        trialsCoins: Number(r.trials_coins ?? 150),
+        ownedCosmetics: owned,
+        equipped: {
+          frame: r.equipped_frame || 'frame_wood',
+          title: r.equipped_title || 'Grid Cadet',
+          banner: r.equipped_banner || null,
+        },
+      };
+    }
+
+    const ledger = ledgerRows.reverse().map((l) => ({
+      matchId: l.match_id,
+      seasonId: l.season_id,
+      userId: l.user_id,
+      opponentId: l.opponent_id || null,
+      pointsDelta: Number(l.points_delta ?? 0),
+      rpDelta: Number(l.rp_delta ?? 0),
+      pairCount24h: Number(l.pair_count_24h ?? 1),
+      ts: l.created_at ? new Date(l.created_at).getTime() : Date.now(),
+      isFlagged: Boolean(l.is_flagged),
+    }));
+
+    return { profiles, ledger };
+  } catch (err) {
+    console.error(`[DB:${dbMode}] loadAllFromDb error:`, err.message);
+    return null;
+  }
+}
+
 async function closeDb() {
   if (mysqlPool) {
     await mysqlPool.end().catch(() => {});
@@ -280,5 +368,6 @@ module.exports = {
   upsertProfileToPg,
   appendLedgerToPg,
   saveMatchToPg,
+  loadAllFromDb,
   closeDb,
 };

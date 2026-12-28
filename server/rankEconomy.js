@@ -1,7 +1,7 @@
 const path = require('path');
 const { ROOT_DIR } = require('./constants');
 const { loadJsonSafe, writeJsonAtomic } = require('./storage');
-const { isPgEnabled, upsertProfileToPg, appendLedgerToPg } = require('./db');
+const { isPgEnabled, upsertProfileToPg, appendLedgerToPg, loadAllFromDb } = require('./db');
 
 const CURRENT_SEASON_ID = 'S1';
 
@@ -103,6 +103,7 @@ function ensureProfile(userKey, displayName = '') {
       ownedCosmetics: ['frame_wood'],
       equipped: { frame: 'frame_wood', title: 'Grid Cadet', banner: null },
     };
+    if (isPgEnabled()) upsertProfileToPg(profiles[key]);
   } else if (displayName) {
     profiles[key].name = String(displayName).trim().slice(0, 14);
   }
@@ -373,6 +374,21 @@ function reloadRankFromDisk() {
   seasonLedger = loadJsonSafe(ledgerPath, []);
 }
 
+async function hydrateFromDb() {
+  const data = await loadAllFromDb();
+  if (!data) return false;
+  const dbProfiles = data.profiles || {};
+  const count = Object.keys(dbProfiles).length;
+  if (count > 0) {
+    profiles = { ...profiles, ...dbProfiles };
+  }
+  if (Array.isArray(data.ledger) && data.ledger.length > 0) {
+    seasonLedger = data.ledger;
+  }
+  console.log(`[RANK] Hydrated ${count} profil & ${seasonLedger.length} ledger dari DB.`);
+  return true;
+}
+
 module.exports = {
   CURRENT_SEASON_ID,
   RANK_TIERS,
@@ -390,4 +406,5 @@ module.exports = {
   getSeasonLeaderboard,
   linkGoogleAccount,
   reloadRankFromDisk,
+  hydrateFromDb,
 };

@@ -52,6 +52,7 @@ const {
   equipCosmetic,
   getSeasonLeaderboard,
   linkGoogleAccount,
+  hydrateFromDb,
 } = require('./server/rankEconomy');
 const { getAvailableSprites, reloadSprites } = require('./server/sprites');
 const {
@@ -202,7 +203,9 @@ app.get('/api/lan-info', (_req, res) => {
   });
 });
 
-initDb().catch(() => {});
+initDb()
+  .then((ok) => (ok ? hydrateFromDb() : false))
+  .catch(() => {});
 
 // Global 20 Hz game loop across all active rooms
 setInterval(() => {
