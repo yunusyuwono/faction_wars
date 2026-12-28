@@ -24,6 +24,7 @@ const {
   DEFAULT_ROOM_CODE,
 } = require('./server/constants');
 const { getStatsSummary, getLeaderboardSummary } = require('./server/storage');
+const { initDb, isPgEnabled } = require('./server/db');
 const {
   CURRENT_SEASON_ID,
   RANK_TIERS,
@@ -75,6 +76,14 @@ app.use(express.static(path.join(__dirname, 'public'), {
     }
   },
 }));
+
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    db: isPgEnabled() ? 'postgresql' : 'json',
+    seasonId: CURRENT_SEASON_ID,
+  });
+});
 
 app.get('/api/stats', (_req, res) => {
   res.json(getStatsSummary());
@@ -133,6 +142,8 @@ app.get('/api/lan-info', (_req, res) => {
     baseUrl: `http://${ips[0]}:${port}`,
   });
 });
+
+initDb().catch(() => {});
 
 // Global 20 Hz game loop across all active rooms
 setInterval(() => {

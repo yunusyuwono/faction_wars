@@ -1,6 +1,7 @@
 const path = require('path');
 const { ROOT_DIR } = require('./constants');
 const { loadJsonSafe, writeJsonAtomic } = require('./storage');
+const { isPgEnabled, upsertProfileToPg, appendLedgerToPg } = require('./db');
 
 const CURRENT_SEASON_ID = 'S1';
 
@@ -271,6 +272,12 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
   }
 
   saveAll();
+  if (isPgEnabled()) {
+    upsertProfileToPg(p);
+    if (matchId && seasonLedger.length > 0) {
+      appendLedgerToPg(seasonLedger[seasonLedger.length - 1]);
+    }
+  }
   return getProfileSummary(p.userId);
 }
 
@@ -279,6 +286,7 @@ function awardRaidCoins(userKey, displayName, won) {
   if (!p) return null;
   p.trialsCoins += won ? 30 : 12;
   saveAll();
+  if (isPgEnabled()) upsertProfileToPg(p);
   return getProfileSummary(p.userId);
 }
 
@@ -296,6 +304,7 @@ function purchaseCosmetic(userKey, itemId) {
   p.trialsCoins -= item.price;
   p.ownedCosmetics.push(itemId);
   saveAll();
+  if (isPgEnabled()) upsertProfileToPg(p);
   return { ok: true, profile: getProfileSummary(p.userId), item };
 }
 
@@ -308,6 +317,7 @@ function equipCosmetic(userKey, itemId) {
   }
   p.equipped[item.category] = item.id;
   saveAll();
+  if (isPgEnabled()) upsertProfileToPg(p);
   return { ok: true, profile: getProfileSummary(p.userId) };
 }
 

@@ -163,6 +163,10 @@ function recordMatchResult(room) {
     writeJsonAtomic(paths.historyPath, matchHistory);
     writeJsonAtomic(paths.profilePath, aiProfile);
     writeJsonAtomic(paths.leaderboardPath, leaderboard);
+    const { isPgEnabled, saveMatchToPg } = require('./db');
+    if (isPgEnabled()) {
+      saveMatchToPg(`${room.code}_${Date.now()}`, entry);
+    }
     console.log(`[STATS] Match saved (${room.code}) winner=${gs.winner} total=${matchHistory.length}`);
   } catch (err) {
     console.error('[STATS] Failed to save:', err.message);
