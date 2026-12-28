@@ -865,22 +865,21 @@
       renderSettingButtons();
     }
 
+    function factionEmblemHtml(faction, size = 'sm') {
+      const f = ['plant', 'zombie', 'human', 'robot', 'worm'].includes(faction) ? faction : 'human';
+      return `<span class="faction-emblem-sprite fac-${f} fs-emblem-${size}"></span>`;
+    }
+
     function renderFactionBar() {
       const bar = document.getElementById('factionPickerBar');
       if (!bar) return;
       const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
-      const labels = {
-        plant: '🌿 Plant',
-        zombie: '🧟 Zombie',
-        human: '🛡️ Human',
-        robot: '🤖 Robot',
-        worm: '🐛 Worm',
-      };
       bar.style.display = 'flex';
       if (deckMode === 'mix') {
         bar.innerHTML = `<span class="faction-active-badge mix">${plIcon('star')}<span>Mix Mode</span></span>`;
       } else {
-        bar.innerHTML = `<span class="faction-active-badge faction-${myFaction}">${plIcon(myFaction)}<span>${myFaction.charAt(0).toUpperCase() + myFaction.slice(1)}</span></span>`;
+        const pretty = myFaction === 'worm' ? 'Giant Worm' : myFaction.charAt(0).toUpperCase() + myFaction.slice(1);
+        bar.innerHTML = `<span class="faction-active-badge faction-${myFaction}">${factionEmblemHtml(myFaction, 'sm')}<span>${pretty}</span></span>`;
       }
       const filterPills = document.getElementById('filterPills');
       if (filterPills) {

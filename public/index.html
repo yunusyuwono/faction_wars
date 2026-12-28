@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css?v=20261228k" />
+  <link rel="stylesheet" href="/css/main.css?v=20261228l" />
 </head>
 <body>
   <!-- Animated Splash Screen -->
@@ -225,18 +225,19 @@
       <span class="cycle-pill" title="Sistem Counter: Universal Trait Tags (maks +25% dmg, tidak stack)">🏷️ Tags ≤+25%</span>
       <span class="err-toast" id="errToast"></span>
       <div class="faction-picker-bar" id="factionPickerBar">
-        <button class="faction-pick-btn" data-faction="plant" onclick="selectMyFaction('plant')">🌿 Plant</button>
-        <button class="faction-pick-btn" data-faction="zombie" onclick="selectMyFaction('zombie')">🧟 Zombie</button>
-        <button class="faction-pick-btn" data-faction="human" onclick="selectMyFaction('human')">🛡️ Human</button>
-        <button class="faction-pick-btn" data-faction="robot" onclick="selectMyFaction('robot')">🤖 Robot</button>
+        <button class="faction-pick-btn" data-faction="plant" onclick="selectMyFaction('plant')"><span class="faction-emblem-sprite fac-plant fs-emblem-sm"></span> Plant</button>
+        <button class="faction-pick-btn" data-faction="zombie" onclick="selectMyFaction('zombie')"><span class="faction-emblem-sprite fac-zombie fs-emblem-sm"></span> Zombie</button>
+        <button class="faction-pick-btn" data-faction="human" onclick="selectMyFaction('human')"><span class="faction-emblem-sprite fac-human fs-emblem-sm"></span> Human</button>
+        <button class="faction-pick-btn" data-faction="robot" onclick="selectMyFaction('robot')"><span class="faction-emblem-sprite fac-robot fs-emblem-sm"></span> Robot</button>
+        <button class="faction-pick-btn" data-faction="worm" onclick="selectMyFaction('worm')"><span class="faction-emblem-sprite fac-worm fs-emblem-sm"></span> Worm</button>
       </div>
       <div class="filter-pills" id="filterPills">
         <button class="filter-pill active" data-filter="all" onclick="setFilter('all')">All</button>
-        <button class="filter-pill" data-filter="plant" onclick="setFilter('plant')">🌿</button>
-        <button class="filter-pill" data-filter="zombie" onclick="setFilter('zombie')">🧟</button>
-        <button class="filter-pill" data-filter="human" onclick="setFilter('human')">🛡️</button>
-        <button class="filter-pill" data-filter="robot" onclick="setFilter('robot')">🤖</button>
-        <button class="filter-pill" data-filter="worm" onclick="setFilter('worm')">🐛</button>
+        <button class="filter-pill" data-filter="plant" onclick="setFilter('plant')"><span class="faction-emblem-sprite fac-plant fs-emblem-sm"></span></button>
+        <button class="filter-pill" data-filter="zombie" onclick="setFilter('zombie')"><span class="faction-emblem-sprite fac-zombie fs-emblem-sm"></span></button>
+        <button class="filter-pill" data-filter="human" onclick="setFilter('human')"><span class="faction-emblem-sprite fac-human fs-emblem-sm"></span></button>
+        <button class="filter-pill" data-filter="robot" onclick="setFilter('robot')"><span class="faction-emblem-sprite fac-robot fs-emblem-sm"></span></button>
+        <button class="filter-pill" data-filter="worm" onclick="setFilter('worm')"><span class="faction-emblem-sprite fac-worm fs-emblem-sm"></span></button>
         <button class="filter-pill leg" data-filter="legendary" onclick="setFilter('legendary')">★</button>
       </div>
     </div>
@@ -517,6 +518,7 @@
 
   <!-- Game Over Overlay -->
   <div id="gameOverOverlay" class="overlay">
+    <div id="winnerEmblemShowcase" class="winner-emblem-showcase" style="display:none;"></div>
     <h2 id="winnerText">Game Over</h2>
     <p id="winnerSub">Pertandingan selesai.</p>
     <div id="scorecardBox" class="scorecard-box"></div>
@@ -567,14 +569,14 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/icons.js?v=20261228k"></script>
-  <script src="/js/state.js?v=20261228k"></script>
-  <script src="/js/audio.js?v=20261228k"></script>
-  <script src="/js/fx.js?v=20261228k"></script>
-  <script src="/js/units.js?v=20261228k"></script>
-  <script src="/js/grid.js?v=20261228k"></script>
-  <script src="/js/ui.js?v=20261228k"></script>
-  <script src="/js/lobby.js?v=20261228k"></script>
-  <script src="/js/network.js?v=20261228k"></script>
+  <script src="/js/icons.js?v=20261228l"></script>
+  <script src="/js/state.js?v=20261228l"></script>
+  <script src="/js/audio.js?v=20261228l"></script>
+  <script src="/js/fx.js?v=20261228l"></script>
+  <script src="/js/units.js?v=20261228l"></script>
+  <script src="/js/grid.js?v=20261228l"></script>
+  <script src="/js/ui.js?v=20261228l"></script>
+  <script src="/js/lobby.js?v=20261228l"></script>
+  <script src="/js/network.js?v=20261228l"></script>
 </body>
 </html>

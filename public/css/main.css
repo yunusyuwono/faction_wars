@@ -3393,6 +3393,52 @@
 .fs-emblem-md { width: 30px; height: 30px; }
 .fs-emblem-sm { width: 18px; height: 18px; vertical-align: middle; }
 .fs-emblem-lg { width: 46px; height: 46px; }
+
+/* === Victory Faction Emblem Animation ("<FACTION> WIN!") === */
+.winner-emblem-showcase {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 20px;
+}
+.wes-halo {
+  position: absolute;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.55) 0%, rgba(245, 158, 11, 0.16) 55%, transparent 75%);
+  animation: wesPulse 1.6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.wes-emblem {
+  position: relative;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  animation: badgeCelebrate 0.85s cubic-bezier(0.22, 1.45, 0.36, 1) forwards;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.65));
+}
+.wes-label {
+  position: relative;
+  z-index: 2;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #fef08a;
+  text-shadow: 0 2px 12px rgba(245, 158, 11, 0.9), 0 1px 0 #451a03;
+  animation: wesLabelPop 0.6s ease-out 0.25s both;
+}
+@keyframes wesPulse {
+  from { transform: scale(0.92); opacity: 0.72; }
+  to   { transform: scale(1.18); opacity: 1; }
+}
+@keyframes wesLabelPop {
+  from { transform: translateY(10px) scale(0.8); opacity: 0; }
+  to   { transform: translateY(0) scale(1); opacity: 1; }
+}
 .tpc-row {
   display: flex;
   align-items: center;

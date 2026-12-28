@@ -302,8 +302,8 @@ function renderLobbyWaitUi() {
   const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
   const fLabel = document.getElementById('lwFactionLabel');
   if (fLabel) {
-    const fNames = { plant: '🌿 Plant', zombie: '🧟 Zombie', human: '🛡️ Human', robot: '🤖 Robot', worm: '🐛 Worm' };
-    fLabel.textContent = fNames[myFaction] || '🛡️ Human';
+    const fNames = { plant: 'Plant', zombie: 'Zombie', human: 'Human', robot: 'Robot', worm: 'Giant Worm' };
+    fLabel.innerHTML = `<span class="faction-emblem-sprite fac-${myFaction} fs-emblem-sm"></span> ${fNames[myFaction] || 'Human'}`;
   }
 
   const modeEl = document.getElementById('lwModeOpts');

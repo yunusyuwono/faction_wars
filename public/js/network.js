@@ -475,7 +475,8 @@
               b.type = 'button';
               const ready = u.factionCd <= 0;
               b.className = 'ult-btn' + (ready ? ' ready-faction' : '');
-              b.textContent = ready ? `${fIcons[f]} ULT!` : `${fIcons[f]} ${Math.ceil(u.factionCd)}s`;
+              const emb = `<span class="faction-emblem-sprite fac-${f} fs-emblem-sm"></span>`;
+              b.innerHTML = ready ? `${emb}<span>ULT!</span>` : `${emb}<span>${Math.ceil(u.factionCd)}s</span>`;
               b.title = `Ultimate ${f.toUpperCase()} (3+ unit) — pilih area/baris!`;
               b.onclick = () => toggleFactionUltMode(f);
               fWrap.appendChild(b);
@@ -648,6 +649,24 @@
         }
         overlay.classList.add('show');
         renderScorecard(state.stats);
+        // Victory Faction Emblem Showcase ("<FACTION> WIN!")
+        const winEmbEl = document.getElementById('winnerEmblemShowcase');
+        if (winEmbEl) {
+          const winTeam = state.winner === 1 || state.winner === 2 ? state.winner : (state.winner === 'raid_win' ? (myTeam || 1) : null);
+          const winFaction = winTeam ? (teamFactions[winTeam] || 'human') : null;
+          if (winFaction && ['plant', 'zombie', 'human', 'robot', 'worm'].includes(winFaction)) {
+            const labelMap = { plant: 'PLANT', zombie: 'ZOMBIE', human: 'HUMAN', robot: 'ROBOT', worm: 'GIANT WORM' };
+            winEmbEl.style.display = 'flex';
+            winEmbEl.className = `winner-emblem-showcase fac-${winFaction}`;
+            winEmbEl.innerHTML = `
+              <div class="wes-halo"></div>
+              <div class="faction-emblem-sprite fac-${winFaction} wes-emblem"></div>
+              <div class="wes-label">${labelMap[winFaction]} WIN!</div>
+            `;
+          } else {
+            winEmbEl.style.display = 'none';
+          }
+        }
         const rewardBox = document.getElementById('matchRewardBox');
         if (rewardBox) {
           if (myReward) {
