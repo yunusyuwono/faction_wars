@@ -49,7 +49,11 @@ const {
   CURRENT_SEASON_ID,
   RANK_TIERS,
   COSMETIC_CATALOG,
+  getProfileById,
   getProfileSummary,
+  isUsernameTaken,
+  validateUsername,
+  setAccountUsername,
   purchaseCosmetic,
   createQrisIntent,
   equipCosmetic,
@@ -167,10 +171,34 @@ app.get('/api/catalog', (_req, res) => {
 });
 
 app.get('/api/profile', (req, res) => {
-  const name = String(req.query.name || req.query.id || '').trim();
+  const rawId = String(req.query.id || '').trim();
+  if (rawId) {
+    const byId = getProfileById(rawId);
+    return res.json({ ok: Boolean(byId), profile: byId });
+  }
+  const name = String(req.query.name || '').trim();
   const profile = getProfileSummary(name, name);
   if (!profile) return res.json({ ok: false, profile: null });
   res.json({ ok: true, profile });
+});
+
+app.get('/api/profile/check-username', (req, res) => {
+  const username = String(req.query.username || '').trim();
+  const excludeUserId = String(req.query.excludeUserId || '').trim();
+  const check = validateUsername(username);
+  if (!check.ok) return res.json({ ok: true, available: false, error: check.error });
+  const taken = isUsernameTaken(check.clean, excludeUserId);
+  res.json({
+    ok: true,
+    available: !taken,
+    username: check.clean,
+    error: taken ? `Username "${check.clean}" sudah dipakai pemain lain!` : null,
+  });
+});
+
+app.post('/api/profile/username', (req, res) => {
+  const { userId, username } = req.body || {};
+  res.json(setAccountUsername(userId, username));
 });
 
 app.get('/api/season/leaderboard', (_req, res) => {
@@ -178,18 +206,18 @@ app.get('/api/season/leaderboard', (_req, res) => {
 });
 
 app.post('/api/shop/buy', (req, res) => {
-  const { name, itemId } = req.body || {};
-  res.json(purchaseCosmetic(name, itemId));
+  const { userId, name, itemId } = req.body || {};
+  res.json(purchaseCosmetic(userId || name, itemId));
 });
 
 app.post('/api/shop/qris-intent', (req, res) => {
-  const { name, itemId } = req.body || {};
-  res.json(createQrisIntent(name, itemId));
+  const { userId, name, itemId } = req.body || {};
+  res.json(createQrisIntent(userId || name, itemId));
 });
 
 app.post('/api/shop/equip', (req, res) => {
-  const { name, itemId } = req.body || {};
-  res.json(equipCosmetic(name, itemId));
+  const { userId, name, itemId } = req.body || {};
+  res.json(equipCosmetic(userId || name, itemId));
 });
 
 app.get('/api/auth/config', (_req, res) => {

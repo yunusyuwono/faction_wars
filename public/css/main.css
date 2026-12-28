@@ -3065,6 +3065,15 @@
 #googleLoginOverlay {
   z-index: 990 !important;
 }
+#usernameSetupOverlay {
+  z-index: 995 !important;
+}
+.locked-name {
+  opacity: 0.92;
+  cursor: not-allowed;
+  border-color: rgba(52, 211, 153, 0.5) !important;
+  color: #a7f3d0 !important;
+}
 #credential_picker_container {
   z-index: 10000 !important;
 }

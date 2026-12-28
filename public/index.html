@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css?v=20261228q" />
+  <link rel="stylesheet" href="/css/main.css?v=20261228r" />
 </head>
 <body>
   <!-- Animated Splash Screen -->
@@ -586,15 +586,37 @@
     </div>
   </div>
 
+  <!-- Required Unique Username Setup Modal (after new Google signup) -->
+  <div id="usernameSetupOverlay" class="overlay">
+    <div class="settings-grid google-login-modal">
+      <h2 style="font-size:18px;">✍️ Buat Username Unik</h2>
+      <p style="font-size:12px; color:var(--muted); line-height:1.45; text-align:center;">
+        Username ini tersimpan permanen di akun Google kamu &amp; akan dipakai di papan peringkat. Tidak boleh sama dengan pemain lain.
+      </p>
+      <input
+        id="usernameSetupInput"
+        type="text"
+        maxlength="14"
+        autocomplete="off"
+        placeholder="3–14 karakter..."
+        style="width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid var(--border); background:var(--panel-2); color:var(--text); font-size:14px; font-weight:800; text-align:center;"
+        oninput="onUsernameSetupInput(this.value)"
+        onkeydown="if (event.key === 'Enter') submitUsernameSetup()"
+      />
+      <div id="usernameSetupStatus" class="gl-status" style="display:none;"></div>
+      <button type="button" id="btnSaveUsername" class="primary-btn" style="width:100%;" disabled onclick="submitUsernameSetup()">💾 Simpan Username</button>
+    </div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/icons.js?v=20261228q"></script>
-  <script src="/js/state.js?v=20261228q"></script>
-  <script src="/js/audio.js?v=20261228q"></script>
-  <script src="/js/fx.js?v=20261228q"></script>
-  <script src="/js/units.js?v=20261228q"></script>
-  <script src="/js/grid.js?v=20261228q"></script>
-  <script src="/js/ui.js?v=20261228q"></script>
-  <script src="/js/lobby.js?v=20261228q"></script>
-  <script src="/js/network.js?v=20261228q"></script>
+  <script src="/js/icons.js?v=20261228r"></script>
+  <script src="/js/state.js?v=20261228r"></script>
+  <script src="/js/audio.js?v=20261228r"></script>
+  <script src="/js/fx.js?v=20261228r"></script>
+  <script src="/js/units.js?v=20261228r"></script>
+  <script src="/js/grid.js?v=20261228r"></script>
+  <script src="/js/ui.js?v=20261228r"></script>
+  <script src="/js/lobby.js?v=20261228r"></script>
+  <script src="/js/network.js?v=20261228r"></script>
 </body>
 </html>

@@ -514,6 +514,51 @@ function getNextTierTarget(rp) {
   return { prev: 3000, next: 3500 };
 }
 
+function applyAccountNameLock(locked) {
+  ['playerNameInput', 'titleNameInput'].forEach((id) => {
+    const inp = document.getElementById(id);
+    if (!inp) return;
+    inp.readOnly = Boolean(locked);
+    inp.classList.toggle('locked-name', Boolean(locked));
+    inp.title = locked ? 'Username terkunci pada akun Google. Klik "✓ Google" lalu Keluar untuk ganti akun.' : '';
+  });
+}
+
+function syncNameInputs(name) {
+  const val = String(name || '');
+  ['playerNameInput', 'titleNameInput'].forEach((id) => {
+    const inp = document.getElementById(id);
+    if (inp) inp.value = val;
+  });
+  try {
+    if (val) localStorage.setItem('pl_player_name', val);
+    else localStorage.removeItem('pl_player_name');
+  } catch {}
+}
+
+function resetProfileCardGuestUi() {
+  const rankEl = document.getElementById('tsRankBadge');
+  const coinsEl = document.getElementById('tsCoinsBadge');
+  const titleEl = document.getElementById('tpcTitle');
+  const rpEl = document.getElementById('tpcRp');
+  const barEl = document.getElementById('tpcBarFill');
+  const badgeEl = document.getElementById('tpcBadgeSprite');
+  const mEl = document.getElementById('tpcMatches');
+  const stEl = document.getElementById('tpcStreak');
+  const spEl = document.getElementById('tpcSeasonPt');
+  const pkEl = document.getElementById('tpcPeak');
+  if (rankEl) rankEl.textContent = 'Guest';
+  if (coinsEl) coinsEl.textContent = '💰0';
+  if (titleEl) titleEl.textContent = 'Guest Mode';
+  if (rpEl) rpEl.textContent = 'Isi nama / Login';
+  if (barEl) barEl.style.width = '0%';
+  if (badgeEl) badgeEl.className = 'rank-badge-sprite tier-recruit tpc-badge-lg';
+  if (mEl) mEl.textContent = '0';
+  if (stEl) stEl.textContent = '0';
+  if (spEl) spEl.textContent = '0';
+  if (pkEl) pkEl.textContent = '600';
+}
+
 async function refreshPlayerProfileUi() {
   const name = getPlayerName();
   const rankEl = document.getElementById('tsRankBadge');
@@ -526,20 +571,39 @@ async function refreshPlayerProfileUi() {
   const stEl = document.getElementById('tpcStreak');
   const spEl = document.getElementById('tpcSeasonPt');
   const pkEl = document.getElementById('tpcPeak');
-  if (!name) {
-    if (rankEl) rankEl.textContent = 'Guest';
-    if (coinsEl) coinsEl.textContent = '💰0';
-    if (titleEl) titleEl.textContent = 'Guest Mode';
-    if (rpEl) rpEl.textContent = 'Isi nama / Login';
-    if (barEl) barEl.style.width = '0%';
-    if (badgeEl) badgeEl.className = 'rank-badge-sprite tier-recruit tpc-badge-lg';
+  if (!googleUserId && !name) {
+    applyAccountNameLock(false);
+    resetProfileCardGuestUi();
     return null;
   }
   try {
-    const res = await fetch(`/api/profile?name=${encodeURIComponent(name)}`);
+    const query = googleUserId
+      ? `id=${encodeURIComponent(googleUserId)}`
+      : `name=${encodeURIComponent(name)}`;
+    const res = await fetch(`/api/profile?${query}`);
     const data = await res.json();
     const p = data?.profile;
-    if (!p) return null;
+    if (!p) {
+      if (googleUserId) {
+        // Stale Google UID no longer exists on server — reset cleanly to Guest
+        googleUserId = '';
+        try { localStorage.removeItem('pl_google_uid'); } catch {}
+        applyAccountNameLock(false);
+        const btn = document.getElementById('btnGoogleLogin');
+        if (btn) {
+          btn.textContent = 'G Login';
+          btn.classList.remove('linked');
+        }
+      }
+      resetProfileCardGuestUi();
+      return null;
+    }
+    if (p.authType === 'google' && googleUserId) {
+      syncNameInputs(p.name);
+      applyAccountNameLock(true);
+    } else {
+      applyAccountNameLock(false);
+    }
     if (rankEl) rankEl.textContent = p.rank;
     if (coinsEl) coinsEl.textContent = `💰${p.trialsCoins}`;
     if (badgeEl) badgeEl.className = `rank-badge-sprite tier-${p.tier || 'recruit'} tpc-badge-lg`;
@@ -554,6 +618,9 @@ async function refreshPlayerProfileUi() {
     if (stEl) stEl.textContent = String(p.winStreak || 0);
     if (spEl) spEl.textContent = String(p.seasonPoints || 0);
     if (pkEl) pkEl.textContent = String(p.peakRp || p.rp || 0);
+    if (p.authType === 'google' && p.usernameSet === false) {
+      openUsernameSetupModal(p.name);
+    }
     return p;
   } catch {
     return null;
@@ -657,12 +724,12 @@ function setShopSearch(val) {
 
 async function startQrisCheckout(itemId) {
   const name = getPlayerName();
-  if (!name) return;
+  if (!googleUserId && !name) return;
   try {
     const res = await fetch('/api/shop/qris-intent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, itemId }),
+      body: JSON.stringify({ userId: googleUserId || '', name, itemId }),
     });
     const data = await res.json();
     if (!data.ok) {
@@ -844,12 +911,12 @@ async function openShopModal() {
 
 async function buyShopItem(itemId) {
   const name = getPlayerName();
-  if (!name) return;
+  if (!googleUserId && !name) return;
   try {
     const res = await fetch('/api/shop/buy', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, itemId }),
+      body: JSON.stringify({ userId: googleUserId || '', name, itemId }),
     });
     const data = await res.json();
     if (!data.ok && typeof showErr === 'function') showErr(data.error || 'Gagal membeli item.');
@@ -859,12 +926,12 @@ async function buyShopItem(itemId) {
 
 async function equipShopItem(itemId) {
   const name = getPlayerName();
-  if (!name) return;
+  if (!googleUserId && !name) return;
   try {
     await fetch('/api/shop/equip', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, itemId }),
+      body: JSON.stringify({ userId: googleUserId || '', name, itemId }),
     });
     openShopModal();
   } catch {}
@@ -912,12 +979,14 @@ function loadGisScript() {
 async function handleGoogleCredentialResponse(resp) {
   if (!resp?.credential) return;
   try {
+    // Only pass guestName when user was truly playing as Guest (never leak a previous Google account!)
+    const prevWasGoogle = Boolean(googleUserId);
     const r = await fetch('/api/auth/google', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         idToken: resp.credential,
-        guestName: getPlayerName(),
+        guestName: prevWasGoogle ? '' : getPlayerName(),
       }),
     });
     const data = await r.json();
@@ -927,23 +996,112 @@ async function handleGoogleCredentialResponse(resp) {
       return;
     }
     googleUserId = data.profile.userId;
+    cachedShopProfile = null;
     localStorage.setItem('pl_google_uid', googleUserId);
-    localStorage.setItem('pl_player_name', data.profile.name);
-    ['playerNameInput', 'titleNameInput'].forEach((id) => {
-      const inp = document.getElementById(id);
-      if (inp) inp.value = data.profile.name;
-    });
+    syncNameInputs(data.profile.name);
+    applyAccountNameLock(true);
     const btn = document.getElementById('btnGoogleLogin');
     if (btn) {
       btn.textContent = '✓ Google';
       btn.classList.add('linked');
     }
     closeGoogleLoginModal();
-    refreshPlayerProfileUi();
-    if (typeof showErr === 'function') showErr(`Login berhasil sebagai ${data.profile.name}!`);
+    await refreshPlayerProfileUi();
+    if (data.needsUsername || data.isNew || data.profile.usernameSet === false) {
+      openUsernameSetupModal(data.profile.name);
+    } else if (typeof showErr === 'function') {
+      showErr(`Login berhasil sebagai ${data.profile.name}!`);
+    }
   } catch {
     setGoogleLoginStatus('Gagal menghubungkan akun Google.', 'err');
     if (typeof showErr === 'function') showErr('Gagal menghubungkan akun Google.');
+  }
+}
+
+let usernameCheckTimer = null;
+function setUsernameSetupStatus(text, cls = '') {
+  const el = document.getElementById('usernameSetupStatus');
+  if (!el) return;
+  if (!text) {
+    el.style.display = 'none';
+    el.textContent = '';
+    el.className = 'gl-status';
+    return;
+  }
+  el.style.display = 'block';
+  el.textContent = text;
+  el.className = `gl-status${cls ? ' ' + cls : ''}`;
+}
+
+function openUsernameSetupModal(suggested = '') {
+  const ov = document.getElementById('usernameSetupOverlay');
+  const inp = document.getElementById('usernameSetupInput');
+  const btn = document.getElementById('btnSaveUsername');
+  if (!ov || !inp) return;
+  ov.classList.add('show');
+  inp.value = String(suggested || '').trim().slice(0, 14);
+  if (btn) btn.disabled = true;
+  if (inp.value) onUsernameSetupInput(inp.value);
+  else setUsernameSetupStatus('Masukkan username unik 3–14 karakter.', '');
+  setTimeout(() => inp.focus(), 60);
+}
+
+function onUsernameSetupInput(val) {
+  const btn = document.getElementById('btnSaveUsername');
+  const clean = String(val || '').trim();
+  clearTimeout(usernameCheckTimer);
+  if (btn) btn.disabled = true;
+  if (clean.length < 3) {
+    setUsernameSetupStatus('Minimal 3 karakter.', 'err');
+    return;
+  }
+  setUsernameSetupStatus('Mengecek ketersediaan username...', '');
+  usernameCheckTimer = setTimeout(async () => {
+    try {
+      const url = `/api/profile/check-username?username=${encodeURIComponent(clean)}&excludeUserId=${encodeURIComponent(googleUserId || '')}`;
+      const data = await fetch(url).then((r) => r.json());
+      if (document.getElementById('usernameSetupInput')?.value.trim() !== clean) return;
+      if (data.available) {
+        setUsernameSetupStatus(`✓ Username "${data.username}" tersedia!`, 'linked');
+        if (btn) btn.disabled = false;
+      } else {
+        setUsernameSetupStatus(`✕ ${data.error || 'Username sudah dipakai.'}`, 'err');
+        if (btn) btn.disabled = true;
+      }
+    } catch {
+      setUsernameSetupStatus('Gagal mengecek username.', 'err');
+    }
+  }, 260);
+}
+
+async function submitUsernameSetup() {
+  const inp = document.getElementById('usernameSetupInput');
+  const btn = document.getElementById('btnSaveUsername');
+  const username = String(inp?.value || '').trim();
+  if (!googleUserId || !username) return;
+  if (btn) btn.disabled = true;
+  setUsernameSetupStatus('Menyimpan username...', '');
+  try {
+    const r = await fetch('/api/profile/username', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: googleUserId, username }),
+    });
+    const data = await r.json();
+    if (!data?.ok || !data.profile) {
+      setUsernameSetupStatus(`✕ ${data?.error || 'Gagal menyimpan username.'}`, 'err');
+      if (btn) btn.disabled = false;
+      return;
+    }
+    syncNameInputs(data.profile.name);
+    applyAccountNameLock(true);
+    const ov = document.getElementById('usernameSetupOverlay');
+    if (ov) ov.classList.remove('show');
+    await refreshPlayerProfileUi();
+    if (typeof showErr === 'function') showErr(`Username "${data.profile.name}" tersimpan!`);
+  } catch {
+    setUsernameSetupStatus('Gagal terhubung ke server.', 'err');
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -968,10 +1126,15 @@ function closeGoogleLoginModal() {
 
 function signOutGoogleAccount() {
   googleUserId = '';
+  cachedShopProfile = null;
   try {
     localStorage.removeItem('pl_google_uid');
+    localStorage.removeItem('pl_player_name');
     window.google?.accounts?.id?.disableAutoSelect?.();
   } catch {}
+  syncNameInputs('');
+  applyAccountNameLock(false);
+  resetProfileCardGuestUi();
   const btn = document.getElementById('btnGoogleLogin');
   if (btn) {
     btn.textContent = 'G Login';
@@ -979,8 +1142,7 @@ function signOutGoogleAccount() {
   }
   const acts = document.getElementById('googleLinkedActions');
   if (acts) acts.style.display = 'none';
-  setGoogleLoginStatus('Akun dilepas. Pilih tombol Google di bawah untuk login lagi.', '');
-  refreshPlayerProfileUi();
+  setGoogleLoginStatus('Akun dilepas. Pilih tombol Google di bawah untuk login akun lain.', '');
 }
 
 async function triggerGoogleSignIn() {
@@ -990,7 +1152,9 @@ async function triggerGoogleSignIn() {
   const acts = document.getElementById('googleLinkedActions');
   if (ov) ov.classList.add('show');
   if (googleUserId) {
-    setGoogleLoginStatus(`Terhubung sebagai ${getPlayerName() || 'Pemain'}. Kamu bisa ganti akun di bawah.`, 'linked');
+    const p = await refreshPlayerProfileUi();
+    const info = p ? `${p.name} • ${p.rank} (${p.rp} RP)` : (getPlayerName() || 'Pemain');
+    setGoogleLoginStatus(`Terhubung: ${info}. Pilih akun lain di bawah atau Keluar.`, 'linked');
     if (acts) acts.style.display = 'flex';
   } else {
     setGoogleLoginStatus('Memuat tombol login Google...', '');

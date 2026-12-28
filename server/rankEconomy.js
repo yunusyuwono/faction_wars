@@ -146,14 +146,40 @@ function ensureProfile(userKey, displayName = '') {
   return profiles[key];
 }
 
-function getProfileSummary(userKey, displayName = '') {
-  const p = ensureProfile(userKey, displayName);
-  if (!p) return null;
+function isUsernameTaken(username, excludeUserId = '') {
+  const target = String(username || '').trim().toLowerCase();
+  if (!target) return false;
+  const ex = normalizeUserKey(excludeUserId);
+  return Object.values(profiles).some(
+    (p) => p && p.userId !== ex && String(p.name || '').trim().toLowerCase() === target
+  );
+}
+
+function validateUsername(raw) {
+  const clean = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (clean.length < 3 || clean.length > 14) {
+    return { ok: false, error: 'Username harus 3–14 karakter.' };
+  }
+  if (!/^[a-zA-Z0-9_ ]+$/.test(clean)) {
+    return { ok: false, error: 'Username hanya boleh huruf, angka, spasi, dan underscore (_).' };
+  }
+  const low = clean.toLowerCase();
+  if (['ai', 'p1', 'p2', 'admin', 'guest', 'player', 'system', 'boss'].includes(low)) {
+    return { ok: false, error: `Username "${clean}" tidak boleh dipakai.` };
+  }
+  return { ok: true, clean };
+}
+
+function getProfileById(userId) {
+  const key = normalizeUserKey(userId);
+  if (!key || !profiles[key]) return null;
+  const p = profiles[key];
   const info = getTierInfo(p.rp);
   return {
     userId: p.userId,
     name: p.name,
     authType: p.authType,
+    usernameSet: p.usernameSet !== false,
     rp: p.rp,
     peakRp: p.peakRp,
     rank: p.placementDone < p.placementTotal ? `Placement ${p.placementDone}/${p.placementTotal}` : info.display,
@@ -170,6 +196,28 @@ function getProfileSummary(userKey, displayName = '') {
     ownedCosmetics: p.ownedCosmetics,
     equipped: p.equipped,
   };
+}
+
+function setAccountUsername(userId, rawUsername) {
+  const key = normalizeUserKey(userId);
+  const p = key ? profiles[key] : null;
+  if (!p) return { ok: false, error: 'Akun tidak ditemukan. Silakan login ulang.' };
+  const check = validateUsername(rawUsername);
+  if (!check.ok) return check;
+  if (isUsernameTaken(check.clean, p.userId)) {
+    return { ok: false, error: `Username "${check.clean}" sudah dipakai pemain lain!` };
+  }
+  p.name = check.clean;
+  p.usernameSet = true;
+  saveAll();
+  if (isPgEnabled()) upsertProfileToPg(p);
+  return { ok: true, profile: getProfileById(p.userId) };
+}
+
+function getProfileSummary(userKey, displayName = '') {
+  const p = ensureProfile(userKey, displayName);
+  if (!p) return null;
+  return getProfileById(p.userId);
 }
 
 function computeRpDelta({ won, playerMmr, oppMmr, playerRp, forfeit = false, disconnect = false }) {
@@ -453,38 +501,50 @@ function linkGoogleAccount({ googleSub, name, email, guestKey = '' }) {
   const sub = String(googleSub || '').trim();
   if (!sub) return { ok: false, error: 'Google sub tidak valid.' };
   const userKey = `g_${sub}`;
-  const cleanName = String(name || email?.split('@')[0] || 'Player').trim().slice(0, 14) || 'Player';
+  const cleanGoogleName = String(name || email?.split('@')[0] || 'Player').trim().slice(0, 14) || 'Player';
 
   let p = profiles[userKey];
+  let isNew = false;
   if (!p) {
-    // Migrate existing guest progress seamlessly if player was playing locally
+    isNew = true;
+    // Migrate existing guest progress ONLY if guestKey is genuinely a guest (never another Google account!)
     const gKey = normalizeUserKey(guestKey);
-    const guest = gKey && gKey !== userKey && profiles[gKey] && profiles[gKey].authType === 'guest' ? profiles[gKey] : null;
+    const guest =
+      gKey &&
+      !gKey.startsWith('g_') &&
+      gKey !== userKey &&
+      profiles[gKey] &&
+      profiles[gKey].authType === 'guest'
+        ? profiles[gKey]
+        : null;
     if (guest) {
       p = {
         ...guest,
         userId: userKey,
         googleSub: sub,
-        name: cleanName,
+        name: cleanGoogleName,
         email: email || '',
         authType: 'google',
+        usernameSet: false, // Ask new Google user to confirm/create a unique username
       };
     } else {
-      p = ensureProfile(userKey, cleanName);
+      p = ensureProfile(userKey, cleanGoogleName);
       p.googleSub = sub;
       p.email = email || '';
       p.authType = 'google';
+      p.usernameSet = false;
     }
     profiles[userKey] = p;
   } else {
-    p.name = cleanName;
+    // Existing Google account: KEEP their chosen username & stats untouched!
     p.email = email || p.email || '';
     p.authType = 'google';
     p.googleSub = sub;
+    if (p.usernameSet === undefined) p.usernameSet = true;
   }
   saveAll();
   if (isPgEnabled()) upsertProfileToPg(p);
-  return { ok: true, profile: getProfileSummary(userKey) };
+  return { ok: true, isNew, needsUsername: p.usernameSet === false, profile: getProfileById(userKey) };
 }
 
 function reloadRankFromDisk() {
@@ -596,7 +656,11 @@ module.exports = {
   COSMETIC_CATALOG,
   getTierInfo,
   ensureProfile,
+  getProfileById,
   getProfileSummary,
+  isUsernameTaken,
+  validateUsername,
+  setAccountUsername,
   computeRpDelta,
   computeSeasonPoints,
   applySoftResetRp,
