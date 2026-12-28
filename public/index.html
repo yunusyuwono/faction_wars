@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css" />
+  <link rel="stylesheet" href="/css/main.css?v=20261228b" />
 </head>
 <body>
   <!-- Animated Splash Screen -->
@@ -35,11 +35,13 @@
   </div>
 
   <!-- Starting Page / Title Screen Hub (1 full landscape screen, no scroll!) -->
-  <div id="titleScreen" class="title-screen">
+  <div id="titleScreen" class="title-screen" style="display:none">
     <div class="ts-topbar">
       <div class="ts-profile-pill">
         <img src="/assets/brand/logo-sm.webp" alt="" class="ts-mini-logo" />
         <input id="titleNameInput" type="text" maxlength="14" class="ts-name-input" placeholder="Nama kamu..." autocomplete="off" />
+        <span id="tsRankBadge" class="ts-rank-badge" title="Rank Season S1">Guest</span>
+        <span id="tsCoinsBadge" class="ts-coins-badge" title="Koin Trials (Kosmetik)">🪙0</span>
       </div>
       <div class="ts-util-actions">
         <button type="button" class="install-pwa-btn js-install-pwa" onclick="promptInstallPwa()">📲 Install</button>
@@ -58,6 +60,7 @@
     <div class="ts-actions">
       <button type="button" class="ts-btn-primary" onclick="enterPlayMenuFromTitle()">⚔️ MAIN</button>
       <button type="button" class="ts-btn-secondary" onclick="openDexModal()">🛡️ Faksi &amp; Codex</button>
+      <button type="button" class="ts-btn-secondary" onclick="openShopModal()">🛒 Toko &amp; Rank</button>
       <button type="button" class="ts-btn-secondary" onclick="openLeaderboardModal()">🏆 Peringkat</button>
     </div>
 
@@ -542,15 +545,26 @@
     </div>
   </div>
 
+  <!-- Cosmetics Shop & Rank Overview Modal (Non-P2W Trials Coins) -->
+  <div id="shopOverlay" class="overlay" onclick="if (event.target === this) closeShopModal()">
+    <div class="settings-grid" style="max-width:560px; width:94vw; max-height:86vh; overflow-y:auto; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="font-size:18px;">🛒 Toko Kosmetik &amp; Rank S1</h2>
+        <button type="button" class="secondary-btn" onclick="closeShopModal()">Tutup</button>
+      </div>
+      <div id="shopBody"></div>
+    </div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/icons.js"></script>
-  <script src="/js/state.js"></script>
-  <script src="/js/audio.js"></script>
-  <script src="/js/fx.js"></script>
-  <script src="/js/units.js"></script>
-  <script src="/js/grid.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/lobby.js"></script>
-  <script src="/js/network.js"></script>
+  <script src="/js/icons.js?v=20261228b"></script>
+  <script src="/js/state.js?v=20261228b"></script>
+  <script src="/js/audio.js?v=20261228b"></script>
+  <script src="/js/fx.js?v=20261228b"></script>
+  <script src="/js/units.js?v=20261228b"></script>
+  <script src="/js/grid.js?v=20261228b"></script>
+  <script src="/js/ui.js?v=20261228b"></script>
+  <script src="/js/lobby.js?v=20261228b"></script>
+  <script src="/js/network.js?v=20261228b"></script>
 </body>
 </html>

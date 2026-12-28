@@ -39,7 +39,7 @@ function createEmptyAiProfile() {
   return {
     matchesAnalyzed: 0,
     mobScores: {},
-    factionWins: { plant: 0, zombie: 0, human: 0, robot: 0 },
+    factionWins: { plant: 0, zombie: 0, human: 0, robot: 0, worm: 0 },
   };
 }
 
@@ -60,7 +60,7 @@ function createEmptyTeamStats() {
     crits: 0,
     reactions: 0,
     byMob: {},
-    byFaction: { plant: 0, zombie: 0, human: 0, robot: 0 },
+    byFaction: { plant: 0, zombie: 0, human: 0, robot: 0, worm: 0 },
   };
 }
 
@@ -123,6 +123,40 @@ function recordMatchResult(room) {
   }
 
   updateLeaderboard(room);
+  try {
+    const rankEcon = require('./rankEconomy');
+    const names = room.playerNames || { 1: 'P1', 2: 'P2' };
+    const isRaid = room.matchSettings.gameMode === 'raid';
+    const matchId = `${room.code}_${Date.now()}`;
+    const isForfeit = gs.endReason === 'forfeit';
+    const isDisconnect = gs.endReason === 'afk' || gs.endReason === 'disconnect';
+    if (isRaid) {
+      for (const t of [1, 2]) {
+        if (!room.players[t]) continue;
+        rankEcon.awardRaidCoins(names[t], names[t], gs.winner === 'raid_win');
+      }
+    } else if (gs.winner === 1 || gs.winner === 2) {
+      const mode = room.players[2] ? 'ranked' : 'casual';
+      for (const t of [1, 2]) {
+        if (t === 2 && !room.players[2]) continue;
+        const oppTeam = t === 1 ? 2 : 1;
+        const oppKey = room.players[oppTeam] ? names[oppTeam] : null;
+        rankEcon.recordRankedMatch({
+          matchId,
+          userKey: names[t],
+          displayName: names[t],
+          opponentKey: oppKey,
+          won: gs.winner === t,
+          forfeit: isForfeit && gs.winner !== t,
+          disconnect: isDisconnect && gs.winner !== t,
+          mode,
+          durationSec: Math.floor(gs.elapsed || 0),
+        });
+      }
+    }
+  } catch (err) {
+    console.error('[RANK] Hook failed:', err.message);
+  }
 
   try {
     const paths = getPaths();

@@ -78,6 +78,7 @@ function showTitleScreen() {
   if (ov) ov.classList.remove('show');
   if (ts) ts.classList.add('show');
   if (typeof setBgmTrack === 'function') setBgmTrack('idle');
+  refreshPlayerProfileUi();
 }
 
 function hideTitleScreen() {
@@ -485,6 +486,107 @@ async function openLeaderboardModal() {
 
 function closeLeaderboardModal() {
   const ov = document.getElementById('leaderboardOverlay');
+  if (ov) ov.classList.remove('show');
+}
+
+async function refreshPlayerProfileUi() {
+  const name = getPlayerName();
+  const rankEl = document.getElementById('tsRankBadge');
+  const coinsEl = document.getElementById('tsCoinsBadge');
+  if (!name) {
+    if (rankEl) rankEl.textContent = 'Guest';
+    if (coinsEl) coinsEl.textContent = '🪙0';
+    return null;
+  }
+  try {
+    const res = await fetch(`/api/profile?name=${encodeURIComponent(name)}`);
+    const data = await res.json();
+    const p = data?.profile;
+    if (!p) return null;
+    if (rankEl) rankEl.textContent = p.rank;
+    if (coinsEl) coinsEl.textContent = `🪙${p.trialsCoins}`;
+    return p;
+  } catch {
+    return null;
+  }
+}
+
+async function openShopModal() {
+  const ov = document.getElementById('shopOverlay');
+  const box = document.getElementById('shopBody');
+  if (!ov || !box) return;
+  box.innerHTML = '<div style="padding:12px; color:var(--muted); font-size:12px;">Memuat toko kosmetik &amp; rank...</div>';
+  ov.classList.add('show');
+  const name = getPlayerName();
+  try {
+    const [catRes, prof] = await Promise.all([
+      fetch('/api/catalog').then((r) => r.json()),
+      refreshPlayerProfileUi(),
+    ]);
+    const items = catRes?.cosmetics || [];
+    const owned = new Set(prof?.ownedCosmetics || []);
+    const equipped = prof?.equipped || {};
+    const headerHtml = prof
+      ? `<div class="shop-summary">
+          <div><b>${prof.name}</b> • <span style="color:var(--gold)">${prof.rank}</span> (${prof.rp} RP)</div>
+          <div>Season ${prof.seasonId}: <b>${prof.seasonPoints} pt</b> • <b>🪙${prof.trialsCoins}</b> Koin Trials</div>
+          <div style="font-size:10px; color:var(--muted);">Equal-Footing PvP: semua item murni kosmetik (tanpa bonus stat).</div>
+        </div>`
+      : `<div class="shop-summary">Isi <b>Nama Kamu</b> di Beranda dulu untuk melihat Rank, RP, dan membeli kosmetik dengan Koin Trials.</div>`;
+    const gridHtml = items.map((c) => {
+      const isOwned = owned.has(c.id);
+      const isEq = equipped[c.category] === c.id;
+      const btn = !name
+        ? `<button type="button" class="secondary-btn" disabled style="font-size:11px; padding:4px 8px;">Isi Nama</button>`
+        : isEq
+          ? `<button type="button" class="secondary-btn" disabled style="font-size:11px; padding:4px 8px; border-color:var(--gold); color:var(--gold);">Dipakai</button>`
+          : isOwned
+            ? `<button type="button" class="secondary-btn" style="font-size:11px; padding:4px 8px;" onclick="equipShopItem('${c.id}')">Pakai</button>`
+            : `<button type="button" class="primary-btn" style="font-size:11px; padding:4px 8px;" onclick="buyShopItem('${c.id}')">🪙${c.price}</button>`;
+      return `<div class="shop-item">
+        <div>
+          <div style="font-size:12px; font-weight:800;">${c.name}</div>
+          <div style="font-size:10px; color:var(--muted); text-transform:capitalize;">${c.category.replace('_', ' ')}</div>
+        </div>
+        ${btn}
+      </div>`;
+    }).join('');
+    box.innerHTML = `${headerHtml}<div class="shop-grid">${gridHtml}</div>`;
+  } catch {
+    box.innerHTML = '<div style="padding:12px; color:#ff7b72; font-size:12px;">Gagal memuat toko.</div>';
+  }
+}
+
+async function buyShopItem(itemId) {
+  const name = getPlayerName();
+  if (!name) return;
+  try {
+    const res = await fetch('/api/shop/buy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, itemId }),
+    });
+    const data = await res.json();
+    if (!data.ok && typeof showErr === 'function') showErr(data.error || 'Gagal membeli item.');
+    openShopModal();
+  } catch {}
+}
+
+async function equipShopItem(itemId) {
+  const name = getPlayerName();
+  if (!name) return;
+  try {
+    await fetch('/api/shop/equip', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, itemId }),
+    });
+    openShopModal();
+  } catch {}
+}
+
+function closeShopModal() {
+  const ov = document.getElementById('shopOverlay');
   if (ov) ov.classList.remove('show');
 }
 

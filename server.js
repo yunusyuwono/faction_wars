@@ -24,6 +24,15 @@ const {
   DEFAULT_ROOM_CODE,
 } = require('./server/constants');
 const { getStatsSummary, getLeaderboardSummary } = require('./server/storage');
+const {
+  CURRENT_SEASON_ID,
+  RANK_TIERS,
+  COSMETIC_CATALOG,
+  getProfileSummary,
+  purchaseCosmetic,
+  equipCosmetic,
+  getSeasonLeaderboard,
+} = require('./server/rankEconomy');
 const { getAvailableSprites, reloadSprites } = require('./server/sprites');
 const {
   computeUnitStats,
@@ -54,6 +63,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders(res, filePath) {
     // Always fetch fresh HTML/JS/CSS/SW/manifest so mobile updates arrive immediately
@@ -72,6 +82,37 @@ app.get('/api/stats', (_req, res) => {
 
 app.get('/api/leaderboard', (_req, res) => {
   res.json({ leaderboard: getLeaderboardSummary() });
+});
+
+app.get('/api/catalog', (_req, res) => {
+  res.json({
+    seasonId: CURRENT_SEASON_ID,
+    rankTiers: RANK_TIERS.map(({ id, label, min, max, hasDivisions, rewardCoins, frame, title }) => ({
+      id, label, min, max: Number.isFinite(max) ? max : null, hasDivisions, rewardCoins, frame, title,
+    })),
+    cosmetics: COSMETIC_CATALOG,
+  });
+});
+
+app.get('/api/profile', (req, res) => {
+  const name = String(req.query.name || req.query.id || '').trim();
+  const profile = getProfileSummary(name, name);
+  if (!profile) return res.json({ ok: false, profile: null });
+  res.json({ ok: true, profile });
+});
+
+app.get('/api/season/leaderboard', (_req, res) => {
+  res.json({ seasonId: CURRENT_SEASON_ID, leaderboard: getSeasonLeaderboard(20) });
+});
+
+app.post('/api/shop/buy', (req, res) => {
+  const { name, itemId } = req.body || {};
+  res.json(purchaseCosmetic(name, itemId));
+});
+
+app.post('/api/shop/equip', (req, res) => {
+  const { name, itemId } = req.body || {};
+  res.json(equipCosmetic(name, itemId));
 });
 
 app.get('/api/sprites/reload', (_req, res) => {
