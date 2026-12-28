@@ -194,6 +194,42 @@ function triggerFactionUlt(room, team, f, targetRow, targetCol, roomEmit) {
         barrier: radialMult < 1 ? Math.round(radialMult * 100) : null,
       });
     }
+  } else {
+    // Dynamic Ultimate handler for custom factions added via Admin Master Data!
+    const { factionMaster } = require('./constants');
+    const fm = factionMaster.find((x) => x.id === f) || {};
+    const ultType = fm.ultType || 'area_burn';
+    const baseDmg = Number(fm.ultDamage || 90);
+    const baseHeal = Number(fm.ultHeal || 120);
+    const dur = Number(fm.ultDuration || 2.5);
+    if (ultType === 'heal_area') {
+      const allies = gs.units.filter((u) => u.team === team && u.hp > 0).slice(0, 6);
+      for (const u of allies) {
+        const before = u.hp;
+        u.hp = Math.min(u.maxHp, u.hp + baseHeal);
+        healedUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), heal: Math.round(u.hp - before) || baseHeal });
+      }
+      label = `${fm.icon || '✨'} ${fm.ultTitle || f.toUpperCase() + ' HEAL'}! (+${baseHeal} HP)`;
+    } else if (ultType === 'lane_frenzy') {
+      gs.frenzyTimer[team] = Math.max(gs.frenzyTimer[team] || 0, dur || 5.0);
+      label = `${fm.icon || '✨'} ${fm.ultTitle || f.toUpperCase() + ' RALLY'}!`;
+    } else {
+      const enemies = gs.units
+        .filter((u) => u.team !== team && u.hp > 0)
+        .filter((u) => !Number.isInteger(targetRow) || Math.abs(u.row - targetRow) <= 1)
+        .slice(0, 6);
+      for (const u of enemies) {
+        const dmg = rollDamageVariance(baseDmg);
+        u.hp -= dmg;
+        if (u.statuses) {
+          if (ultType === 'lane_poison') u.statuses.poison = Math.max(u.statuses.poison, dur);
+          else if (ultType === 'area_stun') u.statuses.stun = Math.max(u.statuses.stun, dur);
+          else u.statuses.burn = Math.max(u.statuses.burn, dur);
+        }
+        hitUnits.push({ id: u.id, row: u.row, col: Number(u.col.toFixed(2)), dmg, barrier: null });
+      }
+      label = `${fm.icon || '✨'} ${(fm.ultTitle || f.toUpperCase() + ' ULT').toUpperCase()}! (${enemies.length} kena)`;
+    }
   }
   roomEmit(room, 'ult_fx', { type: 'faction', faction: f, team, rows: rowsHit, hitUnits, healedUnits, label });
 }

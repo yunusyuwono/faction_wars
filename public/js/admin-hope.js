@@ -131,6 +131,7 @@ const TAB_TITLES = {
   overview: ['Hello, Admin!', 'Ringkasan kesehatan server, pemain, aset, dan statistik 5 faksi Pocket Legions.'],
   players: ['Pemain & Rank', 'Kelola akun Google/Guest, RP, Placement, Season Points, Koin Trials & export CSV.'],
   mobs: ['Master Data — Mobs Stats', 'Edit lengkap statistik 45 mob, Universal Trait Tags, Crit, DPS & preview Tower/Walker.'],
+  factions: ['Master Data — Faksi', 'Tambah, edit, atau nonaktifkan faksi beserta warna, emblem, Trait Tags, dan Ultimate-nya.'],
   bosses: ['Raid Bosses (Co-op Wave 10)', 'Inspeksi statistik, pool wave, spritesheet, dan VFX strip 5 Raid Boss.'],
   combos: ['Skill & Kombinasi Formasi', 'Kelola resep Tower, Walker, Hybrid & Universal Synergy + parameter cooldown.'],
   modifiers: ['Mode, Skills & Economy Balance', 'Atur multiplier Tower/Walker, damage/CD Bom & Ultimate, income, chest, dan reward koin.'],
@@ -156,6 +157,7 @@ function refreshCurrentTab() {
   const fn = {
     overview: renderOverview,
     players: renderPlayers,
+    factions: renderFactions,
     mobs: renderMobs,
     bosses: renderBosses,
     combos: renderCombos,
@@ -329,6 +331,132 @@ async function savePlayerEdit(userId) {
   else toast(r.error || 'Gagal menyimpan', 'err');
 }
 
+function getDynamicFactions() {
+  return (cachedMaster?.factions || []).map((f) => f.id);
+}
+
+// === 2b. FACTIONS MASTER DATA CRUD ===
+async function renderFactions() {
+  const d = await ensureMaster();
+  const list = d.factions || [];
+  const cntBadge = document.getElementById('navFacCount');
+  if (cntBadge) cntBadge.textContent = String(list.length);
+
+  const cards = list.map((f) => {
+    const mobCount = (d.mobs || []).filter((m) => m.faction === f.id).length;
+    const embHtml = f.emblemUrl
+      ? `<img src="${esc(f.emblemUrl)}" style="width:48px;height:48px;object-fit:contain;border-radius:10px;" />`
+      : f.emblemPos
+        ? `<span class="fac-emb" style="width:48px;height:48px;background-position:${esc(f.emblemPos)};"></span>`
+        : `<span style="width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;background:${esc(f.bgTint)};border:1.5px solid ${esc(f.color)};">${esc(f.icon || '⚔️')}</span>`;
+    return `<div class="media-card" style="border-top:4px solid ${esc(f.color)};opacity:${f.enabled === false ? 0.55 : 1};">
+      <div style="display:flex;align-items:center;gap:12px;">
+        ${embHtml}
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;gap:6px;"><b>${esc(f.name)}</b> <span class="pill ${f.enabled===false?'pill-danger':'pill-success'}">${f.enabled===false?'Nonaktif':'Aktif'}</span></div>
+          <div style="font-size:11px;color:var(--hp-muted);">ID: <code>${esc(f.id)}</code> • <b>${mobCount}</b> mob</div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--hp-muted);">${esc(f.desc || '-')}</div>
+      <div style="font-size:11px;"><b>Ult (${esc(f.ultType)}):</b> ${esc(f.ultTitle)} • CD ${f.ultCooldown}s</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;">${(f.traits||[]).map((t)=>`<span class="pill pill-primary">${esc(t)}</span>`).join('')}</div>
+      <div style="display:flex;gap:6px;margin-top:auto;">
+        <button class="btn btn-primary" style="flex:1;" onclick='openFactionModal(${JSON.stringify(f).replace(/'/g, "&apos;")})'>✏️ Edit</button>
+        <button class="btn btn-danger" onclick="deleteFaction('${esc(f.id)}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('tabContent').innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <h3>Daftar Faksi Game (${list.length} faksi)</h3>
+        <button class="btn btn-primary" onclick="openFactionModal(null)">+ Tambah Faksi Baru</button>
+      </div>
+      <div class="card-body">
+        <div class="media-grid">${cards}</div>
+      </div>
+    </div>`;
+}
+
+function openFactionModal(item) {
+  const f = item || {
+    id: '', name: '', icon: '🔥', color: '#e11d48', bgTint: 'rgba(225,29,72,0.22)', borderTint: 'rgba(225,29,72,0.55)',
+    traits: ['heavy', 'arcane'], counters: ['swarm'], ultTitle: '', ultDesc: '', ultType: 'area_burn',
+    ultDamage: 95, ultHeal: 0, ultDuration: 3.0, ultCooldown: 20, emblemPos: '', emblemUrl: '', previewMobId: '', desc: '', enabled: true,
+  };
+  openModal(`${item ? 'Edit' : 'Tambah'} Faksi`, `
+    <div class="form-grid">
+      <div class="field"><label>ID Faksi (huruf kecil)</label><input id="fc_id" class="hp-input" value="${esc(f.id)}" ${item?'readonly':''} placeholder="cth: celestial" /></div>
+      <div class="field"><label>Nama Faksi</label><input id="fc_name" class="hp-input" value="${esc(f.name)}" placeholder="cth: Celestial" /></div>
+      <div class="field"><label>Emoji Ikon Fallback</label><input id="fc_icon" class="hp-input" value="${esc(f.icon || '⚔️')}" /></div>
+      <div class="field"><label>Warna Tema (Hex)</label><input id="fc_col" class="hp-input" type="color" value="${esc(f.color || '#3a57e8')}" style="height:38px;padding:2px;" /></div>
+      <div class="field"><label>Tipe Ultimate (3+ unit)</label>
+        <select id="fc_utype" class="hp-select">
+          ${[['heal_area','Heal Area (3×5)'],['lane_poison','Lane Damage + Poison'],['lane_frenzy','Team Frenzy Rally'],['area_stun','Area Damage + Stun'],['area_burn','Area Damage + Burn']].map(([v,l])=>`<option value="${v}"${f.ultType===v?' selected':''}>${l}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Nama Ultimate</label><input id="fc_utitle" class="hp-input" value="${esc(f.ultTitle)}" placeholder="Meteor Storm (3+ unit)" /></div>
+      <div class="field"><label>Ult Damage</label><input id="fc_udmg" class="hp-input" type="number" value="${f.ultDamage || 0}" /></div>
+      <div class="field"><label>Ult Heal</label><input id="fc_uheal" class="hp-input" type="number" value="${f.ultHeal || 0}" /></div>
+      <div class="field"><label>Ult Durasi Efek (s)</label><input id="fc_udur" class="hp-input" type="number" step="0.5" value="${f.ultDuration || 0}" /></div>
+      <div class="field"><label>Ult Cooldown (s)</label><input id="fc_ucd" class="hp-input" type="number" value="${f.ultCooldown || 20}" /></div>
+      <div class="field"><label>Preview Mob ID</label><input id="fc_pmob" class="hp-input" value="${esc(f.previewMobId || '')}" placeholder="opsional" /></div>
+      <div class="field"><label>Custom Emblem URL</label><input id="fc_eurl" class="hp-input" value="${esc(f.emblemUrl || '')}" placeholder="/assets/brand/..." /></div>
+    </div>
+    <div class="field"><label>Deskripsi Singkat</label><input id="fc_desc" class="hp-input" value="${esc(f.desc || '')}" /></div>
+    <div class="field"><label>Deskripsi Ultimate</label><input id="fc_udesc" class="hp-input" value="${esc(f.ultDesc || '')}" /></div>
+    <div class="form-grid">
+      <div class="field"><label>Traits (pisahkan koma)</label><input id="fc_tr" class="hp-input" value="${esc((f.traits||[]).join(', '))}" /></div>
+      <div class="field"><label>Counters (pisahkan koma)</label><input id="fc_cn" class="hp-input" value="${esc((f.counters||[]).join(', '))}" /></div>
+    </div>
+    <label class="chk-pill" style="width:fit-content;"><input id="fc_en" type="checkbox" ${f.enabled!==false?'checked':''}/> Faksi Aktif di Game</label>
+    ${f.emblemPos ? `<input type="hidden" id="fc_epos" value="${esc(f.emblemPos)}" />` : '<input type="hidden" id="fc_epos" value="" />'}`,
+    `<button class="btn" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="saveFaction()">💾 Simpan Faksi</button>`
+  );
+}
+
+async function saveFaction() {
+  const payload = {
+    id: document.getElementById('fc_id').value.trim(),
+    name: document.getElementById('fc_name').value.trim(),
+    icon: document.getElementById('fc_icon').value.trim(),
+    color: document.getElementById('fc_col').value,
+    ultType: document.getElementById('fc_utype').value,
+    ultTitle: document.getElementById('fc_utitle').value.trim(),
+    ultDesc: document.getElementById('fc_udesc').value.trim(),
+    ultDamage: Number(document.getElementById('fc_udmg').value),
+    ultHeal: Number(document.getElementById('fc_uheal').value),
+    ultDuration: Number(document.getElementById('fc_udur').value),
+    ultCooldown: Number(document.getElementById('fc_ucd').value),
+    previewMobId: document.getElementById('fc_pmob').value.trim(),
+    emblemUrl: document.getElementById('fc_eurl').value.trim(),
+    emblemPos: document.getElementById('fc_epos').value,
+    desc: document.getElementById('fc_desc').value.trim(),
+    traits: document.getElementById('fc_tr').value.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+    counters: document.getElementById('fc_cn').value.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+    enabled: document.getElementById('fc_en').checked,
+  };
+  const r = await api('/api/admin/factions', { method: 'POST', body: JSON.stringify(payload) });
+  if (r.ok) {
+    cachedMaster.factions = r.factions;
+    const cntBadge = document.getElementById('navFacCount');
+    if (cntBadge) cntBadge.textContent = String(r.factions.length);
+    toast(`Faksi "${payload.name}" tersimpan!`, 'ok');
+    closeModal();
+    renderFactions();
+  } else toast(r.error || 'Gagal menyimpan faksi', 'err');
+}
+
+async function deleteFaction(id) {
+  const r = await api(`/api/admin/factions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (r.ok) {
+    cachedMaster.factions = r.factions;
+    toast(`Faksi ${id} dihapus`, 'ok');
+    renderFactions();
+  } else toast(r.error || 'Gagal menghapus faksi', 'err');
+}
+
 // === 3. MOBS STATS EDITOR ===
 async function renderMobs() {
   const d = await ensureMaster();
@@ -360,7 +488,7 @@ async function renderMobs() {
         <div class="filter-bar">
           <select class="hp-select" style="width:150px;" onchange="mobFactionFilter=this.value;renderMobs()">
             <option value="all">Semua Faksi</option>
-            ${FACTIONS.map((f) => `<option value="${f}"${mobFactionFilter===f?' selected':''}>${f.toUpperCase()}</option>`).join('')}
+            ${(cachedMaster?.factions?.map((x)=>x.id) || FACTIONS).map((f) => `<option value="${f}"${mobFactionFilter===f?' selected':''}>${f.toUpperCase()}</option>`).join('')}
           </select>
           <select class="hp-select" style="width:140px;" onchange="mobRarityFilter=this.value;renderMobs()">
             <option value="all">Semua Rarity</option>
@@ -401,7 +529,7 @@ function openMobEditor(mobId) {
      </div>
      <div class="form-grid">
        <div class="field"><label>Nama</label><input id="em_name" class="hp-input" value="${esc(m.name)}" /></div>
-       <div class="field"><label>Faksi</label><select id="em_faction" class="hp-select">${FACTIONS.map((f)=>`<option${m.faction===f?' selected':''}>${f}</option>`).join('')}</select></div>
+       <div class="field"><label>Faksi</label><select id="em_faction" class="hp-select">${(cachedMaster?.factions?.map((x)=>x.id) || FACTIONS).map((f)=>`<option${m.faction===f?' selected':''}>${f}</option>`).join('')}</select></div>
        <div class="field"><label>Rarity</label><select id="em_rarity" class="hp-select">${['common','rare','legendary'].map((r)=>`<option${m.rarity===r?' selected':''}>${r}</option>`).join('')}</select></div>
        <div class="field"><label>Range Type</label><select id="em_rtype" class="hp-select">${['melee','short','mid','long'].map((r)=>`<option${m.range_type===r?' selected':''}>${r}</option>`).join('')}</select></div>
        <div class="field"><label>Base Cost</label><input id="em_cost" class="hp-input" type="number" value="${m.base_cost}" /></div>

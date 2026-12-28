@@ -199,6 +199,21 @@
       if (typeof window.applyRuntimeGameConfig === 'function') window.applyRuntimeGameConfig(cfg);
     });
 
+    socket.on('factions_master_updated', (data) => {
+      if (Array.isArray(data?.factions) && typeof FACTION_PREVIEW_INFO === 'object') {
+        for (const f of data.factions) {
+          if (!f?.id) continue;
+          FACTION_PREVIEW_INFO[f.id] = {
+            name: `${f.icon || '⚔️'} ${f.name}`,
+            traits: (f.traits || []).join(', '),
+            counters: (f.counters || []).join(', '),
+            ultTitle: f.ultTitle || `${f.name} Ult`,
+            ultDesc: f.ultDesc || '',
+          };
+        }
+      }
+    });
+
     socket.on('afk_warning', (ev) => {
       if (ev.team === myTeam) {
         const bar = document.getElementById('afkCheckinBar');

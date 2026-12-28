@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { ROOT_DIR, mobs, mobMap, modeModifiers, assetManifest, RAID_BOSS_CATALOG } = require('./constants');
+const { ROOT_DIR, mobs, mobMap, modeModifiers, assetManifest, RAID_BOSS_CATALOG, factionMaster, syncFactionsInPlace } = require('./constants');
 const { getStatsSummary, getMatchHistory, writeJsonAtomic, loadJsonSafe } = require('./storage');
 const { getDbMode } = require('./db');
 const { reloadSprites } = require('./sprites');
@@ -22,6 +22,7 @@ const COMBOS_PATH = path.join(ROOT_DIR, 'data', 'tower_combinations.json');
 const MODE_MOD_PATH = path.join(ROOT_DIR, 'data', 'mode_modifiers.json');
 const MANIFEST_PATH = path.join(ROOT_DIR, 'public', 'data', 'asset_manifest.json');
 const MOBS_PATH = path.join(ROOT_DIR, 'data', 'mobs.json');
+const FACTIONS_PATH = path.join(ROOT_DIR, 'data', 'factions.json');
 
 const EPHEMERAL_SECRET = crypto.randomBytes(32).toString('hex');
 
@@ -199,6 +200,73 @@ function mountAdminRoutes(app, roomsMap, ioInstance = null) {
     });
   });
 
+  app.get('/api/factions', (_req, res) => {
+    res.json({ ok: true, factions: factionMaster });
+  });
+
+  // === Factions Master Data CRUD ===
+  app.get('/api/admin/factions', requireAdmin, (_req, res) => {
+    res.json({ ok: true, factions: factionMaster });
+  });
+
+  app.post('/api/admin/factions', requireAdmin, (req, res) => {
+    const b = req.body || {};
+    const id = String(b.id || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+    if (!id || !b.name) return res.status(400).json({ ok: false, error: 'ID & Nama faksi wajib diisi.' });
+    const clean = {
+      id,
+      name: String(b.name).trim(),
+      icon: String(b.icon || '⚔️').trim(),
+      color: String(b.color || '#3a57e8').trim(),
+      bgTint: String(b.bgTint || 'rgba(58, 87, 232, 0.25)').trim(),
+      borderTint: String(b.borderTint || 'rgba(58, 87, 232, 0.55)').trim(),
+      traits: Array.isArray(b.traits) ? b.traits : String(b.traits || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+      counters: Array.isArray(b.counters) ? b.counters : String(b.counters || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+      ultTitle: String(b.ultTitle || `${b.name} Ult`).trim(),
+      ultDesc: String(b.ultDesc || '').trim(),
+      ultType: String(b.ultType || 'area_burn').trim(),
+      ultDamage: Math.max(0, Number(b.ultDamage || 0)),
+      ultHeal: Math.max(0, Number(b.ultHeal || 0)),
+      ultDuration: Math.max(0, Number(b.ultDuration || 0)),
+      ultCooldown: Math.max(1, Number(b.ultCooldown || 20)),
+      emblemPos: String(b.emblemPos || '').trim(),
+      emblemUrl: String(b.emblemUrl || '').trim(),
+      previewMobId: String(b.previewMobId || '').trim(),
+      desc: String(b.desc || '').trim(),
+      enabled: b.enabled !== false,
+    };
+    const idx = factionMaster.findIndex((f) => f.id === id);
+    if (idx >= 0) factionMaster[idx] = { ...factionMaster[idx], ...clean };
+    else factionMaster.push(clean);
+    syncFactionsInPlace();
+    try {
+      writeJsonAtomic(FACTIONS_PATH, factionMaster);
+      if (ioInstance) ioInstance.emit('factions_master_updated', { factions: factionMaster });
+      res.json({ ok: true, faction: clean, factions: factionMaster });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  app.delete('/api/admin/factions/:id', requireAdmin, (req, res) => {
+    const id = String(req.params.id || '').toLowerCase();
+    const usedBy = mobs.filter((m) => m.faction === id).length;
+    if (usedBy > 0 && req.query.force !== '1') {
+      return res.status(400).json({ ok: false, error: `Faksi "${id}" masih dipakai ${usedBy} mob! Pindahkan mob atau nonaktifkan saja.` });
+    }
+    const idx = factionMaster.findIndex((f) => f.id === id);
+    if (idx < 0) return res.status(404).json({ ok: false, error: 'Faksi tidak ditemukan.' });
+    factionMaster.splice(idx, 1);
+    syncFactionsInPlace();
+    try {
+      writeJsonAtomic(FACTIONS_PATH, factionMaster);
+      if (ioInstance) ioInstance.emit('factions_master_updated', { factions: factionMaster });
+      res.json({ ok: true, factions: factionMaster });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
   // Status endpoint (never leaks secrets)
   app.get('/api/admin/status', (_req, res) => {
     const cfg = getAdminConfig();
@@ -353,6 +421,7 @@ function mountAdminRoutes(app, roomsMap, ioInstance = null) {
     res.json({
       ok: true,
       mobs,
+      factions: factionMaster,
       bosses: Object.values(RAID_BOSS_CATALOG),
       cosmetics: COSMETIC_CATALOG,
       modeModifiers,

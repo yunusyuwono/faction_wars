@@ -12,6 +12,16 @@ const modeModifiers = JSON.parse(
 const assetManifest = JSON.parse(
   fs.readFileSync(path.join(ROOT_DIR, 'public', 'data', 'asset_manifest.json'), 'utf8')
 );
+const FACTIONS_PATH = path.join(ROOT_DIR, 'data', 'factions.json');
+const factionMaster = fs.existsSync(FACTIONS_PATH)
+  ? JSON.parse(fs.readFileSync(FACTIONS_PATH, 'utf8'))
+  : [
+      { id: 'plant', name: 'Plant', enabled: true },
+      { id: 'zombie', name: 'Zombie', enabled: true },
+      { id: 'human', name: 'Human', enabled: true },
+      { id: 'robot', name: 'Robot', enabled: true },
+      { id: 'worm', name: 'Giant Worm', enabled: true },
+    ];
 
 const mobMap = new Map(mobs.map((m) => [m.id, m]));
 
@@ -21,7 +31,12 @@ const TICK_RATE = 20;
 const DT = 1 / TICK_RATE;
 const STARTER_OPTIONS = [350, 700, 1200];
 const BASE_HP_OPTIONS = [1000, 1500, 2500];
-const FACTIONS = ['plant', 'zombie', 'human', 'robot', 'worm'];
+const FACTIONS = factionMaster.filter((f) => f.enabled !== false).map((f) => f.id);
+
+function syncFactionsInPlace() {
+  const active = factionMaster.filter((f) => f.enabled !== false).map((f) => f.id);
+  FACTIONS.splice(0, FACTIONS.length, ...active);
+}
 const ARENA_THEMES = [
   'general',
   'plant',
@@ -224,6 +239,8 @@ module.exports = {
   STARTER_OPTIONS,
   BASE_HP_OPTIONS,
   FACTIONS,
+  factionMaster,
+  syncFactionsInPlace,
   ARENA_THEMES,
   AI_LEVELS,
   ARENA_HAZARDS,

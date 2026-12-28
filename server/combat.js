@@ -147,11 +147,14 @@ function getTeamDir(team) {
 }
 
 function getTeamFactionCounts(room, team) {
-  const counts = { plant: 0, zombie: 0, human: 0, robot: 0, worm: 0 };
+  const { FACTIONS } = require('./constants');
+  const counts = {};
+  for (const f of FACTIONS) counts[f] = 0;
   let legCount = 0;
   for (const u of room.gameState.units) {
     if (u.team !== team || u.hp <= 0) continue;
-    if (counts[u.faction] !== undefined) counts[u.faction]++;
+    if (counts[u.faction] === undefined) counts[u.faction] = 0;
+    counts[u.faction]++;
     if (u.isLegendary) legCount++;
   }
   const readyFactions = Object.entries(counts)
