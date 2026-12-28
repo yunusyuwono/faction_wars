@@ -1666,11 +1666,11 @@
 .faction-select-modal { max-width: 560px; width: 92vw; gap: 12px; }
 .faction-select-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 8px;
 }
-@media (max-width: 540px) {
-  .faction-select-grid { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 640px) {
+  .faction-select-grid { grid-template-columns: repeat(3, 1fr); }
 }
 .faction-select-card {
   display: flex;
@@ -1700,7 +1700,7 @@
 .fs-hint { font-size: 10px; color: var(--muted); text-align: center; }
 
 /* === Faction Preview Panel inside Pre-Match Faction Select === */
-.faction-select-modal { max-width: 720px; width: 95vw; max-height: 90vh; overflow-y: auto; gap: 10px; }
+.faction-select-modal { max-width: 780px; width: 95vw; max-height: 90vh; overflow-y: auto; gap: 10px; }
 .faction-preview-panel {
   background: var(--panel-2);
   border: 1px solid var(--border);

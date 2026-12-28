@@ -128,6 +128,7 @@
           'ult-hl-zombie',
           'ult-hl-human',
           'ult-hl-robot',
+          'ult-hl-worm',
           'ult-hl-legendary'
         );
       });
@@ -144,7 +145,7 @@
       } else if (selectedMode === 'legendary_ult') hlClass = 'ult-hl-legendary';
       else if (selectedMode === 'faction_ult' && activeUltFaction) {
         hlClass = `ult-hl-${activeUltFaction}`;
-        isArea = activeUltFaction === 'plant' || activeUltFaction === 'robot';
+        isArea = activeUltFaction === 'plant' || activeUltFaction === 'robot' || activeUltFaction === 'worm';
       }
       if (!hlClass) return;
 
@@ -494,6 +495,9 @@
       preMatchFactionDraft = faction;
       if (myTeam) {
         teamFactions[myTeam] = faction;
+        if (lastGameStatus !== 'playing') {
+          socket.emit('set_faction', { faction });
+        }
       } else {
         teamFactions[1] = faction;
       }
@@ -652,6 +656,7 @@
       zombie: { icon: '🧟', bg: '#4a2c4f', border: '#d2a8ff' },
       human:  { icon: '🪖', bg: '#1f4e78', border: '#79c0ff' },
       robot:  { icon: '🤖', bg: '#4b5563', border: '#e5e7eb' },
+      worm:   { icon: '🐛', bg: '#7c2d12', border: '#fb923c' },
     };
 
     const MOB_ICONS = {
@@ -691,6 +696,15 @@
       robot_tesla_lord: '⚡',
       robot_ion_cannon: '💥',
       robot_spark_bot: '⚡',
+      worm_sand_wyrmling: '🪱',
+      worm_pebble_hopper: '🪨',
+      worm_spore_burrower: '🍄',
+      worm_acid_spitter: '🧪',
+      worm_coil_jumper: '🌀',
+      worm_spine_lasher: '🦴',
+      worm_dread_tunneler: '🐛',
+      worm_hive_skimmer: '🪽',
+      worm_magma_broodling: '🌋',
     };
 
     function showErr(msg) {
@@ -753,9 +767,11 @@
             ? '🌿 HEAL: pilih AREA (3×5) kawan untuk disembuhkan!'
             : activeUltFaction === 'robot'
               ? '🤖 EMP: pilih AREA (3×5) musuh untuk di-stun!'
-              : activeUltFaction === 'zombie'
-                ? '🧟 PLAGUE: pilih BARIS musuh yang diracuni!'
-                : '🪖 FRENZY: pilih BARIS kawan untuk diberi semangat!',
+              : activeUltFaction === 'worm'
+                ? '🌋 MAGMA: pilih AREA (3×5) musuh untuk dibakar!'
+                : activeUltFaction === 'zombie'
+                  ? '🧟 PLAGUE: pilih BARIS musuh yang diracuni!'
+                  : '🪖 FRENZY: pilih BARIS kawan untuk diberi semangat!',
       };
       document.getElementById('modeHint').textContent = hintMap[mode] || hintMap.tower;
       updateDeck();
@@ -858,6 +874,7 @@
         zombie: '🧟 Zombie',
         human: '🪖 Human',
         robot: '🤖 Robot',
+        worm: '🐛 Worm',
       };
       bar.style.display = 'flex';
       if (deckMode === 'mix') {

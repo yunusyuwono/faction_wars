@@ -236,7 +236,7 @@ function renderLobbyWaitUi() {
   const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : (teamFactions[1] || 'human');
   const fLabel = document.getElementById('lwFactionLabel');
   if (fLabel) {
-    const fNames = { plant: '🌿 Plant', zombie: '🧟 Zombie', human: '🪖 Human', robot: '🤖 Robot' };
+    const fNames = { plant: '🌿 Plant', zombie: '🧟 Zombie', human: '🪖 Human', robot: '🤖 Robot', worm: '🐛 Worm' };
     fLabel.textContent = fNames[myFaction] || '🪖 Human';
   }
 
@@ -315,6 +315,7 @@ function renderLobbyWaitUi() {
       { id: 'boss_plant_worldtree_wyrm', label: '🌿 Yggdrasil (14k)' },
       { id: 'boss_zombie_grave_behemoth', label: '☠️ Plague (13k)' },
       { id: 'boss_robot_clockwork_leviathan', label: '⚙️ Chrono (16k)' },
+      { id: 'boss_worm_obsidian_magma_wyrm', label: '🌋 Magma Wyrm (15.5k)' },
     ]) {
       const b = document.createElement('button');
       b.type = 'button';

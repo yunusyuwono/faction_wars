@@ -89,6 +89,9 @@
         teamFactions = { ...data.factions };
         renderFactionBar();
         updateDeck();
+        if (typeof renderLobbyWaitUi === 'function' && lobbyModeView === 'wait') {
+          renderLobbyWaitUi();
+        }
       }
     });
 
@@ -103,6 +106,10 @@
       renderAiButtons();
       updateDeck();
       if (lobbyModeView === 'wait' && typeof renderLobbyWaitUi === 'function') renderLobbyWaitUi();
+      const fsOv = document.getElementById('factionSelectOverlay');
+      if (fsOv && fsOv.classList.contains('show') && typeof renderPreMatchFactionCards === 'function') {
+        renderPreMatchFactionCards();
+      }
     });
 
     socket.on('hazard_fx', (ev) => {
