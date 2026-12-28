@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css?v=20261228c" />
+  <link rel="stylesheet" href="/css/main.css?v=20261228d" />
 </head>
 <body>
   <!-- Animated Splash Screen -->
@@ -37,11 +37,26 @@
   <!-- Starting Page / Title Screen Hub (1 full landscape screen, no scroll!) -->
   <div id="titleScreen" class="title-screen" style="display:none">
     <div class="ts-topbar">
-      <div class="ts-profile-pill">
-        <img src="/assets/brand/logo-sm.webp" alt="" class="ts-mini-logo" />
-        <input id="titleNameInput" type="text" maxlength="14" class="ts-name-input" placeholder="Nama kamu..." autocomplete="off" />
-        <span id="tsRankBadge" class="ts-rank-badge" title="Rank Season S1">Guest</span>
-        <span id="tsCoinsBadge" class="ts-coins-badge" title="Koin Trials (Kosmetik)">🪙0</span>
+      <div class="ts-profile-col">
+        <div class="ts-profile-pill">
+          <img src="/assets/brand/logo-sm.webp" alt="" class="ts-mini-logo" />
+          <input id="titleNameInput" type="text" maxlength="14" class="ts-name-input" placeholder="Nama kamu..." autocomplete="off" />
+          <span id="tsRankBadge" class="ts-rank-badge" title="Rank Season S1">Guest</span>
+          <span id="tsCoinsBadge" class="ts-coins-badge" title="Koin Trials (Kosmetik)">🪙0</span>
+        </div>
+        <div id="tsProfileCard" class="ts-profile-card">
+          <div class="tpc-row">
+            <span id="tpcTitle" class="tpc-title">🏷️ Grid Cadet</span>
+            <span id="tpcRp" class="tpc-rp">600 RP</span>
+          </div>
+          <div class="tpc-bar"><div id="tpcBarFill" class="tpc-bar-fill" style="width:20%"></div></div>
+          <div class="tpc-stats">
+            <span>⚔️ <b id="tpcMatches">0</b> Match</span>
+            <span>🔥 <b id="tpcStreak">0</b> Streak</span>
+            <span>🏆 <b id="tpcSeasonPt">0</b> Pt</span>
+            <span>⭐ Peak <b id="tpcPeak">600</b></span>
+          </div>
+        </div>
       </div>
       <div class="ts-util-actions">
         <button type="button" id="btnGoogleLogin" class="ts-google-btn" onclick="triggerGoogleSignIn()" style="display:none;">G Login</button>
@@ -558,14 +573,14 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/icons.js?v=20261228c"></script>
-  <script src="/js/state.js?v=20261228c"></script>
-  <script src="/js/audio.js?v=20261228c"></script>
-  <script src="/js/fx.js?v=20261228c"></script>
-  <script src="/js/units.js?v=20261228c"></script>
-  <script src="/js/grid.js?v=20261228c"></script>
-  <script src="/js/ui.js?v=20261228c"></script>
-  <script src="/js/lobby.js?v=20261228c"></script>
-  <script src="/js/network.js?v=20261228c"></script>
+  <script src="/js/icons.js?v=20261228d"></script>
+  <script src="/js/state.js?v=20261228d"></script>
+  <script src="/js/audio.js?v=20261228d"></script>
+  <script src="/js/fx.js?v=20261228d"></script>
+  <script src="/js/units.js?v=20261228d"></script>
+  <script src="/js/grid.js?v=20261228d"></script>
+  <script src="/js/ui.js?v=20261228d"></script>
+  <script src="/js/lobby.js?v=20261228d"></script>
+  <script src="/js/network.js?v=20261228d"></script>
 </body>
 </html>

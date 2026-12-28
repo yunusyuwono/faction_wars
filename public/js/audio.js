@@ -182,7 +182,7 @@
     // Dual-Track BGM Engine (bgm_idle.mp3 for non-battle, bgm_battle.mp3 for battle)
     // Lazy-loaded with preload="none" & excluded from SW precache to keep mobile loads fast!
     let bgmEnabled = localStorage.getItem('fw_bgm') !== '0';
-    const BGM_VOLUME = 0.30;
+    const BGM_VOLUME = 0.12;
     const BGM_SRC = {
       idle: '/assets/music/bgm_idle.mp3',
       battle: '/assets/music/bgm_battle.mp3',
@@ -264,8 +264,8 @@
         const ctx = ensureAudio();
         if (!ctx) return;
         const i = bgmStep % BGM_MELODY.length;
-        playTone(BGM_MELODY[i], BGM_MELODY[i], 0.16, 'triangle', 0.015, 0);
-        if (i % 2 === 0) playTone(BGM_BASS[i], BGM_BASS[i], 0.22, 'sine', 0.018, 0);
+        playTone(BGM_MELODY[i], BGM_MELODY[i], 0.16, 'triangle', 0.008, 0);
+        if (i % 2 === 0) playTone(BGM_BASS[i], BGM_BASS[i], 0.22, 'sine', 0.010, 0);
         bgmStep++;
       }, 260);
     }

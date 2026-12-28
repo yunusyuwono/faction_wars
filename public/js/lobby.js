@@ -489,13 +489,36 @@ function closeLeaderboardModal() {
   if (ov) ov.classList.remove('show');
 }
 
+const TITLE_LABELS = {
+  title_tactician: 'Tactician',
+  title_collector: 'Collector',
+};
+
+function getNextTierTarget(rp) {
+  const milestones = [1000, 1500, 2000, 2500, 3000];
+  for (const m of milestones) {
+    if (rp < m) return { prev: m === 1000 ? 0 : m - 500, next: m };
+  }
+  return { prev: 3000, next: 3500 };
+}
+
 async function refreshPlayerProfileUi() {
   const name = getPlayerName();
   const rankEl = document.getElementById('tsRankBadge');
   const coinsEl = document.getElementById('tsCoinsBadge');
+  const titleEl = document.getElementById('tpcTitle');
+  const rpEl = document.getElementById('tpcRp');
+  const barEl = document.getElementById('tpcBarFill');
+  const mEl = document.getElementById('tpcMatches');
+  const stEl = document.getElementById('tpcStreak');
+  const spEl = document.getElementById('tpcSeasonPt');
+  const pkEl = document.getElementById('tpcPeak');
   if (!name) {
     if (rankEl) rankEl.textContent = 'Guest';
     if (coinsEl) coinsEl.textContent = '🪙0';
+    if (titleEl) titleEl.textContent = '🏷️ Guest Mode';
+    if (rpEl) rpEl.textContent = 'Isi nama / Login';
+    if (barEl) barEl.style.width = '0%';
     return null;
   }
   try {
@@ -505,6 +528,17 @@ async function refreshPlayerProfileUi() {
     if (!p) return null;
     if (rankEl) rankEl.textContent = p.rank;
     if (coinsEl) coinsEl.textContent = `🪙${p.trialsCoins}`;
+    const eqTitle = p.equipped?.title;
+    const prettyTitle = TITLE_LABELS[eqTitle] || eqTitle || 'Grid Cadet';
+    if (titleEl) titleEl.textContent = `🏷️ ${prettyTitle}`;
+    const { prev, next } = getNextTierTarget(p.rp || 0);
+    const pct = Math.max(4, Math.min(100, Math.round((((p.rp || 0) - prev) / (next - prev)) * 100)));
+    if (rpEl) rpEl.textContent = `${p.rp} / ${next} RP`;
+    if (barEl) barEl.style.width = `${pct}%`;
+    if (mEl) mEl.textContent = String(p.seasonMatches || 0);
+    if (stEl) stEl.textContent = String(p.winStreak || 0);
+    if (spEl) spEl.textContent = String(p.seasonPoints || 0);
+    if (pkEl) pkEl.textContent = String(p.peakRp || p.rp || 0);
     return p;
   } catch {
     return null;
