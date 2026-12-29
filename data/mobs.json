@@ -60,7 +60,8 @@
       "swarm"
     ],
     "tag_bonus_multiplier": 1.18,
-    "knockback": 0.5
+    "knockback": 0.5,
+    "block_pct": 0.2
   },
   {
     "id": "robot_brawler",
@@ -82,7 +83,8 @@
     "strong_vs_tags": [
       "swarm"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "block_pct": 0.16
   },
   {
     "id": "plant_ironbark",
@@ -91,9 +93,9 @@
     "range_type": "short",
     "min_range": 0,
     "max_range": 2,
-    "base_cost": 130,
+    "base_cost": 110,
     "base_hp": 650,
-    "base_damage": 24,
+    "base_damage": 32,
     "attack_cooldown": 1.5,
     "move_speed": 0.45,
     "spawn_cooldown": 6,
@@ -104,7 +106,8 @@
     "strong_vs_tags": [
       "swarm"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "block_pct": 0.18
   },
   {
     "id": "plant_pea",
@@ -224,7 +227,7 @@
     "min_range": 1,
     "max_range": 10,
     "lane_spread": 1,
-    "base_cost": 75,
+    "base_cost": 95,
     "base_hp": 110,
     "base_damage": 32,
     "attack_cooldown": 1.75,
@@ -519,7 +522,8 @@
     "strong_vs_tags": [
       "undead"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "block_pct": 0.18
   },
   {
     "id": "human_valkyrie",
@@ -548,7 +552,8 @@
       "undead",
       "regen"
     ],
-    "tag_bonus_multiplier": 1.25
+    "tag_bonus_multiplier": 1.25,
+    "block_pct": 0.15
   },
   {
     "id": "robot_sawbot",
@@ -624,7 +629,8 @@
       "swarm",
       "shielded"
     ],
-    "tag_bonus_multiplier": 1.25
+    "tag_bonus_multiplier": 1.25,
+    "block_pct": 0.16
   },
   {
     "id": "plant_druid_sage",
@@ -918,7 +924,8 @@
     "strong_vs_tags": [
       "swarm"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "dodge_pct": 0.12
   },
   {
     "id": "worm_spore_burrower",
@@ -990,7 +997,8 @@
       "aerial",
       "swarm"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "dodge_pct": 0.14
   },
   {
     "id": "worm_spine_lasher",
@@ -1114,7 +1122,8 @@
     "strong_vs_tags": [
       "swarm"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "block_pct": 0.1
   },
   {
     "id": "military_shielded_scout",
@@ -1124,9 +1133,9 @@
     "rarity": "common",
     "min_range": 0,
     "max_range": 1,
-    "base_cost": 75,
+    "base_cost": 70,
     "base_hp": 380,
-    "base_damage": 18,
+    "base_damage": 24,
     "attack_cooldown": 1.15,
     "move_speed": 0.9,
     "spawn_cooldown": 2.9,
@@ -1137,7 +1146,8 @@
     "strong_vs_tags": [
       "swarm"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "block_pct": 0.22
   },
   {
     "id": "military_recon_driver",
@@ -1170,8 +1180,8 @@
     "rarity": "rare",
     "min_range": 1,
     "max_range": 2,
-    "base_cost": 125,
-    "base_hp": 260,
+    "base_cost": 120,
+    "base_hp": 325,
     "base_damage": 44,
     "attack_cooldown": 1,
     "move_speed": 1.55,
@@ -1183,7 +1193,8 @@
       "heavy",
       "stealth"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "dodge_pct": 0.12
   },
   {
     "id": "military_grenadier",
@@ -1194,9 +1205,9 @@
     "min_range": 1,
     "max_range": 5,
     "lane_spread": 1,
-    "base_cost": 135,
+    "base_cost": 130,
     "base_hp": 290,
-    "base_damage": 38,
+    "base_damage": 46,
     "attack_cooldown": 1.65,
     "move_speed": 0.95,
     "spawn_cooldown": 4.5,
@@ -1230,7 +1241,8 @@
       "aerial",
       "swarm"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "block_pct": 0.12
   },
   {
     "id": "military_mortar_trooper",
@@ -1315,7 +1327,8 @@
       "swarm"
     ],
     "tag_bonus_multiplier": 1.25,
-    "knockback": 0.8
+    "knockback": 0.8,
+    "block_pct": 0.2
   },
   {
     "id": "shinobi_shadow_runner",
@@ -1327,7 +1340,7 @@
     "max_range": 1,
     "base_cost": 55,
     "base_hp": 195,
-    "base_damage": 30,
+    "base_damage": 25,
     "attack_cooldown": 0.78,
     "move_speed": 1.65,
     "spawn_cooldown": 2.5,
@@ -1339,7 +1352,8 @@
       "arcane",
       "regen"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "dodge_pct": 0.16
   },
   {
     "id": "shinobi_decoy_ninja",
@@ -1350,7 +1364,7 @@
     "min_range": 0,
     "max_range": 1,
     "base_cost": 50,
-    "base_hp": 210,
+    "base_hp": 265,
     "base_damage": 12,
     "attack_cooldown": 1.25,
     "move_speed": 1.2,
@@ -1362,7 +1376,8 @@
     "strong_vs_tags": [
       "heavy"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "dodge_pct": 0.15
   },
   {
     "id": "shinobi_twin_blade_genin",
@@ -1385,7 +1400,8 @@
       "regen",
       "arcane"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "dodge_pct": 0.12
   },
   {
     "id": "shinobi_kunoichi_hopper",
@@ -1396,7 +1412,7 @@
     "min_range": 1,
     "max_range": 2,
     "base_cost": 115,
-    "base_hp": 240,
+    "base_hp": 295,
     "base_damage": 42,
     "attack_cooldown": 1,
     "move_speed": 1.4,
@@ -1409,7 +1425,8 @@
       "shielded",
       "swarm"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "dodge_pct": 0.18
   },
   {
     "id": "shinobi_bomb_shinobi",
@@ -1433,7 +1450,8 @@
       "swarm",
       "heavy"
     ],
-    "tag_bonus_multiplier": 1.18
+    "tag_bonus_multiplier": 1.18,
+    "dodge_pct": 0.12
   },
   {
     "id": "shinobi_kunai_marksman",
@@ -1457,7 +1475,8 @@
       "arcane"
     ],
     "tag_bonus_multiplier": 1.18,
-    "piercing": 1
+    "piercing": 1,
+    "dodge_pct": 0.12
   },
   {
     "id": "shinobi_seal_acolyte",
@@ -1472,9 +1491,9 @@
     "crit_multiplier": 1.85,
     "crit_range": 6,
     "base_cost": 255,
-    "base_hp": 620,
-    "base_damage": 76,
-    "attack_cooldown": 1.55,
+    "base_hp": 720,
+    "base_damage": 98,
+    "attack_cooldown": 1.32,
     "move_speed": 0.55,
     "spawn_cooldown": 8.2,
     "tags": [
@@ -1485,7 +1504,8 @@
       "heavy",
       "regen"
     ],
-    "tag_bonus_multiplier": 1.25
+    "tag_bonus_multiplier": 1.25,
+    "dodge_pct": 0.14
   },
   {
     "id": "shinobi_mirror_shrine_maiden",
@@ -1500,7 +1520,7 @@
     "crit_multiplier": 1.85,
     "crit_range": 7,
     "base_cost": 265,
-    "base_hp": 580,
+    "base_hp": 680,
     "base_damage": 82,
     "attack_cooldown": 1.35,
     "move_speed": 0.7,
@@ -1513,7 +1533,9 @@
       "arcane",
       "aerial"
     ],
-    "tag_bonus_multiplier": 1.25
+    "tag_bonus_multiplier": 1.25,
+    "dodge_pct": 0.15,
+    "block_pct": 0.12
   },
   {
     "id": "shinobi_shadow_ronin",
@@ -1529,8 +1551,8 @@
     "crit_range": 3,
     "base_cost": 290,
     "base_hp": 920,
-    "base_damage": 128,
-    "attack_cooldown": 1.05,
+    "base_damage": 110,
+    "attack_cooldown": 1.15,
     "move_speed": 0.85,
     "spawn_cooldown": 9.2,
     "tags": [
@@ -1542,6 +1564,7 @@
       "undead"
     ],
     "tag_bonus_multiplier": 1.25,
-    "lifesteal_pct": 0.1
+    "lifesteal_pct": 0.1,
+    "dodge_pct": 0.18
   }
 ]

@@ -551,20 +551,26 @@
           setUnitTempState(s.targetId, 'hurt', 220);
         }
 
-        if (s.damage) {
+        if (s.dodged) {
+          showFloatingText(targetRow, s.toCol, 'DODGE!', 'adv');
+        } else if (s.damage) {
           const advTag = s.advantage === 1 ? '▲' : s.advantage === -1 ? '▼' : '';
-          const dmgText = s.isCrit
-            ? `CRIT! -${s.damage}${advTag}`
-            : `-${s.damage}${advTag}`;
-          const cls = s.isCrit
-            ? 'crit'
-            : s.isLegendary
-              ? 'legendary'
-              : s.advantage === 1
-                ? 'adv'
-                : s.advantage === -1
-                  ? 'dis'
-                  : '';
+          const dmgText = s.blocked
+            ? `BLOCK! -${s.damage}`
+            : s.isCrit
+              ? `CRIT! -${s.damage}${advTag}`
+              : `-${s.damage}${advTag}`;
+          const cls = s.blocked
+            ? 'legendary'
+            : s.isCrit
+              ? 'crit'
+              : s.isLegendary
+                ? 'legendary'
+                : s.advantage === 1
+                  ? 'adv'
+                  : s.advantage === -1
+                    ? 'dis'
+                    : '';
           showFloatingText(targetRow, s.toCol, dmgText, cls);
         }
 

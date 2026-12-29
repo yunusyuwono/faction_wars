@@ -1130,6 +1130,8 @@
               <div class="dex-perk-row"><span class="dex-perk-badge perk-ls">🩸 Lifesteal</span> Pulih HP sesuai % damage yang diberikan (cap total 25%).</div>
               <div class="dex-perk-row"><span class="dex-perk-badge perk-pr">➶ Piercing</span> Proyektil menembus 1 target tambahan di belakang (lane sama, 60% DMG).</div>
               <div class="dex-perk-row"><span class="dex-perk-badge perk-kb">💨 Knockback</span> Dorong musuh non-boss mundur (cooldown 2s per target, +25% di Arena Es).</div>
+              <div class="dex-perk-row"><span class="dex-perk-badge perk-pr">🌀 Dodge</span> Menghindari serangan biasa (0 DMG). <i>Counter:</i> CRIT &amp; Piercing selalu kena! Bonus +5% untuk Tower Shinobi.</div>
+              <div class="dex-perk-row"><span class="dex-perk-badge perk-bk">🛡️ Block</span> Menangkis serangan sehingga damage berkurang <b>-45%</b>.</div>
             </div>
           `;
         }
@@ -1187,6 +1189,8 @@
         if (m.lifesteal_pct > 0) perks.push(`<span class="dex-perk-badge perk-ls">🩸 Lifesteal ${Math.round(m.lifesteal_pct * 100)}%</span>`);
         if (m.piercing > 0) perks.push(`<span class="dex-perk-badge perk-pr">➶ Piercing</span>`);
         if (m.knockback > 0) perks.push(`<span class="dex-perk-badge perk-kb">💨 Knockback ${m.knockback}</span>`);
+        if (m.dodge_pct > 0) perks.push(`<span class="dex-perk-badge perk-pr">🌀 Dodge ${Math.round(m.dodge_pct * 100)}%</span>`);
+        if (m.block_pct > 0) perks.push(`<span class="dex-perk-badge perk-bk">🛡️ Block ${Math.round(m.block_pct * 100)}%</span>`);
         const perkHtml = perks.length ? `<div class="dex-perk-list">${perks.join('')}</div>` : '';
         return `
           <div class="dex-item faction-${m.faction}${m.rarity === 'legendary' ? ' legendary' : ''}" onclick="openMobInfo('${m.id}')" style="cursor:pointer;">

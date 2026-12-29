@@ -561,11 +561,20 @@ function tickRoom(io, room) {
       }
       const totalShieldPct = Math.min(0.35, (target.comboShieldPct || 0) + (targetInZone && terrain.shieldPct ? terrain.shieldPct : 0));
       const shieldMult = totalShieldPct > 0 ? Math.max(0.65, 1 - totalShieldPct) : 1.0;
-      const finalDamage = rollDamageVariance(u.damage * tagMult * berserkMult * comboDmgMult * shieldMult * (isCrit ? u.critMultiplier : 1.0));
-      target.hp -= finalDamage;
-      const totalLifeSteal = Math.min(0.25, (u.comboLifeStealPct || 0) + (u.lifestealPct || 0) + (attackerInZone && terrain.lifeStealPct ? terrain.lifeStealPct : 0));
-      if (totalLifeSteal > 0 && u.hp > 0 && u.hp < u.maxHp) {
-        u.hp = Math.min(u.maxHp, u.hp + Math.round(finalDamage * totalLifeSteal));
+      // Dodge & Block checks (CRIT and Piercing attacks cannot be dodged!)
+      const canDodge = !isCrit && !(u.piercing > 0) && !target.isBoss && target.dodgePct > 0;
+      const dodged = canDodge && Math.random() < target.dodgePct;
+      const blocked = !dodged && target.blockPct > 0 && Math.random() < target.blockPct;
+      const blockMult = blocked ? 0.55 : 1.0;
+      const finalDamage = dodged
+        ? 0
+        : rollDamageVariance(u.damage * tagMult * berserkMult * comboDmgMult * shieldMult * blockMult * (isCrit ? u.critMultiplier : 1.0));
+      if (!dodged) {
+        target.hp -= finalDamage;
+        const totalLifeSteal = Math.min(0.25, (u.comboLifeStealPct || 0) + (u.lifestealPct || 0) + (attackerInZone && terrain.lifeStealPct ? terrain.lifeStealPct : 0));
+        if (totalLifeSteal > 0 && u.hp > 0 && u.hp < u.maxHp) {
+          u.hp = Math.min(u.maxHp, u.hp + Math.round(finalDamage * totalLifeSteal));
+        }
       }
       // Knockback (fair: non-boss targets only, internal 2.0s cooldown per target, boosted +25% on ice_peaks)
       if (u.knockback > 0 && !target.isBoss && target.hp > 0 && (target.knockbackCd || 0) <= 0) {
@@ -668,6 +677,8 @@ function tickRoom(io, room) {
         rangeType: u.rangeType,
         damage: finalDamage,
         isCrit,
+        dodged,
+        blocked,
         advantage,
         attackerId: u.id,
         targetId: target.id,

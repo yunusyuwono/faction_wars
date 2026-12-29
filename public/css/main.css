@@ -4416,3 +4416,5 @@
 #shopPreviewOverlay {
   z-index: 965 !important;
 }
+
+.dex-perk-badge.perk-bk { background: rgba(29, 78, 216, 0.28); border-color: rgba(96, 165, 250, 0.6); color: #bfdbfe; }

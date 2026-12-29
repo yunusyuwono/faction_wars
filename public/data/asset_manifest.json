@@ -3,55 +3,372 @@
   "facing_default": "right",
   "flip_p2": true,
   "mobs": {
-    "plant_sprout": { "folder": "/assets/mobs/plant_sprout", "scale": 0.9, "offset_y": 0, "tint_p2": "hue-rotate(140deg)" },
-    "zombie_shambler": { "folder": "/assets/mobs/zombie_shambler", "scale": 1.0, "offset_y": 0, "tint_p2": "hue-rotate(300deg)" },
-    "human_riot": { "folder": "/assets/mobs/human_riot", "scale": 1.05, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "robot_brawler": { "folder": "/assets/mobs/robot_brawler", "scale": 1.05, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "plant_ironbark": { "folder": "/assets/mobs/plant_ironbark", "scale": 1.15, "offset_y": 0, "tint_p2": "hue-rotate(140deg)" },
-    "plant_pea": { "folder": "/assets/mobs/plant_pea", "scale": 0.95, "offset_y": 0, "tint_p2": "hue-rotate(140deg)" },
-    "zombie_spitter": { "folder": "/assets/mobs/zombie_spitter", "scale": 1.0, "offset_y": 0, "tint_p2": "hue-rotate(300deg)" },
-    "human_rifle": { "folder": "/assets/mobs/human_rifle", "scale": 1.0, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "robot_drone": { "folder": "/assets/mobs/robot_drone", "scale": 0.9, "offset_y": -10, "tint_p2": "hue-rotate(180deg)" },
-    "zombie_brute_gun": { "folder": "/assets/mobs/zombie_brute_gun", "scale": 1.2, "offset_y": 0, "tint_p2": "hue-rotate(300deg)" },
-    "plant_thorn_dart": { "folder": "/assets/mobs/plant_thorn_dart", "scale": 1.0, "offset_y": 0, "tint_p2": "hue-rotate(140deg)" },
-    "human_archer": { "folder": "/assets/mobs/human_archer", "scale": 1.0, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "zombie_bone_lancer": { "folder": "/assets/mobs/zombie_bone_lancer", "scale": 1.0, "offset_y": 0, "tint_p2": "hue-rotate(300deg)" },
-    "robot_sniper": { "folder": "/assets/mobs/robot_sniper", "scale": 1.0, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "human_mortar": { "folder": "/assets/mobs/human_mortar", "scale": 1.15, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "plant_vine_whip": { "folder": "/assets/mobs/plant_vine_whip", "scale": 1.0, "offset_y": 0, "tint_p2": "hue-rotate(140deg)" },
-    "plant_chomper": { "folder": "/assets/mobs/plant_chomper", "scale": 1.1, "offset_y": 0, "tint_p2": "hue-rotate(140deg)" },
-    "plant_elder_titan": { "folder": "/assets/mobs/plant_elder_titan", "scale": 1.25, "offset_y": -2, "tint_p2": "hue-rotate(140deg)" },
-    "zombie_crawler": { "folder": "/assets/mobs/zombie_crawler", "scale": 0.95, "offset_y": 2, "tint_p2": "hue-rotate(300deg)" },
-    "zombie_butcher": { "folder": "/assets/mobs/zombie_butcher", "scale": 1.15, "offset_y": 0, "tint_p2": "hue-rotate(300deg)" },
-    "zombie_dread_lord": { "folder": "/assets/mobs/zombie_dread_lord", "scale": 1.25, "offset_y": -2, "tint_p2": "hue-rotate(300deg)" },
-    "human_brawler": { "folder": "/assets/mobs/human_brawler", "scale": 1.0, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "human_knight": { "folder": "/assets/mobs/human_knight", "scale": 1.1, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "human_valkyrie": { "folder": "/assets/mobs/human_valkyrie", "scale": 1.25, "offset_y": -2, "tint_p2": "hue-rotate(180deg)" },
-    "robot_sawbot": { "folder": "/assets/mobs/robot_sawbot", "scale": 1.0, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "robot_crusher": { "folder": "/assets/mobs/robot_crusher", "scale": 1.15, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "robot_omega": { "folder": "/assets/mobs/robot_omega", "scale": 1.28, "offset_y": -3, "tint_p2": "hue-rotate(180deg)" },
-    "plant_druid_sage": { "folder": "/assets/mobs/plant_druid_sage", "scale": 1.18, "offset_y": -2, "tint_p2": "hue-rotate(140deg)" },
-    "plant_solar_lotus": { "folder": "/assets/mobs/plant_solar_lotus", "scale": 1.2, "offset_y": -2, "tint_p2": "hue-rotate(140deg)" },
-    "zombie_plague_mage": { "folder": "/assets/mobs/zombie_plague_mage", "scale": 1.18, "offset_y": -2, "tint_p2": "hue-rotate(300deg)" },
-    "zombie_soul_archer": { "folder": "/assets/mobs/zombie_soul_archer", "scale": 1.18, "offset_y": -2, "tint_p2": "hue-rotate(300deg)" },
-    "human_pyro_captain": { "folder": "/assets/mobs/human_pyro_captain", "scale": 1.18, "offset_y": -2, "tint_p2": "hue-rotate(180deg)" },
-    "human_star_sniper": { "folder": "/assets/mobs/human_star_sniper", "scale": 1.18, "offset_y": -2, "tint_p2": "hue-rotate(180deg)" },
-    "robot_tesla_lord": { "folder": "/assets/mobs/robot_tesla_lord", "scale": 1.2, "offset_y": -2, "tint_p2": "hue-rotate(180deg)" },
-    "robot_ion_cannon": { "folder": "/assets/mobs/robot_ion_cannon", "scale": 1.22, "offset_y": -2, "tint_p2": "hue-rotate(180deg)" },
-    "robot_spark_bot": { "folder": "/assets/mobs/robot_spark_bot", "scale": 0.94, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "boss_human_king_arthur": { "folder": "/assets/mobs/boss_human_king_arthur", "scale": 2.95, "offset_y": -10 },
-    "boss_plant_worldtree_wyrm": { "folder": "/assets/mobs/boss_plant_worldtree_wyrm", "scale": 3.1, "offset_y": -12 },
-    "boss_zombie_grave_behemoth": { "folder": "/assets/mobs/boss_zombie_grave_behemoth", "scale": 3.0, "offset_y": -10 },
-    "boss_robot_clockwork_leviathan": { "folder": "/assets/mobs/boss_robot_clockwork_leviathan", "scale": 3.15, "offset_y": -10 },
-    "worm_sand_wyrmling": { "folder": "/assets/mobs/worm_sand_wyrmling", "scale": 0.96, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "worm_pebble_hopper": { "folder": "/assets/mobs/worm_pebble_hopper", "scale": 0.98, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "worm_spore_burrower": { "folder": "/assets/mobs/worm_spore_burrower", "scale": 1.0, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "worm_acid_spitter": { "folder": "/assets/mobs/worm_acid_spitter", "scale": 1.04, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "worm_coil_jumper": { "folder": "/assets/mobs/worm_coil_jumper", "scale": 1.05, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "worm_spine_lasher": { "folder": "/assets/mobs/worm_spine_lasher", "scale": 1.15, "offset_y": 0, "tint_p2": "hue-rotate(180deg)" },
-    "worm_dread_tunneler": { "folder": "/assets/mobs/worm_dread_tunneler", "scale": 1.25, "offset_y": -2, "tint_p2": "hue-rotate(180deg)" },
-    "worm_hive_skimmer": { "folder": "/assets/mobs/worm_hive_skimmer", "scale": 1.2, "offset_y": -6, "tint_p2": "hue-rotate(180deg)" },
-    "worm_magma_broodling": { "folder": "/assets/mobs/worm_magma_broodling", "scale": 1.22, "offset_y": -2, "tint_p2": "hue-rotate(180deg)" },
-    "boss_worm_obsidian_magma_wyrm": { "folder": "/assets/mobs/boss_worm_obsidian_magma_wyrm", "scale": 3.1, "offset_y": -10 }
+    "plant_sprout": {
+      "folder": "/assets/mobs/plant_sprout",
+      "scale": 0.9,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(140deg)"
+    },
+    "zombie_shambler": {
+      "folder": "/assets/mobs/zombie_shambler",
+      "scale": 1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(300deg)"
+    },
+    "human_riot": {
+      "folder": "/assets/mobs/human_riot",
+      "scale": 1.05,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "robot_brawler": {
+      "folder": "/assets/mobs/robot_brawler",
+      "scale": 1.05,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "plant_ironbark": {
+      "folder": "/assets/mobs/plant_ironbark",
+      "scale": 1.15,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(140deg)"
+    },
+    "plant_pea": {
+      "folder": "/assets/mobs/plant_pea",
+      "scale": 0.95,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(140deg)"
+    },
+    "zombie_spitter": {
+      "folder": "/assets/mobs/zombie_spitter",
+      "scale": 1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(300deg)"
+    },
+    "human_rifle": {
+      "folder": "/assets/mobs/human_rifle",
+      "scale": 1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "robot_drone": {
+      "folder": "/assets/mobs/robot_drone",
+      "scale": 0.9,
+      "offset_y": -10,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "zombie_brute_gun": {
+      "folder": "/assets/mobs/zombie_brute_gun",
+      "scale": 1.2,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(300deg)"
+    },
+    "plant_thorn_dart": {
+      "folder": "/assets/mobs/plant_thorn_dart",
+      "scale": 1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(140deg)"
+    },
+    "human_archer": {
+      "folder": "/assets/mobs/human_archer",
+      "scale": 1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "zombie_bone_lancer": {
+      "folder": "/assets/mobs/zombie_bone_lancer",
+      "scale": 1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(300deg)"
+    },
+    "robot_sniper": {
+      "folder": "/assets/mobs/robot_sniper",
+      "scale": 1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "human_mortar": {
+      "folder": "/assets/mobs/human_mortar",
+      "scale": 1.15,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "plant_vine_whip": {
+      "folder": "/assets/mobs/plant_vine_whip",
+      "scale": 1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(140deg)"
+    },
+    "plant_chomper": {
+      "folder": "/assets/mobs/plant_chomper",
+      "scale": 1.1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(140deg)"
+    },
+    "plant_elder_titan": {
+      "folder": "/assets/mobs/plant_elder_titan",
+      "scale": 1.25,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(140deg)"
+    },
+    "zombie_crawler": {
+      "folder": "/assets/mobs/zombie_crawler",
+      "scale": 0.95,
+      "offset_y": 2,
+      "tint_p2": "hue-rotate(300deg)"
+    },
+    "zombie_butcher": {
+      "folder": "/assets/mobs/zombie_butcher",
+      "scale": 1.15,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(300deg)"
+    },
+    "zombie_dread_lord": {
+      "folder": "/assets/mobs/zombie_dread_lord",
+      "scale": 1.25,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(300deg)"
+    },
+    "human_brawler": {
+      "folder": "/assets/mobs/human_brawler",
+      "scale": 1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "human_knight": {
+      "folder": "/assets/mobs/human_knight",
+      "scale": 1.1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "human_valkyrie": {
+      "folder": "/assets/mobs/human_valkyrie",
+      "scale": 1.25,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "robot_sawbot": {
+      "folder": "/assets/mobs/robot_sawbot",
+      "scale": 1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "robot_crusher": {
+      "folder": "/assets/mobs/robot_crusher",
+      "scale": 1.15,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "robot_omega": {
+      "folder": "/assets/mobs/robot_omega",
+      "scale": 1.28,
+      "offset_y": -3,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "plant_druid_sage": {
+      "folder": "/assets/mobs/plant_druid_sage",
+      "scale": 1.18,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(140deg)"
+    },
+    "plant_solar_lotus": {
+      "folder": "/assets/mobs/plant_solar_lotus",
+      "scale": 1.2,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(140deg)"
+    },
+    "zombie_plague_mage": {
+      "folder": "/assets/mobs/zombie_plague_mage",
+      "scale": 1.18,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(300deg)"
+    },
+    "zombie_soul_archer": {
+      "folder": "/assets/mobs/zombie_soul_archer",
+      "scale": 1.18,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(300deg)"
+    },
+    "human_pyro_captain": {
+      "folder": "/assets/mobs/human_pyro_captain",
+      "scale": 1.18,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "human_star_sniper": {
+      "folder": "/assets/mobs/human_star_sniper",
+      "scale": 1.18,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "robot_tesla_lord": {
+      "folder": "/assets/mobs/robot_tesla_lord",
+      "scale": 1.2,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "robot_ion_cannon": {
+      "folder": "/assets/mobs/robot_ion_cannon",
+      "scale": 1.22,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "robot_spark_bot": {
+      "folder": "/assets/mobs/robot_spark_bot",
+      "scale": 0.94,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "boss_human_king_arthur": {
+      "folder": "/assets/mobs/boss_human_king_arthur",
+      "scale": 2.95,
+      "offset_y": -10
+    },
+    "boss_plant_worldtree_wyrm": {
+      "folder": "/assets/mobs/boss_plant_worldtree_wyrm",
+      "scale": 3.1,
+      "offset_y": -12
+    },
+    "boss_zombie_grave_behemoth": {
+      "folder": "/assets/mobs/boss_zombie_grave_behemoth",
+      "scale": 3,
+      "offset_y": -10
+    },
+    "boss_robot_clockwork_leviathan": {
+      "folder": "/assets/mobs/boss_robot_clockwork_leviathan",
+      "scale": 3.15,
+      "offset_y": -10
+    },
+    "worm_sand_wyrmling": {
+      "folder": "/assets/mobs/worm_sand_wyrmling",
+      "scale": 0.96,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "worm_pebble_hopper": {
+      "folder": "/assets/mobs/worm_pebble_hopper",
+      "scale": 0.98,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "worm_spore_burrower": {
+      "folder": "/assets/mobs/worm_spore_burrower",
+      "scale": 1,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "worm_acid_spitter": {
+      "folder": "/assets/mobs/worm_acid_spitter",
+      "scale": 1.04,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "worm_coil_jumper": {
+      "folder": "/assets/mobs/worm_coil_jumper",
+      "scale": 1.05,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "worm_spine_lasher": {
+      "folder": "/assets/mobs/worm_spine_lasher",
+      "scale": 1.15,
+      "offset_y": 0,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "worm_dread_tunneler": {
+      "folder": "/assets/mobs/worm_dread_tunneler",
+      "scale": 1.25,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "worm_hive_skimmer": {
+      "folder": "/assets/mobs/worm_hive_skimmer",
+      "scale": 1.2,
+      "offset_y": -6,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "worm_magma_broodling": {
+      "folder": "/assets/mobs/worm_magma_broodling",
+      "scale": 1.22,
+      "offset_y": -2,
+      "tint_p2": "hue-rotate(180deg)"
+    },
+    "boss_worm_obsidian_magma_wyrm": {
+      "folder": "/assets/mobs/boss_worm_obsidian_magma_wyrm",
+      "scale": 3.1,
+      "offset_y": -10
+    },
+    "military_rifle_grunt": {
+      "scale": 1.2,
+      "offset_y": 0
+    },
+    "military_shielded_scout": {
+      "scale": 1.22,
+      "offset_y": 0
+    },
+    "military_recon_driver": {
+      "scale": 1.2,
+      "offset_y": 0
+    },
+    "military_jet_striker": {
+      "scale": 1.22,
+      "offset_y": 0
+    },
+    "military_grenadier": {
+      "scale": 1.22,
+      "offset_y": 0
+    },
+    "military_sentry_operator": {
+      "scale": 1.24,
+      "offset_y": 0
+    },
+    "military_mortar_trooper": {
+      "scale": 1.24,
+      "offset_y": 0
+    },
+    "military_pulse_gunner": {
+      "scale": 1.26,
+      "offset_y": 0
+    },
+    "military_siege_mech": {
+      "scale": 1.32,
+      "offset_y": 0
+    },
+    "shinobi_shadow_runner": {
+      "scale": 1.12,
+      "offset_y": 0
+    },
+    "shinobi_decoy_ninja": {
+      "scale": 1.12,
+      "offset_y": 0
+    },
+    "shinobi_twin_blade_genin": {
+      "scale": 1.14,
+      "offset_y": 0
+    },
+    "shinobi_kunoichi_hopper": {
+      "scale": 1.14,
+      "offset_y": 0
+    },
+    "shinobi_bomb_shinobi": {
+      "scale": 1.16,
+      "offset_y": 0
+    },
+    "shinobi_kunai_marksman": {
+      "scale": 1.16,
+      "offset_y": 0
+    },
+    "shinobi_seal_acolyte": {
+      "scale": 1.22,
+      "offset_y": 0
+    },
+    "shinobi_mirror_shrine_maiden": {
+      "scale": 1.2,
+      "offset_y": 0
+    },
+    "shinobi_shadow_ronin": {
+      "scale": 1.26,
+      "offset_y": 0
+    }
   }
 }
