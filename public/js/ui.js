@@ -1039,7 +1039,7 @@
     }
 
     function setDexSubTab(sub) {
-      dexSubTab = sub === 'combos' ? 'combos' : 'mobs';
+      dexSubTab = sub === 'combos' ? 'combos' : sub === 'arena' ? 'arena' : 'mobs';
       document.querySelectorAll('#dexSubTabs .dex-sub-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.sub === dexSubTab);
       });
@@ -1069,6 +1069,47 @@
         dexActiveFaction = facs.some((f) => f.id === myF) ? myF : facs[0].id;
       }
 
+      if (dexSubTab === 'arena') {
+        tabsEl.style.display = 'none';
+        if (sumEl) sumEl.style.display = 'none';
+        list.style.display = 'none';
+        if (comboWrap) {
+          comboWrap.style.display = 'flex';
+          const arenaCards = ARENA_THEMES.map((t) => {
+            const parts = String(t.label || t.id).split(' ');
+            const icon = parts[0] || '⚔️';
+            const name = parts.slice(1).join(' ') || t.id;
+            return `<div class="dex-arena-card ar-${t.id}">
+              <div class="dex-arena-title">${icon} <b>${name}</b></div>
+              <div class="dex-arena-eff">${t.effect || 'Netral'}</div>
+            </div>`;
+          }).join('');
+          const bossMap = [
+            ['Human', '🛡️ Benteng (Human)'],
+            ['Plant', '🌿 Hutan (Plant)'],
+            ['Zombie', '🧟 Kuburan (Zombie)'],
+            ['Robot', '🤖 Pabrik (Robot)'],
+            ['Giant Worm', '🌋 Volcano'],
+            ['Military', '🧱 Labirin'],
+            ['Shinobi', '❄️ Puncak Es'],
+          ].map(([f, a]) => `<span class="dex-boss-chip"><b>${f}</b> → ${a}</span>`).join('');
+          comboWrap.innerHTML = `
+            <div class="dex-section-hdr">🗺️ Efek Terrain 9 Arena (Non-Damage &amp; Hazard)</div>
+            <div class="dex-arena-grid">${arenaCards}</div>
+            <div class="dex-section-hdr" style="margin-top:10px;">👹 Auto-Arena Saat Co-op Raid Boss</div>
+            <div class="dex-boss-map">${bossMap}</div>
+            <div class="dex-section-hdr" style="margin-top:10px;">✨ Mekanik Perk Khusus Mob</div>
+            <div class="dex-perk-legend">
+              <div class="dex-perk-row"><span class="dex-perk-badge perk-ls">🩸 Lifesteal</span> Pulih HP sesuai % damage yang diberikan (cap total 25%).</div>
+              <div class="dex-perk-row"><span class="dex-perk-badge perk-pr">➶ Piercing</span> Proyektil menembus 1 target tambahan di belakang (lane sama, 60% DMG).</div>
+              <div class="dex-perk-row"><span class="dex-perk-badge perk-kb">💨 Knockback</span> Dorong musuh non-boss mundur (cooldown 2s per target, +25% di Arena Es).</div>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      tabsEl.style.display = '';
       tabsEl.innerHTML = facs.map((f) => {
         const active = f.id === dexActiveFaction;
         return `<button type="button" class="dex-fac-tab${active ? ' active' : ''}" onclick="selectDexFaction('${f.id}')">${factionEmblemHtml(f.id, 'sm')}<span>${f.name}</span></button>`;
@@ -1115,12 +1156,18 @@
         const icon = url ? `<img src="${url}" alt="${m.name}" style="width:42px;height:42px;object-fit:contain;" />` : (MOB_ICONS[m.id] || '⚔️');
         const rangeTxt = m.range_type === 'melee' ? `Melee ${m.min_range}-${m.max_range}` : `${m.range_type} 1-${m.max_range}`;
         const spreadTxt = (m.lane_spread || 0) > 0 ? ` • ↕${m.lane_spread * 2 + 1}L` : '';
+        const perks = [];
+        if (m.lifesteal_pct > 0) perks.push(`<span class="dex-perk-badge perk-ls">🩸 Lifesteal ${Math.round(m.lifesteal_pct * 100)}%</span>`);
+        if (m.piercing > 0) perks.push(`<span class="dex-perk-badge perk-pr">➶ Piercing</span>`);
+        if (m.knockback > 0) perks.push(`<span class="dex-perk-badge perk-kb">💨 Knockback ${m.knockback}</span>`);
+        const perkHtml = perks.length ? `<div class="dex-perk-list">${perks.join('')}</div>` : '';
         return `
           <div class="dex-item faction-${m.faction}${m.rarity === 'legendary' ? ' legendary' : ''}" onclick="openMobInfo('${m.id}')" style="cursor:pointer;">
             <div class="dex-icon">${icon}</div>
             <div class="dex-info">
               <div class="dex-name">${m.name} ${m.rarity === 'legendary' ? '<span style="color:var(--gold)">★</span>' : ''}</div>
               <div class="dex-stats">💰${m.base_cost} • ❤️${m.base_hp} • ⚔️${m.base_damage} • ${rangeTxt}${spreadTxt}</div>
+              ${perkHtml}
             </div>
           </div>`;
       }).join('');
