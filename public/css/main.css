@@ -1819,7 +1819,10 @@
   align-items: center;
   gap: 6px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  overflow-y: hidden;
+  padding: 2px 0 6px;
+  min-height: 38px;
+  flex-shrink: 0;
   scrollbar-width: none;
 }
 .dex-faction-tabs::-webkit-scrollbar { display: none; }
@@ -1849,6 +1852,7 @@
 .dex-sub-tabs {
   display: flex;
   gap: 6px;
+  flex-shrink: 0;
 }
 .dex-sub-btn {
   flex: 1;
@@ -1877,12 +1881,15 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 11px;
   color: #cbd5e1;
+  flex-shrink: 0;
 }
 .dex-combo-guide-wrap {
   display: flex;
   flex-direction: column;
   gap: 6px;
   align-items: center;
+  flex-shrink: 0;
+  width: 100%;
 }
 .dex-combo-guide-img {
   width: 100%;
