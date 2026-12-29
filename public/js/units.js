@@ -114,6 +114,15 @@
       const sheetUrl = availableSprites[u.mobId]?.sheet25d || null;
       const cache = unitStateCache.get(u.id);
       const visualEl = cache?.visualEl || el.querySelector('.unit-visual');
+      if (u.isBarrier || u.mobId === 'raid_iron_barrier') {
+        el.classList.remove('sprite-mode', 'sheet25d-mode');
+        el.style.background = '';
+        el.style.borderColor = '';
+        if (!visualEl.querySelector('.iron-barrier-wall')) {
+          visualEl.innerHTML = `<div class="iron-barrier-wall" title="Iron Barrier (HP 1000)">🛡️</div>`;
+        }
+        return;
+      }
       const manifest = assetManifest?.mobs?.[u.mobId] || {};
 
       if (sheetUrl) {

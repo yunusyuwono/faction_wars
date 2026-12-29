@@ -818,6 +818,92 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Co-op Raid Boss Tactical Items (per-player escalating CD: 20 -> 35 -> 55 -> 75 -> 90s max)
+  const RAID_ITEM_CDS = [20, 35, 55, 75, 90];
+  socket.on('use_raid_item', (payload = {}) => {
+    const room = getCurrentRoom(socket);
+    const assignedTeam = socket.data.team;
+    if (!room || !assignedTeam) return;
+    if (room.matchSettings.gameMode !== 'raid') {
+      return socket.emit('error_msg', 'Item hanya tersedia di mode Co-op Raid Boss.');
+    }
+    const gs = room.gameState;
+    if (gs.status !== 'playing') return;
+    const item = String(payload.item || '');
+    if (!['heal', 'barrier', 'haste', 'frost'].includes(item)) return;
+    gs.itemCooldowns ||= { 1: { heal: 0, barrier: 0, haste: 0, frost: 0 }, 2: { heal: 0, barrier: 0, haste: 0, frost: 0 } };
+    gs.itemUses ||= { 1: { heal: 0, barrier: 0, haste: 0, frost: 0 }, 2: { heal: 0, barrier: 0, haste: 0, frost: 0 } };
+    if ((gs.itemCooldowns[assignedTeam][item] || 0) > 0) return;
+    const row = Math.max(0, Math.min(ROWS - 1, Number(payload.row)));
+    const col = Math.max(0, Math.min(COLS - 1, Number(payload.col)));
+    if (Number.isNaN(row) || Number.isNaN(col)) return;
+
+    const uses = gs.itemUses[assignedTeam][item] || 0;
+    const cd = RAID_ITEM_CDS[Math.min(RAID_ITEM_CDS.length - 1, uses)];
+    gs.itemUses[assignedTeam][item] = uses + 1;
+    gs.itemCooldowns[assignedTeam][item] = cd;
+
+    let label = '';
+    if (item === 'heal') {
+      const allies = gs.units.filter((u) => u.team === 1 && u.hp > 0 && Math.abs(u.row - row) <= 1 && Math.abs(Math.round(u.col) - col) <= 1);
+      for (const u of allies) u.hp = Math.min(u.maxHp, u.hp + 260);
+      label = `🧪 HEAL POTION! (+260 HP ke ${allies.length} unit, CD ${cd}s)`;
+    } else if (item === 'barrier') {
+      const occupied = gs.units.some((u) => u.isBarrier && u.hp > 0 && u.row === row && Math.round(u.col) === col);
+      if (occupied) {
+        gs.itemCooldowns[assignedTeam][item] = 0;
+        gs.itemUses[assignedTeam][item] = uses;
+        return socket.emit('error_msg', 'Sel sudah ada Iron Barrier!');
+      }
+      gs.units.push({
+        id: room.nextUnitId++,
+        team: 1,
+        mobId: 'raid_iron_barrier',
+        name: 'Iron Barrier',
+        faction: 'human',
+        rangeType: 'melee',
+        isLegendary: false,
+        isBarrier: true,
+        mode: 'tower',
+        cost: 0,
+        bounty: 0,
+        maxHp: 1000,
+        hp: 1000,
+        damage: 0,
+        critChance: 0,
+        critMultiplier: 1,
+        critRange: 0,
+        attackCooldown: 99,
+        moveSpeed: 0,
+        minRange: 0,
+        maxRange: 0,
+        row,
+        col,
+        attackTimer: 99,
+        tags: ['heavy', 'shielded'],
+        strongVsTags: [],
+        statuses: { stun: 0, poison: 0, slow: 0, frozen: 0, burn: 0 },
+        statusTick: 0,
+      });
+      label = `🛡️ IRON BARRIER! (HP 1000 di B${row + 1}K${col + 1}, CD ${cd}s)`;
+    } else if (item === 'haste') {
+      const allies = gs.units.filter((u) => u.team === 1 && u.hp > 0 && Math.abs(u.row - row) <= 1 && Math.abs(Math.round(u.col) - col) <= 1);
+      for (const u of allies) u.hasteTimer = Math.max(u.hasteTimer || 0, 5.0);
+      label = `⚡ HASTE TONIC! (+25% ASPD/SPD 5s ke ${allies.length} unit, CD ${cd}s)`;
+    } else if (item === 'frost') {
+      const enemies = gs.units.filter((u) => u.team !== 1 && u.hp > 0 && Math.abs(u.row - row) <= 1 && Math.abs(Math.round(u.col) - col) <= 1);
+      for (const u of enemies) {
+        if (u.statuses) {
+          u.statuses.frozen = Math.max(u.statuses.frozen, 2.2);
+          u.statuses.slow = Math.max(u.statuses.slow, 4.0);
+        }
+      }
+      label = `🧊 FROST FLASK! (Freeze ${enemies.length} musuh, CD ${cd}s)`;
+    }
+    roomEmit(room, 'raid_item_fx', { item, team: assignedTeam, row, col, cd, label });
+    broadcastRoomState(io, room, []);
+  });
+
   socket.on('return_to_lobby', () => {
     const room = getCurrentRoom(socket);
     const assignedTeam = socket.data.team;

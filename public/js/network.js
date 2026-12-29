@@ -79,6 +79,15 @@
       if (typeof renderRoomPreview === 'function') renderRoomPreview(data);
     });
 
+    socket.on('raid_item_fx', (ev) => {
+      if (!ev) return;
+      if (typeof showBanner === 'function') showBanner(ev.label || 'Item digunakan!', 'gold', 2200);
+      if (typeof spawnRichBurst === 'function') {
+        const kind = ev.item === 'heal' ? 'heal' : ev.item === 'frost' ? 'electric' : 'gold';
+        spawnRichBurst(ev.row, ev.col, kind);
+      }
+    });
+
     socket.on('return_to_lobby', (data) => {
       if (data?.factions) teamFactions = { ...data.factions };
       if (data?.matchSettings) {
@@ -538,6 +547,29 @@
         btnUltLegEl.classList.toggle('ready-legend', lReady);
         btnUltLegEl.textContent =
           u.legendaryCd > 0 ? `⚡ ${Math.ceil(u.legendaryCd)}s` : lReady ? '⚡ ULT!' : '⚡ LEG';
+      }
+
+      // Co-op Raid Boss Tactical Items Bar (only visible in Raid mode, per-player escalating CD)
+      const riBar = document.getElementById('raidItemsBar');
+      if (riBar) {
+        const showRi = state.gameMode === 'raid' && Boolean(myTeam);
+        riBar.style.display = showRi ? 'inline-flex' : 'none';
+        if (showRi && state.raidItemStatus?.[myTeam]) {
+          const ic = state.raidItemStatus[myTeam];
+          const defs = [
+            ['riHeal', '🧪', ic.heal, 'heal'],
+            ['riBarrier', '🛡️', ic.barrier, 'barrier'],
+            ['riHaste', '⚡', ic.haste, 'haste'],
+            ['riFrost', '🧊', ic.frost, 'frost'],
+          ];
+          for (const [id, icon, cdVal, key] of defs) {
+            const btn = document.getElementById(id);
+            if (!btn) continue;
+            btn.disabled = cdVal > 0;
+            btn.textContent = cdVal > 0 ? `${Math.ceil(cdVal)}s` : icon;
+            btn.classList.toggle('active', selectedMode === 'raid_item' && window._activeRaidItem === key);
+          }
+        }
       }
 
       if (myTeam) {

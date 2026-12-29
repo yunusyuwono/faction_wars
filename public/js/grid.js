@@ -32,7 +32,8 @@
           selectedMode === 'walker' ||
           selectedMode === 'bomb' ||
           selectedMode === 'faction_ult' ||
-          selectedMode === 'legendary_ult'
+          selectedMode === 'legendary_ult' ||
+          selectedMode === 'raid_item'
             ? Boolean(myTeam)
             : selectedMode === 'sell'
               ? isTowerValid
@@ -128,6 +129,29 @@
       });
     }
 
+    function toggleRaidItemMode(itemKey) {
+      if (selectedMode === 'raid_item' && window._activeRaidItem === itemKey) {
+        window._activeRaidItem = null;
+        setMode(lastSpawnMode);
+        return;
+      }
+      window._activeRaidItem = itemKey;
+      selectedMode = 'raid_item';
+      document.querySelectorAll('.raid-item-btn').forEach((b) => b.classList.remove('active'));
+      const map = { heal: 'riHeal', barrier: 'riBarrier', haste: 'riHaste', frost: 'riFrost' };
+      const btn = document.getElementById(map[itemKey]);
+      if (btn) btn.classList.add('active');
+      const hint = document.getElementById('modeHint');
+      const txt = {
+        heal: 'Tap sel target untuk Heal Potion 3×3',
+        barrier: 'Tap sel target untuk Iron Barrier 1×1 (HP 1000)',
+        haste: 'Tap sel target untuk Haste Tonic 3×3 (+25% ASPD/SPD)',
+        frost: 'Tap sel target untuk Frost Flask 3×3 (Freeze+Slow)',
+      };
+      if (hint) hint.textContent = txt[itemKey] || 'Tap sel target';
+      highlightCells();
+    }
+
     function onCellClick(row, col) {
       if (!myTeam) return showErr('Kamu sedang mode Spectator.');
       if (selectedMode === 'bomb') {
@@ -142,6 +166,12 @@
       }
       if (selectedMode === 'legendary_ult') {
         socket.emit('use_legendary_ult', { row });
+        setMode(lastSpawnMode);
+        return;
+      }
+      if (selectedMode === 'raid_item' && window._activeRaidItem) {
+        socket.emit('use_raid_item', { item: window._activeRaidItem, row, col });
+        window._activeRaidItem = null;
         setMode(lastSpawnMode);
         return;
       }

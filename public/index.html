@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css?v=20261230a" />
+  <link rel="stylesheet" href="/css/main.css?v=20261230d" />
 </head>
 <body>
   <!-- Animated Yufalab Splash Screen -->
@@ -202,6 +202,12 @@
         <button id="btnUltFaction" class="ult-btn" onclick="socket.emit('use_faction_ult')" title="Butuh 3+ unit faksi sama" data-icon="star" data-label="3x">3x</button>
       </span>
       <button id="btnUltLeg" class="ult-btn" onclick="toggleLegendaryUltMode()" title="Butuh ★ Legendary di arena" data-icon="bolt" data-label="LEG">LEG</button>
+      <span id="raidItemsBar" class="raid-items-bar" style="display:none;">
+        <button type="button" id="riHeal" class="raid-item-btn" onclick="toggleRaidItemMode('heal')" title="Heal 3×3 (+260 HP kawan)">🧪</button>
+        <button type="button" id="riBarrier" class="raid-item-btn" onclick="toggleRaidItemMode('barrier')" title="Iron Barrier 1×1 (HP 1000)">🛡️</button>
+        <button type="button" id="riHaste" class="raid-item-btn" onclick="toggleRaidItemMode('haste')" title="Haste 3×3 (+25% ASPD/SPD 5s)">⚡</button>
+        <button type="button" id="riFrost" class="raid-item-btn" onclick="toggleRaidItemMode('frost')" title="Frost 3×3 (Freeze 2.2s + Slow)">🧊</button>
+      </span>
       <span class="hint" id="modeHint">Pilih mob, lalu tap sel di zona tim kamu.</span>
       <span class="cycle-pill" title="Sistem Counter: Universal Trait Tags (maks +25% dmg, tidak stack)">🏷️ Tags ≤+25%</span>
       <span class="err-toast" id="errToast"></span>
@@ -614,10 +620,10 @@
   <script src="/js/state.js?v=20261229i"></script>
   <script src="/js/audio.js?v=20261229i"></script>
   <script src="/js/fx.js?v=20261230a"></script>
-  <script src="/js/units.js?v=20261229w"></script>
-  <script src="/js/grid.js?v=20261229i"></script>
+  <script src="/js/units.js?v=20261230d"></script>
+  <script src="/js/grid.js?v=20261230d"></script>
   <script src="/js/ui.js?v=20261230b"></script>
   <script src="/js/lobby.js?v=20261230c"></script>
-  <script src="/js/network.js?v=20261229y"></script>
+  <script src="/js/network.js?v=20261230d"></script>
 </body>
 </html>

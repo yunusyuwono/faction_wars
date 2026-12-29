@@ -81,6 +81,14 @@ function createInitialState(settings) {
       1: { bomb: 0, faction: 0, legendary: 0 },
       2: { bomb: 0, faction: 0, legendary: 0 },
     },
+    itemCooldowns: {
+      1: { heal: 0, barrier: 0, haste: 0, frost: 0 },
+      2: { heal: 0, barrier: 0, haste: 0, frost: 0 },
+    },
+    itemUses: {
+      1: { heal: 0, barrier: 0, haste: 0, frost: 0 },
+      2: { heal: 0, barrier: 0, haste: 0, frost: 0 },
+    },
     combo: {
       1: { count: 0, timer: 0 },
       2: { count: 0, timer: 0 },
@@ -186,6 +194,21 @@ function broadcastRoomState(io, room, shots = []) {
     }
   } catch {}
 
+  const raidItemStatus = room.matchSettings.gameMode === 'raid' ? {
+    1: {
+      heal: Number((gs.itemCooldowns?.[1]?.heal || 0).toFixed(1)),
+      barrier: Number((gs.itemCooldowns?.[1]?.barrier || 0).toFixed(1)),
+      haste: Number((gs.itemCooldowns?.[1]?.haste || 0).toFixed(1)),
+      frost: Number((gs.itemCooldowns?.[1]?.frost || 0).toFixed(1)),
+    },
+    2: {
+      heal: Number((gs.itemCooldowns?.[2]?.heal || 0).toFixed(1)),
+      barrier: Number((gs.itemCooldowns?.[2]?.barrier || 0).toFixed(1)),
+      haste: Number((gs.itemCooldowns?.[2]?.haste || 0).toFixed(1)),
+      frost: Number((gs.itemCooldowns?.[2]?.frost || 0).toFixed(1)),
+    },
+  } : null;
+
   io.to(room.code).emit('state_update', {
     roomCode: room.code,
     status: gs.status,
@@ -201,6 +224,7 @@ function broadcastRoomState(io, room, shots = []) {
     chests: gs.chests,
     towerLinks: gs.towerLinks || [],
     ultStatus,
+    raidItemStatus,
     aiLevel: room.matchSettings.aiLevel,
     deckMode: room.matchSettings.deckMode,
     gameMode: room.matchSettings.gameMode,
@@ -227,6 +251,7 @@ function broadcastRoomState(io, room, shots = []) {
       maxHp: u.maxHp,
       moving: Boolean(u.isMoving),
       isBoss: Boolean(u.isBoss),
+      isBarrier: Boolean(u.isBarrier),
       statuses: getActiveStatusList(u, gs),
     })),
     shots,

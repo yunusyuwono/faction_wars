@@ -481,6 +481,11 @@ function tickRoom(io, room) {
     ucds.legendary = Math.max(0, ucds.legendary - DT);
     gs.shieldTimer[team] = Math.max(0, gs.shieldTimer[team] - DT);
     gs.frenzyTimer[team] = Math.max(0, gs.frenzyTimer[team] - DT);
+    if (gs.itemCooldowns?.[team]) {
+      for (const ik of ['heal', 'barrier', 'haste', 'frost']) {
+        gs.itemCooldowns[team][ik] = Math.max(0, (gs.itemCooldowns[team][ik] || 0) - DT);
+      }
+    }
     if (gs.combo[team].timer > 0) {
       gs.combo[team].timer = Math.max(0, gs.combo[team].timer - DT);
       if (gs.combo[team].timer === 0) gs.combo[team].count = 0;
@@ -494,6 +499,7 @@ function tickRoom(io, room) {
   const terrain = ARENA_TERRAIN_EFFECTS[room.arena] || null;
   for (const u of gs.units) {
     if (u.knockbackCd > 0) u.knockbackCd = Math.max(0, u.knockbackCd - DT);
+    if (u.hasteTimer > 0) u.hasteTimer = Math.max(0, u.hasteTimer - DT);
     const inTerrainZone = Boolean(terrain && typeof terrain.inZone === 'function' && terrain.inZone(u.col));
     const terrainRegen = inTerrainZone && terrain.regenPerSec ? terrain.regenPerSec : 0;
     const totalRegen = (u.comboRegenPerSec || 0) + terrainRegen;
@@ -522,6 +528,7 @@ function tickRoom(io, room) {
     if (gs.frenzyTimer[u.team] > 0) atkMult *= 1.6;
     else if (isBerserk) atkMult *= 1.4;
     if (inTerrainZone && terrain.atkSpeedBonus) atkMult *= (1 + terrain.atkSpeedBonus);
+    if (u.hasteTimer > 0) atkMult *= 1.25;
     if (isFrozen) atkMult *= 0.45;
     if (!isStunned) {
       u.attackTimer = Math.max(0, u.attackTimer - DT * atkMult);
@@ -529,7 +536,7 @@ function tickRoom(io, room) {
   }
 
   for (const u of gs.units) {
-    if (u.hp <= 0 || u.attackTimer > 0) continue;
+    if (u.hp <= 0 || u.attackTimer > 0 || u.isBarrier) continue;
     if (u.statuses && u.statuses.stun > 0) continue;
 
     let target = findClosestTarget(u, gs.units);
@@ -776,6 +783,7 @@ function tickRoom(io, room) {
     if (canWalkerAdvance(u, gs.units)) {
       const dir = getTeamDir(u.team);
       let speedMult = gs.frenzyTimer[u.team] > 0 ? 1.5 : 1.0;
+      if (u.hasteTimer > 0) speedMult *= 1.25;
       speedMult *= 1 + (u.comboMoveSpeedBonus || 0);
       const isHeavyUnit = Array.isArray(u.tags) && u.tags.includes('heavy');
       if (terrain && terrain.heavySlowPct && isHeavyUnit) speedMult *= (1 - terrain.heavySlowPct);
