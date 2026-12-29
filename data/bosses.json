@@ -9,10 +9,27 @@
     "damage": 145,
     "range": 3,
     "speed": 0.34,
-    "earlyMobs": ["human_brawler", "human_riot"],
-    "midMobs": ["human_rifle", "human_archer", "human_knight"],
-    "lateMobs": ["human_mortar", "human_knight", "human_rifle"],
-    "miniBosses": ["human_pyro_captain", "human_valkyrie", "human_star_sniper"]
+    "earlyMobs": [
+      "human_brawler",
+      "human_riot"
+    ],
+    "midMobs": [
+      "human_rifle",
+      "human_archer",
+      "human_knight"
+    ],
+    "lateMobs": [
+      "human_mortar",
+      "human_knight",
+      "human_rifle"
+    ],
+    "miniBosses": [
+      "human_pyro_captain",
+      "human_valkyrie",
+      "human_star_sniper"
+    ],
+    "difficultyTier": 1,
+    "rewardMult": 1
   },
   "boss_plant_worldtree_wyrm": {
     "id": "boss_plant_worldtree_wyrm",
@@ -24,10 +41,27 @@
     "damage": 155,
     "range": 3,
     "speed": 0.32,
-    "earlyMobs": ["plant_sprout", "plant_vine_whip"],
-    "midMobs": ["plant_pea", "plant_thorn_dart", "plant_chomper"],
-    "lateMobs": ["plant_ironbark", "plant_chomper", "plant_thorn_dart"],
-    "miniBosses": ["plant_druid_sage", "plant_elder_titan", "plant_solar_lotus"]
+    "earlyMobs": [
+      "plant_sprout",
+      "plant_vine_whip"
+    ],
+    "midMobs": [
+      "plant_pea",
+      "plant_thorn_dart",
+      "plant_chomper"
+    ],
+    "lateMobs": [
+      "plant_ironbark",
+      "plant_chomper",
+      "plant_thorn_dart"
+    ],
+    "miniBosses": [
+      "plant_druid_sage",
+      "plant_elder_titan",
+      "plant_solar_lotus"
+    ],
+    "difficultyTier": 1,
+    "rewardMult": 1
   },
   "boss_zombie_grave_behemoth": {
     "id": "boss_zombie_grave_behemoth",
@@ -39,10 +73,27 @@
     "damage": 165,
     "range": 3,
     "speed": 0.35,
-    "earlyMobs": ["zombie_crawler", "zombie_shambler"],
-    "midMobs": ["zombie_spitter", "zombie_bone_lancer", "zombie_butcher"],
-    "lateMobs": ["zombie_brute_gun", "zombie_butcher", "zombie_spitter"],
-    "miniBosses": ["zombie_plague_mage", "zombie_dread_lord", "zombie_soul_archer"]
+    "earlyMobs": [
+      "zombie_crawler",
+      "zombie_shambler"
+    ],
+    "midMobs": [
+      "zombie_spitter",
+      "zombie_bone_lancer",
+      "zombie_butcher"
+    ],
+    "lateMobs": [
+      "zombie_brute_gun",
+      "zombie_butcher",
+      "zombie_spitter"
+    ],
+    "miniBosses": [
+      "zombie_plague_mage",
+      "zombie_dread_lord",
+      "zombie_soul_archer"
+    ],
+    "difficultyTier": 1,
+    "rewardMult": 1
   },
   "boss_robot_clockwork_leviathan": {
     "id": "boss_robot_clockwork_leviathan",
@@ -53,11 +104,28 @@
     "maxHp": 16000,
     "damage": 190,
     "range": 7,
-    "speed": 0.30,
-    "earlyMobs": ["robot_spark_bot", "robot_sawbot"],
-    "midMobs": ["robot_brawler", "robot_drone", "robot_crusher"],
-    "lateMobs": ["robot_sniper", "robot_crusher", "robot_drone"],
-    "miniBosses": ["robot_tesla_lord", "robot_omega", "robot_ion_cannon"]
+    "speed": 0.3,
+    "earlyMobs": [
+      "robot_spark_bot",
+      "robot_sawbot"
+    ],
+    "midMobs": [
+      "robot_brawler",
+      "robot_drone",
+      "robot_crusher"
+    ],
+    "lateMobs": [
+      "robot_sniper",
+      "robot_crusher",
+      "robot_drone"
+    ],
+    "miniBosses": [
+      "robot_tesla_lord",
+      "robot_omega",
+      "robot_ion_cannon"
+    ],
+    "difficultyTier": 3,
+    "rewardMult": 1.4
   },
   "boss_worm_obsidian_magma_wyrm": {
     "id": "boss_worm_obsidian_magma_wyrm",
@@ -69,10 +137,27 @@
     "damage": 175,
     "range": 4,
     "speed": 0.33,
-    "earlyMobs": ["worm_sand_wyrmling", "worm_pebble_hopper"],
-    "midMobs": ["worm_spore_burrower", "worm_acid_spitter", "worm_coil_jumper"],
-    "lateMobs": ["worm_spine_lasher", "worm_acid_spitter", "worm_coil_jumper"],
-    "miniBosses": ["worm_magma_broodling", "worm_dread_tunneler", "worm_hive_skimmer"]
+    "earlyMobs": [
+      "worm_sand_wyrmling",
+      "worm_pebble_hopper"
+    ],
+    "midMobs": [
+      "worm_spore_burrower",
+      "worm_acid_spitter",
+      "worm_coil_jumper"
+    ],
+    "lateMobs": [
+      "worm_spine_lasher",
+      "worm_acid_spitter",
+      "worm_coil_jumper"
+    ],
+    "miniBosses": [
+      "worm_magma_broodling",
+      "worm_dread_tunneler",
+      "worm_hive_skimmer"
+    ],
+    "difficultyTier": 2,
+    "rewardMult": 1.2
   },
   "boss_military_titan_dreadnought": {
     "id": "boss_military_titan_dreadnought",
@@ -83,11 +168,29 @@
     "maxHp": 15500,
     "damage": 185,
     "range": 5,
-    "speed": 0.30,
-    "earlyMobs": ["military_rifle_grunt", "military_shielded_scout", "military_recon_driver"],
-    "midMobs": ["military_jet_striker", "military_grenadier", "military_sentry_operator"],
-    "lateMobs": ["military_grenadier", "military_sentry_operator", "military_jet_striker"],
-    "miniBosses": ["military_mortar_trooper", "military_pulse_gunner", "military_siege_mech"]
+    "speed": 0.3,
+    "earlyMobs": [
+      "military_rifle_grunt",
+      "military_shielded_scout",
+      "military_recon_driver"
+    ],
+    "midMobs": [
+      "military_jet_striker",
+      "military_grenadier",
+      "military_sentry_operator"
+    ],
+    "lateMobs": [
+      "military_grenadier",
+      "military_sentry_operator",
+      "military_jet_striker"
+    ],
+    "miniBosses": [
+      "military_mortar_trooper",
+      "military_pulse_gunner",
+      "military_siege_mech"
+    ],
+    "difficultyTier": 3,
+    "rewardMult": 1.4
   },
   "boss_shinobi_kage_phantom": {
     "id": "boss_shinobi_kage_phantom",
@@ -99,9 +202,27 @@
     "damage": 175,
     "range": 4,
     "speed": 0.36,
-    "earlyMobs": ["shinobi_shadow_runner", "shinobi_decoy_ninja", "shinobi_twin_blade_genin"],
-    "midMobs": ["shinobi_kunoichi_hopper", "shinobi_bomb_shinobi", "shinobi_kunai_marksman"],
-    "lateMobs": ["shinobi_bomb_shinobi", "shinobi_kunai_marksman", "shinobi_kunoichi_hopper"],
-    "miniBosses": ["shinobi_seal_acolyte", "shinobi_mirror_shrine_maiden", "shinobi_shadow_ronin"]
+    "earlyMobs": [
+      "shinobi_shadow_runner",
+      "shinobi_decoy_ninja",
+      "shinobi_twin_blade_genin"
+    ],
+    "midMobs": [
+      "shinobi_kunoichi_hopper",
+      "shinobi_bomb_shinobi",
+      "shinobi_kunai_marksman"
+    ],
+    "lateMobs": [
+      "shinobi_bomb_shinobi",
+      "shinobi_kunai_marksman",
+      "shinobi_kunoichi_hopper"
+    ],
+    "miniBosses": [
+      "shinobi_seal_acolyte",
+      "shinobi_mirror_shrine_maiden",
+      "shinobi_shadow_ronin"
+    ],
+    "difficultyTier": 2,
+    "rewardMult": 1.2
   }
 }

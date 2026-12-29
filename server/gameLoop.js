@@ -638,6 +638,17 @@ function tickRoom(io, room) {
                 other.statuses.frozen = Math.max(other.statuses.frozen, 1.5);
               } else if (u.mobId === 'boss_robot_clockwork_leviathan') {
                 other.statuses.stun = Math.max(other.statuses.stun, 1.2);
+              } else if (u.mobId === 'boss_human_king_arthur') {
+                other.statuses.burn = Math.max(other.statuses.burn, 3.0);
+                other.statuses.stun = Math.max(other.statuses.stun, 0.6);
+              } else if (u.mobId === 'boss_worm_obsidian_magma_wyrm') {
+                other.statuses.burn = Math.max(other.statuses.burn, 4.0);
+              } else if (u.mobId === 'boss_military_titan_dreadnought') {
+                other.statuses.stun = Math.max(other.statuses.stun, 0.9);
+                other.statuses.slow = Math.max(other.statuses.slow, 2.0);
+              } else if (u.mobId === 'boss_shinobi_kage_phantom') {
+                other.statuses.poison = Math.max(other.statuses.poison, 3.5);
+                other.statuses.slow = Math.max(other.statuses.slow, 2.0);
               }
             }
           });
@@ -655,6 +666,10 @@ function tickRoom(io, room) {
               if (u.mobId === 'boss_plant_worldtree_wyrm') other.statuses.slow = Math.max(other.statuses.slow, 2.5);
               if (u.mobId === 'boss_zombie_grave_behemoth') other.statuses.poison = Math.max(other.statuses.poison, 3.5);
               if (u.mobId === 'boss_robot_clockwork_leviathan') other.statuses.stun = Math.max(other.statuses.stun, 0.8);
+              if (u.mobId === 'boss_human_king_arthur') other.statuses.burn = Math.max(other.statuses.burn, 2.0);
+              if (u.mobId === 'boss_worm_obsidian_magma_wyrm') other.statuses.burn = Math.max(other.statuses.burn, 3.0);
+              if (u.mobId === 'boss_military_titan_dreadnought') other.statuses.stun = Math.max(other.statuses.stun, 0.6);
+              if (u.mobId === 'boss_shinobi_kage_phantom') other.statuses.poison = Math.max(other.statuses.poison, 2.5);
             }
           });
         }

@@ -134,6 +134,10 @@ function recordMatchResult(room) {
     const sp = Number(room.matchSettings.starterPoints || 700);
     const lootMult = sp <= 350 ? 1.4 : sp <= 700 ? 1.0 : 0.7;
     if (isRaid) {
+      const { RAID_BOSS_CATALOG } = require('./constants');
+      const bossCfg = RAID_BOSS_CATALOG[room.matchSettings.raidBossId] || {};
+      const bossMult = Number(bossCfg.rewardMult || 1.0);
+      const effLootMult = Number((lootMult * bossMult).toFixed(2));
       const bothConnected = Boolean(room.players[1] && room.players[2]);
       const d1 = gs.stats?.[1]?.totalDamage || 0;
       const d2 = gs.stats?.[2]?.totalDamage || 0;
@@ -143,8 +147,8 @@ function recordMatchResult(room) {
       for (const t of [1, 2]) {
         if (!room.players[t]) continue;
         const share = t === 1 ? share1 : share2;
-        const r = rankEcon.awardRaidCoins(names[t], names[t], gs.winner === 'raid_win', share, lootMult);
-        if (r) gs.matchRewards[t] = { ...r.matchReward, rp: r.rp, coins: r.trialsCoins, rank: r.rank, tier: r.tier, contributionPct: Math.round(share * 100), lootMult };
+        const r = rankEcon.awardRaidCoins(names[t], names[t], gs.winner === 'raid_win', share, effLootMult);
+        if (r) gs.matchRewards[t] = { ...r.matchReward, rp: r.rp, coins: r.trialsCoins, rank: r.rank, tier: r.tier, contributionPct: Math.round(share * 100), lootMult: effLootMult, bossMult };
       }
     } else if (gs.winner === 1 || gs.winner === 2) {
       const mode = room.players[2] ? 'ranked' : 'pve';

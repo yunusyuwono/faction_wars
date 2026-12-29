@@ -396,10 +396,14 @@ function renderLobbyWaitUi() {
       const imgUrl = (typeof sp === 'string' ? sp : sp?.idle) || `/assets/mobs/${boss.id}/idle.png`;
       const hpTxt = `${((boss.maxHp || 12000) / 1000).toFixed((boss.maxHp || 12000) % 1000 ? 1 : 0)}k`;
       const emb = typeof factionEmblemHtml === 'function' ? factionEmblemHtml(boss.faction || 'human', 'sm') : '';
+      const tier = Number(boss.difficultyTier || (boss.maxHp >= 15500 ? 3 : boss.maxHp >= 13800 ? 2 : 1));
+      const stars = '★'.repeat(Math.max(1, Math.min(3, tier)));
+      const rMult = Number(boss.rewardMult || (tier === 3 ? 1.4 : tier === 2 ? 1.2 : 1.0));
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'lw-boss-card' + (activeBossId === boss.id ? ' active' : '');
       b.innerHTML = `
+        <span style="font-size:9px;font-weight:800;color:#fde68a;letter-spacing:0.5px;">${stars} ${rMult.toFixed(1)}×</span>
         <img src="${imgUrl}" alt="${boss.name}" loading="lazy" />
         <span class="lw-boss-name">${boss.name}</span>
         <span class="lw-boss-hp">${emb} ❤️${hpTxt}</span>
