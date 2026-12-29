@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css?v=20261229s" />
+  <link rel="stylesheet" href="/css/main.css?v=20261229t" />
 </head>
 <body>
   <!-- Animated Yufalab Splash Screen -->
@@ -288,28 +288,31 @@
 
       <!-- View 2: Waiting Room (2-column landscape + sticky Start bar!) -->
       <div id="lobbyWaitView" class="lobby-wait-view" style="display:none;">
-        <div class="lw-body">
-          <div class="lw-left">
+        <div class="lw-body" id="lwBody">
+          <div class="lw-left" id="lwLeftPanel">
             <div class="lw-code-pill">
               <span class="lw-small">KODE ROOM</span>
               <span id="lwRoomCode" class="lw-code">----</span>
             </div>
             <img id="lwQrImg" class="lw-qr" alt="QR Join" />
-            <div id="lwShareUrl" class="room-share-url">Memuat link...</div>
+            <div id="lwShareUrl" class="room-share-url" style="display:none;">Memuat link...</div>
             <button type="button" class="secondary-btn lw-copy-btn" onclick="copyRoomLink()">📋 Salin Link</button>
-            <div class="lw-players">
-              <span id="lwP1Status" class="lw-slot p1">P1: —</span>
-              <span id="lwP2Status" class="lw-slot p2">P2: —</span>
-            </div>
+            <span id="lwP1Status" class="lw-slot p1" style="display:none;">P1: —</span>
           </div>
 
           <div class="lw-right">
-            <div class="lw-faction-banner" id="lwFactionBanner">
-              <div class="lfb-left">
-                <span class="lfb-label">Faksi Kamu</span>
-                <span id="lwFactionLabel" class="lfb-name">🛡️ Human</span>
+            <div class="lw-top-split">
+              <div class="lw-faction-banner" id="lwFactionBanner">
+                <div class="lfb-left">
+                  <span class="lfb-label">Faksi Kamu</span>
+                  <span id="lwFactionLabel" class="lfb-name">🛡️ Human</span>
+                </div>
+                <button type="button" class="primary-btn lfb-btn" onclick="openFactionSelectModal(false)">🛡️ Pilih &amp; Stat</button>
               </div>
-              <button type="button" class="primary-btn lfb-btn" onclick="openFactionSelectModal(false)">🛡️ Pilih &amp; Lihat Stat</button>
+              <div class="lw-partner-card">
+                <span class="lfb-label" id="lwPartnerLabel">Partner / Lawan</span>
+                <span id="lwP2Status" class="lw-slot p2">P2: —</span>
+              </div>
             </div>
             <div class="lw-field">
               <label>Mode Bermain</label>
@@ -620,7 +623,7 @@
   <script src="/js/units.js?v=20261229i"></script>
   <script src="/js/grid.js?v=20261229i"></script>
   <script src="/js/ui.js?v=20261229q"></script>
-  <script src="/js/lobby.js?v=20261229s"></script>
+  <script src="/js/lobby.js?v=20261229t"></script>
   <script src="/js/network.js?v=20261229i"></script>
 </body>
 </html>

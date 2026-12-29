@@ -458,6 +458,13 @@ function renderLobbyWaitUi() {
   const arOpts = document.getElementById('lwArenaOpts');
   if (arOpts && typeof ARENA_THEMES !== 'undefined' && ARENA_THEMES.length) {
     const isRaid = draftSettings.gameMode === 'raid';
+    const isPveMode = !isRaid && Boolean(draftSettings.aiLevel);
+    const lwBodyEl = document.getElementById('lwBody');
+    const lwLeftEl = document.getElementById('lwLeftPanel');
+    const lwPartnerLbl = document.getElementById('lwPartnerLabel');
+    if (lwLeftEl) lwLeftEl.style.display = isPveMode ? 'none' : '';
+    if (lwBodyEl) lwBodyEl.classList.toggle('pve-mode', isPveMode);
+    if (lwPartnerLbl) lwPartnerLbl.textContent = isRaid ? 'Partner Co-op' : isPveMode ? 'Lawan AI' : 'Lawan (P2)';
     const BOSS_ARENA_BY_ID = {
       boss_human_king_arthur: 'human',
       boss_plant_worldtree_wyrm: 'plant',
