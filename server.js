@@ -869,6 +869,7 @@ io.on('connection', (socket) => {
         bounty: 0,
         maxHp: 1000,
         hp: 1000,
+        barrierLifeTimer: 45.0,
         damage: 0,
         critChance: 0,
         critMultiplier: 1,

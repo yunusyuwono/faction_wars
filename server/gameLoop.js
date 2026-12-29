@@ -500,6 +500,10 @@ function tickRoom(io, room) {
   for (const u of gs.units) {
     if (u.knockbackCd > 0) u.knockbackCd = Math.max(0, u.knockbackCd - DT);
     if (u.hasteTimer > 0) u.hasteTimer = Math.max(0, u.hasteTimer - DT);
+    if (u.isBarrier && u.barrierLifeTimer !== undefined) {
+      u.barrierLifeTimer -= DT;
+      if (u.barrierLifeTimer <= 0) u.hp = 0;
+    }
     const inTerrainZone = Boolean(terrain && typeof terrain.inZone === 'function' && terrain.inZone(u.col));
     const terrainRegen = inTerrainZone && terrain.regenPerSec ? terrain.regenPerSec : 0;
     const totalRegen = (u.comboRegenPerSec || 0) + terrainRegen;
