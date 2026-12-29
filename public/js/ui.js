@@ -1075,15 +1075,13 @@
         list.style.display = 'none';
         if (comboWrap) {
           comboWrap.style.display = 'flex';
-          const arenaCards = ARENA_THEMES.map((t) => {
-            const parts = String(t.label || t.id).split(' ');
-            const icon = parts[0] || '⚔️';
-            const name = parts.slice(1).join(' ') || t.id;
-            return `<div class="dex-arena-card ar-${t.id}">
-              <div class="dex-arena-title">${icon} <b>${name}</b></div>
-              <div class="dex-arena-eff">${t.effect || 'Netral'}</div>
-            </div>`;
-          }).join('');
+          const curIdx = Math.max(0, Math.min(ARENA_THEMES.length - 1, Number(window._dexArenaIdx || 0)));
+          window._dexArenaIdx = curIdx;
+          const cur = ARENA_THEMES[curIdx];
+          const parts = String(cur.label || cur.id).split(' ');
+          const icon = parts[0] || '⚔️';
+          const name = parts.slice(1).join(' ') || cur.id;
+          const dots = ARENA_THEMES.map((t, i) => `<span class="lw-ar-dot${i === curIdx ? ' active' : ''}" onclick="window._dexArenaIdx=${i};renderDexContent()"></span>`).join('');
           const bossMap = [
             ['Human', '🛡️ Benteng (Human)'],
             ['Plant', '🌿 Hutan (Plant)'],
@@ -1093,9 +1091,34 @@
             ['Military', '🧱 Labirin'],
             ['Shinobi', '❄️ Puncak Es'],
           ].map(([f, a]) => `<span class="dex-boss-chip"><b>${f}</b> → ${a}</span>`).join('');
+          const autoBoss = {
+            human: 'Arthur the King (Human)',
+            plant: 'Yggdrasil Devourer (Plant)',
+            zombie: 'The Plague Sovereign (Zombie)',
+            robot: 'Chrono Overlord (Robot)',
+            volcano: 'Obsidian Magma Wyrm (Worm)',
+            labyrinth: 'Titan Dreadnought (Military)',
+            ice_peaks: 'Kage Phantom (Shinobi)',
+          }[cur.id];
           comboWrap.innerHTML = `
             <div class="dex-section-hdr">🗺️ Efek Terrain 9 Arena (Non-Damage &amp; Hazard)</div>
-            <div class="dex-arena-grid">${arenaCards}</div>
+            <div class="lw-arena-carousel-wrap" style="width:100%;">
+              <div class="lw-arena-carousel">
+                <button type="button" class="lw-carousel-btn" onclick="window._dexArenaIdx=(${curIdx}-1+${ARENA_THEMES.length})%${ARENA_THEMES.length};renderDexContent()" aria-label="Arena sebelumnya">‹</button>
+                <div class="lw-carousel-card ar-${cur.id}">
+                  <span class="lw-carousel-icon">${icon}</span>
+                  <div class="lw-carousel-meta">
+                    <div class="lw-carousel-title">${name} <span class="lw-carousel-count">${curIdx + 1}/${ARENA_THEMES.length}</span></div>
+                    <div class="lw-ar-dots">${dots}</div>
+                  </div>
+                </div>
+                <button type="button" class="lw-carousel-btn" onclick="window._dexArenaIdx=(${curIdx}+1)%${ARENA_THEMES.length};renderDexContent()" aria-label="Arena berikutnya">›</button>
+              </div>
+              <div class="lw-carousel-effect">
+                <span>✨ ${cur.effect || 'Netral'}</span>
+                ${autoBoss ? `<span class="lw-carousel-auto">• Arena Boss: ${autoBoss}</span>` : ''}
+              </div>
+            </div>
             <div class="dex-section-hdr" style="margin-top:10px;">👹 Auto-Arena Saat Co-op Raid Boss</div>
             <div class="dex-boss-map">${bossMap}</div>
             <div class="dex-section-hdr" style="margin-top:10px;">✨ Mekanik Perk Khusus Mob</div>
