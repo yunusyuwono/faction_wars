@@ -37,6 +37,7 @@ const {
   ARENA_THEMES,
   AI_LEVELS,
   RAID_BOSS_CATALOG,
+  getBossArena,
   AFK_WARNING_SECONDS,
   AFK_FORFEIT_SECONDS,
   RECONNECT_GRACE_SECONDS,
@@ -569,6 +570,13 @@ io.on('connection', (socket) => {
     if (payload.raidBossId && RAID_BOSS_CATALOG[payload.raidBossId]) {
       room.matchSettings.raidBossId = payload.raidBossId;
     }
+    if (room.matchSettings.gameMode === 'raid') {
+      const autoArena = getBossArena(room.matchSettings.raidBossId);
+      if (room.arena !== autoArena) {
+        room.arena = autoArena;
+        roomEmit(room, 'arena_updated', { arena: autoArena, autoRaid: true });
+      }
+    }
     roomEmit(room, 'settings_updated', {
       starterPoints: room.matchSettings.starterPoints,
       baseMaxHp: room.matchSettings.baseMaxHp,
@@ -585,6 +593,13 @@ io.on('connection', (socket) => {
     const room = getCurrentRoom(socket);
     if (!room || !payload.raidBossId || !RAID_BOSS_CATALOG[payload.raidBossId]) return;
     room.matchSettings.raidBossId = payload.raidBossId;
+    if (room.matchSettings.gameMode === 'raid') {
+      const autoArena = getBossArena(room.matchSettings.raidBossId);
+      if (room.arena !== autoArena) {
+        room.arena = autoArena;
+        roomEmit(room, 'arena_updated', { arena: autoArena, autoRaid: true });
+      }
+    }
     roomEmit(room, 'settings_updated', {
       starterPoints: room.matchSettings.starterPoints,
       baseMaxHp: room.matchSettings.baseMaxHp,

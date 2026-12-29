@@ -90,6 +90,66 @@ const ARENA_HAZARDS = {
   },
 };
 
+const ARENA_TERRAIN_EFFECTS = {
+  general: { label: 'Netral' },
+  plant: {
+    label: 'Hutan: +2 Regen HP/s di tengah',
+    regenPerSec: 2,
+    inZone: (col) => col >= 6 && col <= 13,
+  },
+  human: {
+    label: 'Benteng: Shield -10% DMG di zona tower',
+    shieldPct: 0.10,
+    inZone: (col) => col <= 3 || col >= 16,
+  },
+  zombie: {
+    label: 'Kuburan: +5% Lifesteal di tengah',
+    lifeStealPct: 0.05,
+    inZone: (col) => col >= 6 && col <= 13,
+  },
+  robot: {
+    label: 'Pabrik: +8% ASPD di seluruh arena',
+    atkSpeedBonus: 0.08,
+    inZone: () => true,
+  },
+  volcano: {
+    label: 'Volcano: +10% DMG di zona tengah',
+    dmgBonus: 0.10,
+    inZone: (col) => col >= 7 && col <= 12,
+  },
+  labyrinth: {
+    label: 'Labirin: +10% Speed unit ringan',
+    moveSpeedBonusNonHeavy: 0.10,
+    inZone: () => true,
+  },
+  toxic_swamp: {
+    label: 'Rawa: -15% Speed unit heavy',
+    heavySlowPct: 0.15,
+    inZone: () => true,
+  },
+  ice_peaks: {
+    label: 'Es: Knockback +25% lebih jauh',
+    knockbackBonus: 0.25,
+    inZone: () => true,
+  },
+};
+
+const BOSS_FACTION_ARENA = {
+  human: 'human',
+  plant: 'plant',
+  zombie: 'zombie',
+  robot: 'robot',
+  worm: 'volcano',
+  military: 'labyrinth',
+  shinobi: 'ice_peaks',
+};
+
+function getBossArena(bossId) {
+  const boss = RAID_BOSS_CATALOG[bossId];
+  if (!boss) return 'general';
+  return BOSS_FACTION_ARENA[boss.faction] || 'general';
+}
+
 // Economy & Balancing constants (Phase 3 ready)
 const PASSIVE_INCOME_AMOUNT = 10;
 const PASSIVE_INCOME_INTERVAL = 1.5;
@@ -183,6 +243,9 @@ module.exports = {
   ARENA_THEMES,
   AI_LEVELS,
   ARENA_HAZARDS,
+  ARENA_TERRAIN_EFFECTS,
+  BOSS_FACTION_ARENA,
+  getBossArena,
   PASSIVE_INCOME_AMOUNT,
   PASSIVE_INCOME_INTERVAL,
   OVERDRIVE_INCOME_INTERVAL,

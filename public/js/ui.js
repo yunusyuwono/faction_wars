@@ -165,15 +165,15 @@
     }
 
     const ARENA_THEMES = [
-      { id: 'general', label: '⚔️ Umum' },
-      { id: 'plant', label: '🌿 Plant' },
-      { id: 'zombie', label: '🧟 Zombie' },
-      { id: 'human', label: '🛡️ Human' },
-      { id: 'robot', label: '🤖 Robot' },
-      { id: 'volcano', label: '🌋 Volcano' },
-      { id: 'labyrinth', label: '🧱 Labirin' },
-      { id: 'toxic_swamp', label: '☠️ Rawa' },
-      { id: 'ice_peaks', label: '❄️ Es' },
+      { id: 'general', label: '⚔️ Umum', effect: 'Netral' },
+      { id: 'plant', label: '🌿 Plant', effect: '+2 Regen HP/s tengah' },
+      { id: 'zombie', label: '🧟 Zombie', effect: '+5% Lifesteal tengah' },
+      { id: 'human', label: '🛡️ Human', effect: 'Shield -10% di tower' },
+      { id: 'robot', label: '🤖 Robot', effect: '+8% ASPD semua' },
+      { id: 'volcano', label: '🌋 Volcano', effect: 'Lava +10% DMG tengah' },
+      { id: 'labyrinth', label: '🧱 Labirin', effect: 'Jebakan +10% SPD ringan' },
+      { id: 'toxic_swamp', label: '☠️ Rawa', effect: 'Racun -15% SPD heavy' },
+      { id: 'ice_peaks', label: '❄️ Es', effect: 'Beku +25% Knockback' },
     ];
     let aiLevels = [
       { id: 'beginner', label: 'Beginner' },

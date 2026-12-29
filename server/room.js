@@ -15,6 +15,7 @@ const {
   RAID_TOTAL_WAVES,
   RAID_BOSS_CATALOG,
   RAID_BOSS_WAVES,
+  getBossArena,
   mobs,
   modeModifiers,
   assetManifest,
@@ -243,6 +244,13 @@ function resetRoomGame(io, room, newSettings) {
     }
     if (newSettings.raidBossId && RAID_BOSS_CATALOG[newSettings.raidBossId]) {
       room.matchSettings.raidBossId = newSettings.raidBossId;
+    }
+    if (room.matchSettings.gameMode === 'raid') {
+      const autoArena = getBossArena(room.matchSettings.raidBossId);
+      if (room.arena !== autoArena) {
+        room.arena = autoArena;
+        io.to(room.code).emit('arena_updated', { arena: autoArena, autoRaid: true });
+      }
     }
     if (newSettings.p1Faction && FACTIONS.includes(newSettings.p1Faction)) {
       room.factions[1] = newSettings.p1Faction;

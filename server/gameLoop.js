@@ -4,6 +4,7 @@ const {
   DT,
   AI_LEVELS,
   ARENA_HAZARDS,
+  ARENA_TERRAIN_EFFECTS,
   PASSIVE_INCOME_AMOUNT,
   PASSIVE_INCOME_INTERVAL,
   OVERDRIVE_INCOME_INTERVAL,
@@ -490,9 +491,14 @@ function tickRoom(io, room) {
     evaluateTowerCombinations(room, roomEmit);
   }
 
+  const terrain = ARENA_TERRAIN_EFFECTS[room.arena] || null;
   for (const u of gs.units) {
-    if (u.comboRegenPerSec > 0 && u.hp > 0 && u.hp < u.maxHp) {
-      u.hp = Math.min(u.maxHp, u.hp + u.comboRegenPerSec * DT);
+    if (u.knockbackCd > 0) u.knockbackCd = Math.max(0, u.knockbackCd - DT);
+    const inTerrainZone = Boolean(terrain && typeof terrain.inZone === 'function' && terrain.inZone(u.col));
+    const terrainRegen = inTerrainZone && terrain.regenPerSec ? terrain.regenPerSec : 0;
+    const totalRegen = (u.comboRegenPerSec || 0) + terrainRegen;
+    if (totalRegen > 0 && u.hp > 0 && u.hp < u.maxHp) {
+      u.hp = Math.min(u.maxHp, u.hp + totalRegen * DT);
     }
     if (u.statuses) {
       for (const k of ['stun', 'poison', 'slow', 'frozen', 'burn']) {
@@ -515,6 +521,7 @@ function tickRoom(io, room) {
     let atkMult = 1.0;
     if (gs.frenzyTimer[u.team] > 0) atkMult *= 1.6;
     else if (isBerserk) atkMult *= 1.4;
+    if (inTerrainZone && terrain.atkSpeedBonus) atkMult *= (1 + terrain.atkSpeedBonus);
     if (isFrozen) atkMult *= 0.45;
     if (!isStunned) {
       u.attackTimer = Math.max(0, u.attackTimer - DT * atkMult);
@@ -545,15 +552,40 @@ function tickRoom(io, room) {
       const tagMult = computeTagDamageMult(u, target);
       const isBerserk = u.hp > 0 && u.hp <= u.maxHp * 0.35 && (u.rangeType === 'melee' || u.isLegendary);
       const berserkMult = isBerserk ? 1.2 : 1.0;
-      const comboDmgMult = 1 + (u.comboDmgBonus || 0);
+      const attackerInZone = Boolean(terrain && typeof terrain.inZone === 'function' && terrain.inZone(u.col));
+      const targetInZone = Boolean(terrain && typeof terrain.inZone === 'function' && terrain.inZone(target.col));
+      const terrainDmgMult = attackerInZone && terrain.dmgBonus ? (1 + terrain.dmgBonus) : 1.0;
+      const comboDmgMult = (1 + (u.comboDmgBonus || 0)) * terrainDmgMult;
       if (!isCrit && u.comboCritBonus > 0 && Math.random() < u.comboCritBonus) {
         isCrit = true;
       }
-      const shieldMult = target.comboShieldPct > 0 ? Math.max(0.75, 1 - target.comboShieldPct) : 1.0;
+      const totalShieldPct = Math.min(0.35, (target.comboShieldPct || 0) + (targetInZone && terrain.shieldPct ? terrain.shieldPct : 0));
+      const shieldMult = totalShieldPct > 0 ? Math.max(0.65, 1 - totalShieldPct) : 1.0;
       const finalDamage = rollDamageVariance(u.damage * tagMult * berserkMult * comboDmgMult * shieldMult * (isCrit ? u.critMultiplier : 1.0));
       target.hp -= finalDamage;
-      if (u.comboLifeStealPct > 0 && u.hp > 0 && u.hp < u.maxHp) {
-        u.hp = Math.min(u.maxHp, u.hp + Math.round(finalDamage * u.comboLifeStealPct));
+      const totalLifeSteal = Math.min(0.25, (u.comboLifeStealPct || 0) + (u.lifestealPct || 0) + (attackerInZone && terrain.lifeStealPct ? terrain.lifeStealPct : 0));
+      if (totalLifeSteal > 0 && u.hp > 0 && u.hp < u.maxHp) {
+        u.hp = Math.min(u.maxHp, u.hp + Math.round(finalDamage * totalLifeSteal));
+      }
+      // Knockback (fair: non-boss targets only, internal 2.0s cooldown per target, boosted +25% on ice_peaks)
+      if (u.knockback > 0 && !target.isBoss && target.hp > 0 && (target.knockbackCd || 0) <= 0) {
+        const kbBonus = terrain && terrain.knockbackBonus ? (1 + terrain.knockbackBonus) : 1.0;
+        const pushDir = getTeamDir(u.team);
+        const pushDist = u.knockback * kbBonus;
+        target.col = Math.max(0, Math.min(COLS - 1, target.col + pushDir * pushDist));
+        target.knockbackCd = 2.0;
+      }
+      // Piercing shot (hits extra target(s) behind primary target in the same lane at 60% damage)
+      if (u.piercing > 0) {
+        const dir = getTeamDir(u.team);
+        const behindTargets = gs.units
+          .filter((other) => other.id !== target.id && other.team !== u.team && other.hp > 0 && other.row === target.row && ((dir === 1 && other.col > target.col && other.col - target.col <= 4.0) || (dir === -1 && other.col < target.col && target.col - other.col <= 4.0)))
+          .sort((a, b) => (dir === 1 ? a.col - b.col : b.col - a.col))
+          .slice(0, u.piercing);
+        for (const pt of behindTargets) {
+          const pDmg = rollDamageVariance(finalDamage * 0.60);
+          pt.hp -= pDmg;
+        }
       }
       if (target.comboThornsPct > 0 && u.hp > 0) {
         u.hp = Math.max(1, u.hp - Math.round(finalDamage * target.comboThornsPct));
@@ -719,6 +751,9 @@ function tickRoom(io, room) {
       const dir = getTeamDir(u.team);
       let speedMult = gs.frenzyTimer[u.team] > 0 ? 1.5 : 1.0;
       speedMult *= 1 + (u.comboMoveSpeedBonus || 0);
+      const isHeavyUnit = Array.isArray(u.tags) && u.tags.includes('heavy');
+      if (terrain && terrain.heavySlowPct && isHeavyUnit) speedMult *= (1 - terrain.heavySlowPct);
+      if (terrain && terrain.moveSpeedBonusNonHeavy && !isHeavyUnit) speedMult *= (1 + terrain.moveSpeedBonusNonHeavy);
       if (u.statuses && u.statuses.frozen > 0) speedMult *= 0.35;
       else if (u.statuses && u.statuses.slow > 0) speedMult *= 0.6;
       u.col = Math.max(0, Math.min(COLS - 1, u.col + dir * u.moveSpeed * speedMult * DT));

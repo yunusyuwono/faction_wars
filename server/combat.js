@@ -52,6 +52,10 @@ function computeUnitStats(mob, mode, aliveLegendaries = 0) {
     tags: Array.isArray(mob.tags) ? mob.tags : [],
     strongVsTags: Array.isArray(mob.strong_vs_tags) ? mob.strong_vs_tags : [],
     tagBonusMultiplier: mob.tag_bonus_multiplier || 1.18,
+    lifestealPct: Math.min(0.20, Number(mob.lifesteal_pct || 0)),
+    piercing: Math.max(0, Math.min(2, Number(mob.piercing || 0))),
+    knockback: Math.max(0, Math.min(1.2, Number(mob.knockback || 0))),
+    knockbackCd: 0,
     statuses: { stun: 0, poison: 0, slow: 0, frozen: 0, burn: 0 },
     statusTick: 0,
   };
