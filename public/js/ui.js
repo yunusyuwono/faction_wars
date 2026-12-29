@@ -1030,22 +1030,93 @@
       }
     }
 
-    function openDexModal() {
-      const ov = document.getElementById('dexOverlay');
+    let dexActiveFaction = null;
+    let dexSubTab = 'mobs'; // 'mobs' | 'combos'
+
+    function selectDexFaction(factionId) {
+      dexActiveFaction = factionId;
+      renderDexContent();
+    }
+
+    function setDexSubTab(sub) {
+      dexSubTab = sub === 'combos' ? 'combos' : 'mobs';
+      document.querySelectorAll('#dexSubTabs .dex-sub-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.sub === dexSubTab);
+      });
+      renderDexContent();
+    }
+
+    function renderDexContent() {
+      const tabsEl = document.getElementById('dexFactionTabs');
+      const sumEl = document.getElementById('dexFactionSummary');
       const list = document.getElementById('dexList');
-      if (!ov || !list) return;
-      const myFaction = myTeam ? (teamFactions[myTeam] || 'human') : null;
-      const items = deckMode === 'faction' && myFaction
-        ? mobs.filter((m) => m.faction === myFaction)
-        : mobs;
+      const comboWrap = document.getElementById('dexComboGuideWrap');
+      if (!tabsEl || !list) return;
+
+      const facs = (factionsMaster && factionsMaster.length)
+        ? factionsMaster
+        : [
+            { id: 'plant', name: 'Plant' },
+            { id: 'zombie', name: 'Zombie' },
+            { id: 'human', name: 'Human' },
+            { id: 'robot', name: 'Robot' },
+            { id: 'worm', name: 'Giant Worm' },
+            { id: 'military', name: 'Military' },
+            { id: 'shinobi', name: 'Shinobi' },
+          ];
+      if (!dexActiveFaction || !facs.some((f) => f.id === dexActiveFaction)) {
+        const myF = myTeam ? teamFactions[myTeam] : teamFactions[1];
+        dexActiveFaction = facs.some((f) => f.id === myF) ? myF : facs[0].id;
+      }
+
+      tabsEl.innerHTML = facs.map((f) => {
+        const active = f.id === dexActiveFaction;
+        return `<button type="button" class="dex-fac-tab${active ? ' active' : ''}" onclick="selectDexFaction('${f.id}')">${factionEmblemHtml(f.id, 'sm')}<span>${f.name}</span></button>`;
+      }).join('');
+
+      const info = FACTION_PREVIEW_INFO[dexActiveFaction];
+      if (sumEl) {
+        if (info) {
+          sumEl.style.display = 'flex';
+          sumEl.innerHTML = `
+            ${factionEmblemHtml(dexActiveFaction, 'md')}
+            <div style="flex:1;min-width:180px;">
+              <div><b style="color:var(--gold);">${info.ultTitle || dexActiveFaction}</b> — ${info.ultDesc || ''}</div>
+              <div style="font-size:10.5px;color:#94a3b8;margin-top:2px;">🏷️ Trait: <b>${info.traits || '-'}</b> • ⚔️ Counter: <b>${info.counters || '-'}</b></div>
+            </div>
+          `;
+        } else {
+          sumEl.style.display = 'none';
+        }
+      }
+
+      if (dexSubTab === 'combos') {
+        list.style.display = 'none';
+        if (comboWrap) {
+          comboWrap.style.display = 'flex';
+          const guideUrl = `/assets/guides/combo_${dexActiveFaction}.webp?v=20261229i`;
+          comboWrap.innerHTML = `
+            <img src="${guideUrl}" alt="Panduan Kombinasi ${dexActiveFaction}" class="dex-combo-guide-img" onclick="window.open('${guideUrl}','_blank')" onerror="this.style.display='none';this.nextElementSibling.textContent='Panduan kombinasi visual belum tersedia untuk faksi ini.'" />
+            <div class="dex-combo-hint">Ketuk gambar untuk memperbesar • T = Tower (Kol 1–4), W = Walker (Maju)</div>
+          `;
+        }
+        return;
+      }
+
+      if (comboWrap) comboWrap.style.display = 'none';
+      list.style.display = '';
+      const items = mobs
+        .filter((m) => m.faction === dexActiveFaction)
+        .sort((a, b) => (a.rarity === 'legendary' ? 1 : 0) - (b.rarity === 'legendary' ? 1 : 0) || a.base_cost - b.base_cost);
+
       list.innerHTML = items.map((m) => {
         const sp = availableSprites[m.id];
         const url = typeof sp === 'string' ? sp : sp?.idle;
-        const icon = url ? `<img src="${url}" alt="${m.name}" style="width:36px;height:36px;object-fit:contain;" />` : (MOB_ICONS[m.id] || '⚔️');
+        const icon = url ? `<img src="${url}" alt="${m.name}" style="width:42px;height:42px;object-fit:contain;" />` : (MOB_ICONS[m.id] || '⚔️');
         const rangeTxt = m.range_type === 'melee' ? `Melee ${m.min_range}-${m.max_range}` : `${m.range_type} 1-${m.max_range}`;
         const spreadTxt = (m.lane_spread || 0) > 0 ? ` • ↕${m.lane_spread * 2 + 1}L` : '';
         return `
-          <div class="dex-item faction-${m.faction}${m.rarity === 'legendary' ? ' legendary' : ''}">
+          <div class="dex-item faction-${m.faction}${m.rarity === 'legendary' ? ' legendary' : ''}" onclick="openMobInfo('${m.id}')" style="cursor:pointer;">
             <div class="dex-icon">${icon}</div>
             <div class="dex-info">
               <div class="dex-name">${m.name} ${m.rarity === 'legendary' ? '<span style="color:var(--gold)">★</span>' : ''}</div>
@@ -1053,6 +1124,12 @@
             </div>
           </div>`;
       }).join('');
+    }
+
+    function openDexModal() {
+      const ov = document.getElementById('dexOverlay');
+      if (!ov) return;
+      renderDexContent();
       ov.classList.add('show');
     }
 

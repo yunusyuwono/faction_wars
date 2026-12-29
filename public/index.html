@@ -21,7 +21,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/brand/icon-192.png" />
   <link rel="icon" type="image/png" href="/assets/brand/favicon.png" />
-  <link rel="stylesheet" href="/css/main.css?v=20261229h" />
+  <link rel="stylesheet" href="/css/main.css?v=20261229i" />
 </head>
 <body>
   <!-- Animated Splash Screen -->
@@ -389,14 +389,21 @@
     </div>
   </div>
 
-  <!-- Unit Dex Overlay -->
+  <!-- Unit Dex Overlay (Faction Nav Tabs + Mob Roster + Arena Combo Guide) -->
   <div id="dexOverlay" class="overlay" onclick="if (event.target === this) closeDexModal()">
-    <div class="settings-grid dex-modal">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h2 style="font-size:18px;">📖 Info Unit (Dex)</h2>
+    <div class="settings-grid dex-modal dex-modal-wide">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h2 style="font-size:18px;">🛡️ Faksi &amp; Codex</h2>
         <button class="secondary-btn" onclick="closeDexModal()">Tutup</button>
       </div>
+      <div id="dexFactionTabs" class="dex-faction-tabs"></div>
+      <div id="dexSubTabs" class="dex-sub-tabs">
+        <button type="button" class="dex-sub-btn active" data-sub="mobs" onclick="setDexSubTab('mobs')">📖 Daftar Mob</button>
+        <button type="button" class="dex-sub-btn" data-sub="combos" onclick="setDexSubTab('combos')">🔗 Ilustrasi Kombinasi</button>
+      </div>
+      <div id="dexFactionSummary" class="dex-faction-summary"></div>
       <div id="dexList" class="dex-list"></div>
+      <div id="dexComboGuideWrap" class="dex-combo-guide-wrap" style="display:none;"></div>
     </div>
   </div>
 
@@ -611,14 +618,14 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/icons.js?v=20261229f"></script>
-  <script src="/js/state.js?v=20261229f"></script>
-  <script src="/js/audio.js?v=20261229f"></script>
-  <script src="/js/fx.js?v=20261229f"></script>
-  <script src="/js/units.js?v=20261229f"></script>
-  <script src="/js/grid.js?v=20261229f"></script>
-  <script src="/js/ui.js?v=20261229f"></script>
-  <script src="/js/lobby.js?v=20261229h"></script>
-  <script src="/js/network.js?v=20261229f"></script>
+  <script src="/js/icons.js?v=20261229i"></script>
+  <script src="/js/state.js?v=20261229i"></script>
+  <script src="/js/audio.js?v=20261229i"></script>
+  <script src="/js/fx.js?v=20261229i"></script>
+  <script src="/js/units.js?v=20261229i"></script>
+  <script src="/js/grid.js?v=20261229i"></script>
+  <script src="/js/ui.js?v=20261229i"></script>
+  <script src="/js/lobby.js?v=20261229i"></script>
+  <script src="/js/network.js?v=20261229i"></script>
 </body>
 </html>
