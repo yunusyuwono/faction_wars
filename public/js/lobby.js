@@ -632,6 +632,11 @@ function resetProfileCardGuestUi() {
   if (lpSp) lpSp.textContent = '0';
 }
 
+function setSplashProfileVisible(visible) {
+  const col = document.getElementById('tsProfileCol');
+  if (col) col.style.display = visible ? '' : 'none';
+}
+
 async function refreshPlayerProfileUi() {
   const name = getPlayerName();
   const rankEl = document.getElementById('tsRankBadge');
@@ -644,10 +649,13 @@ async function refreshPlayerProfileUi() {
   const stEl = document.getElementById('tpcStreak');
   const spEl = document.getElementById('tpcSeasonPt');
   const pkEl = document.getElementById('tpcPeak');
-  if (!googleUserId && !name) {
+  if (!googleUserId) {
+    setSplashProfileVisible(false);
     applyAccountNameLock(false);
-    resetProfileCardGuestUi();
-    return null;
+    if (!name) {
+      resetProfileCardGuestUi();
+      return null;
+    }
   }
   try {
     const query = googleUserId
@@ -661,6 +669,7 @@ async function refreshPlayerProfileUi() {
         // Stale Google UID no longer exists on server — reset cleanly to Guest
         googleUserId = '';
         try { localStorage.removeItem('pl_google_uid'); } catch {}
+        setSplashProfileVisible(false);
         applyAccountNameLock(false);
         const btn = document.getElementById('btnGoogleLogin');
         if (btn) {
@@ -672,9 +681,11 @@ async function refreshPlayerProfileUi() {
       return null;
     }
     if (p.authType === 'google' && googleUserId) {
+      setSplashProfileVisible(true);
       syncNameInputs(p.name);
       applyAccountNameLock(true);
     } else {
+      setSplashProfileVisible(false);
       applyAccountNameLock(false);
     }
     if (rankEl) rankEl.textContent = p.rank;

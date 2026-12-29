@@ -37,7 +37,7 @@
   <!-- Starting Page / Title Screen Hub (1 full landscape screen, no scroll!) -->
   <div id="titleScreen" class="title-screen" style="display:none">
     <div class="ts-topbar">
-      <div class="ts-profile-col">
+      <div id="tsProfileCol" class="ts-profile-col" style="display:none;">
         <div class="ts-profile-pill">
           <img src="/assets/brand/logo-sm.webp" alt="" class="ts-mini-logo" />
           <input id="titleNameInput" type="text" maxlength="14" class="ts-name-input" placeholder="Nama kamu..." autocomplete="off" />
@@ -73,7 +73,6 @@
 
     <div class="ts-hero">
       <img src="/assets/brand/logo.webp" alt="Pocket Legions" class="ts-logo" />
-      <div class="ts-tagline">Real-Time 5×20 Defense • 7 Faksi • Co-op Boss Raid</div>
     </div>
 
     <div class="ts-actions">
@@ -81,14 +80,6 @@
       <button type="button" class="ts-btn-secondary" onclick="openDexModal()">🛡️ Faksi &amp; Codex</button>
       <button type="button" class="ts-btn-secondary" onclick="openShopModal()">🛒 Toko &amp; Rank</button>
       <button type="button" class="ts-btn-secondary" onclick="openLeaderboardModal()">🏆 Peringkat</button>
-    </div>
-
-    <div class="ts-footer-strip">
-      <span>🐉 Boss Raid: <b>Obsidian Magma Wyrm</b></span>
-      <span class="ts-dot">•</span>
-      <span>7 Faksi &amp; 63 Mob HD-2D</span>
-      <span class="ts-dot">•</span>
-      <span>Equal-Footing PvP</span>
     </div>
   </div>
   <!-- Room Code pinned at the very top edge (never crowds battle topbar!) -->
@@ -626,7 +617,7 @@
   <script src="/js/units.js?v=20261229i"></script>
   <script src="/js/grid.js?v=20261229i"></script>
   <script src="/js/ui.js?v=20261229n"></script>
-  <script src="/js/lobby.js?v=20261229l"></script>
+  <script src="/js/lobby.js?v=20261229o"></script>
   <script src="/js/network.js?v=20261229i"></script>
 </body>
 </html>
