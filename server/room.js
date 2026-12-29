@@ -175,6 +175,17 @@ function broadcastRoomState(io, room, shots = []) {
     } : null,
   } : null;
 
+  const playerRanks = { 1: null, 2: null };
+  try {
+    const rankEcon = require('./rankEconomy');
+    for (const t of [1, 2]) {
+      const nm = room.playerNames?.[t];
+      if (!room.players[t] || !nm) continue;
+      const ps = rankEcon.getProfileSummary(nm, nm);
+      if (ps) playerRanks[t] = { rank: ps.rank, rp: ps.rp, tier: ps.tier };
+    }
+  } catch {}
+
   io.to(room.code).emit('state_update', {
     roomCode: room.code,
     status: gs.status,
@@ -202,6 +213,7 @@ function broadcastRoomState(io, room, shots = []) {
       2: Boolean(room.players[2]),
     },
     playerNames: room.playerNames || { 1: 'P1', 2: 'P2' },
+    playerRanks,
     stats: gs.status === 'ended' ? gs.stats : undefined,
     rewards: gs.status === 'ended' ? (gs.matchRewards || null) : undefined,
     units: gs.units.map((u) => ({

@@ -132,10 +132,17 @@ function recordMatchResult(room) {
     const isDisconnect = gs.endReason === 'afk' || gs.endReason === 'disconnect';
     gs.matchRewards = {};
     if (isRaid) {
+      const bothConnected = Boolean(room.players[1] && room.players[2]);
+      const d1 = gs.stats?.[1]?.totalDamage || 0;
+      const d2 = gs.stats?.[2]?.totalDamage || 0;
+      const totalDmg = d1 + d2;
+      const share1 = bothConnected ? (totalDmg > 0 ? Math.max(0.2, Math.min(0.8, d1 / totalDmg)) : 0.5) : 1.0;
+      const share2 = bothConnected ? (1 - share1) : 1.0;
       for (const t of [1, 2]) {
         if (!room.players[t]) continue;
-        const r = rankEcon.awardRaidCoins(names[t], names[t], gs.winner === 'raid_win');
-        if (r) gs.matchRewards[t] = { ...r.matchReward, rp: r.rp, coins: r.trialsCoins, rank: r.rank, tier: r.tier };
+        const share = t === 1 ? share1 : share2;
+        const r = rankEcon.awardRaidCoins(names[t], names[t], gs.winner === 'raid_win', share);
+        if (r) gs.matchRewards[t] = { ...r.matchReward, rp: r.rp, coins: r.trialsCoins, rank: r.rank, tier: r.tier, contributionPct: Math.round(share * 100) };
       }
     } else if (gs.winner === 1 || gs.winner === 2) {
       const mode = room.players[2] ? 'ranked' : 'pve';

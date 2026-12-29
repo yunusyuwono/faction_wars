@@ -671,12 +671,14 @@
         const n2 = roomPlayerNames[2] || 'P2';
         if (p1El) p1El.textContent = state.playersConnected?.[1] ? `${n1} ✅` : 'P1: Kosong';
         if (p2El) {
+          const p2r = state.playerRanks?.[2];
+          const p2RankTxt = p2r ? ` • ${p2r.rank} (${p2r.rp} RP)` : '';
           if (state.gameMode === 'raid') {
-            p2El.textContent = state.playersConnected?.[2] ? `${n2} ✅ (Co-op)` : 'Co-op: Opsional';
+            p2El.textContent = state.playersConnected?.[2] ? `${n2}${p2RankTxt} ✅` : 'Co-op: Opsional';
           } else if (state.aiLevel) {
             p2El.textContent = `🤖 AI (${state.aiLevel})`;
           } else {
-            p2El.textContent = state.playersConnected?.[2] ? `${n2} ✅` : 'P2: Menunggu...';
+            p2El.textContent = state.playersConnected?.[2] ? `${n2}${p2RankTxt} ✅` : 'P2: Menunggu...';
           }
         }
       }

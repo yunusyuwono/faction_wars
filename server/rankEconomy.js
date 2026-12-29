@@ -182,7 +182,7 @@ function getProfileById(userId) {
     usernameSet: p.usernameSet !== false,
     rp: p.rp,
     peakRp: p.peakRp,
-    rank: p.placementDone < p.placementTotal ? `Placement ${p.placementDone}/${p.placementTotal}` : info.display,
+    rank: info.display,
     tier: info.tier,
     division: info.division,
     placementDone: p.placementDone,
@@ -288,7 +288,7 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
   const aiRpMult = { beginner: 0.45, easy: 0.65, normal: 0.85, hard: 1.0, master: 1.2 };
   const oppMmr = opp ? opp.mmr : (mode === 'pve' ? (aiMmrMap[aiLevel] || 900) : p.mmr);
   const beforeInfo = getTierInfo(p.rp);
-  const beforeRankLabel = p.placementDone < p.placementTotal ? `Placement ${p.placementDone}/${p.placementTotal}` : beforeInfo.display;
+  const beforeRankLabel = beforeInfo.display;
   const beforeCoins = p.trialsCoins;
   let rpDelta = mode === 'casual' ? 0 : computeRpDelta({
     won,
@@ -298,7 +298,10 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
     forfeit,
     disconnect,
   });
-  if (mode === 'pve' && rpDelta !== 0) {
+  if (mode === 'ranked' && rpDelta > 0) {
+    // PvP vs real player rewards larger RP gain (+40%)
+    rpDelta = Math.round(rpDelta * 1.4);
+  } else if (mode === 'pve' && rpDelta !== 0) {
     const mult = aiRpMult[aiLevel] || 0.85;
     rpDelta = rpDelta > 0 ? Math.max(8, Math.round(rpDelta * mult)) : Math.min(-4, Math.round(rpDelta * 0.6));
   }
@@ -394,14 +397,16 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
   };
 }
 
-function awardRaidCoins(userKey, displayName, won) {
+function awardRaidCoins(userKey, displayName, won, contributionShare = 1.0) {
   const p = ensureProfile(userKey, displayName);
   if (!p) return null;
+  const share = Math.max(0.2, Math.min(1.0, Number(contributionShare || 1.0)));
   const beforeInfo = getTierInfo(p.rp);
-  const beforeRankLabel = p.placementDone < p.placementTotal ? `Placement ${p.placementDone}/${p.placementTotal}` : beforeInfo.display;
-  const coinsDelta = won ? 30 : 12;
-  const ptsDelta = won ? 15 : 5;
-  const rpDelta = won ? 12 : 0;
+  const beforeRankLabel = beforeInfo.display;
+  // Co-op Raid Boss total win pool = 30 RP / 30 Pt / 60 Coins (2.5x old flat reward), split by damage contribution!
+  const coinsDelta = won ? Math.max(10, Math.round(60 * share)) : Math.max(6, Math.round(20 * share));
+  const ptsDelta = won ? Math.max(6, Math.round(30 * share)) : Math.max(3, Math.round(10 * share));
+  const rpDelta = won ? Math.max(6, Math.round(30 * share)) : 0;
 
   p.trialsCoins += coinsDelta;
   p.seasonPoints = Math.max(0, p.seasonPoints + ptsDelta);
