@@ -4363,7 +4363,7 @@
 }
 
 
-/* Performance: lighten heavy per-unit GPU blur/shadow filters during 20-50+ mob fights */
+/* Performance: GPU-friendly radial aura glows + crisp tint (replaces costly per-frame drop-shadow blur & flat outline) */
 .unit {
   contain: layout style;
 }
@@ -4374,8 +4374,28 @@
 .unit.st-berserk .unit-visual img {
   filter: none !important;
 }
-.unit.st-frozen .unit-visual { outline: 1.5px solid rgba(56, 189, 248, 0.75); border-radius: 6px; }
-.unit.st-burn .unit-visual   { outline: 1.5px solid rgba(255, 107, 43, 0.75); border-radius: 6px; }
-.unit.st-poison .unit-visual { outline: 1.5px solid rgba(132, 204, 22, 0.75); border-radius: 6px; }
-.unit.st-stun .unit-visual   { outline: 1.5px solid rgba(250, 204, 21, 0.75); border-radius: 6px; }
-.unit.st-berserk .unit-visual{ outline: 1.5px solid rgba(248, 113, 113, 0.85); border-radius: 6px; }
+.unit.st-frozen .unit-visual,
+.unit.st-burn .unit-visual,
+.unit.st-poison .unit-visual,
+.unit.st-stun .unit-visual,
+.unit.st-berserk .unit-visual {
+  outline: none;
+  position: relative;
+}
+.unit.st-frozen .unit-visual::after,
+.unit.st-burn .unit-visual::after,
+.unit.st-poison .unit-visual::after,
+.unit.st-stun .unit-visual::after,
+.unit.st-berserk .unit-visual::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+}
+.unit.st-frozen .unit-visual::after  { background: radial-gradient(circle, rgba(56,189,248,0.52) 0%, rgba(56,189,248,0.18) 52%, transparent 72%); }
+.unit.st-burn .unit-visual::after    { background: radial-gradient(circle, rgba(255,107,43,0.58) 0%, rgba(250,204,21,0.22) 52%, transparent 72%); }
+.unit.st-poison .unit-visual::after  { background: radial-gradient(circle, rgba(132,204,22,0.55) 0%, rgba(34,197,94,0.18) 52%, transparent 72%); }
+.unit.st-stun .unit-visual::after    { background: radial-gradient(circle, rgba(250,204,21,0.58) 0%, rgba(250,204,21,0.20) 52%, transparent 72%); }
+.unit.st-berserk .unit-visual::after { background: radial-gradient(circle, rgba(248,113,113,0.62) 0%, rgba(220,38,38,0.24) 52%, transparent 72%); }
