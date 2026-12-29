@@ -1104,15 +1104,17 @@
             <div class="dex-section-hdr">🗺️ Efek Terrain 9 Arena (Non-Damage &amp; Hazard)</div>
             <div class="lw-arena-carousel-wrap" style="width:100%;">
               <div class="lw-arena-carousel">
-                <button type="button" class="lw-carousel-btn" onclick="window._dexArenaIdx=(${curIdx}-1+${ARENA_THEMES.length})%${ARENA_THEMES.length};renderDexContent()" aria-label="Arena sebelumnya">‹</button>
-                <div class="lw-carousel-card ar-${cur.id}">
-                  <span class="lw-carousel-icon">${icon}</span>
-                  <div class="lw-carousel-meta">
-                    <div class="lw-carousel-title">${name} <span class="lw-carousel-count">${curIdx + 1}/${ARENA_THEMES.length}</span></div>
+                <button type="button" class="lw-carousel-btn dex-ar-btn" onclick="window._dexArenaIdx=(${curIdx}-1+${ARENA_THEMES.length})%${ARENA_THEMES.length};renderDexContent()" aria-label="Arena sebelumnya">‹</button>
+                <div class="dex-arena-hero ar-${cur.id}" style="background-image:linear-gradient(180deg,rgba(15,23,42,0.18) 0%,rgba(15,23,42,0.78) 100%),url('/assets/arenas/${cur.id}.png');">
+                  <div class="dex-arena-hero-top">
+                    <span class="dex-arena-hero-badge">${icon} ${name}</span>
+                    <span class="dex-arena-hero-count">${curIdx + 1}/${ARENA_THEMES.length}</span>
+                  </div>
+                  <div class="dex-arena-hero-bottom">
                     <div class="lw-ar-dots">${dots}</div>
                   </div>
                 </div>
-                <button type="button" class="lw-carousel-btn" onclick="window._dexArenaIdx=(${curIdx}+1)%${ARENA_THEMES.length};renderDexContent()" aria-label="Arena berikutnya">›</button>
+                <button type="button" class="lw-carousel-btn dex-ar-btn" onclick="window._dexArenaIdx=(${curIdx}+1)%${ARENA_THEMES.length};renderDexContent()" aria-label="Arena berikutnya">›</button>
               </div>
               <div class="lw-carousel-effect">
                 <span>✨ ${cur.effect || 'Netral'}</span>

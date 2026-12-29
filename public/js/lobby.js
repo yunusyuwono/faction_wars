@@ -468,7 +468,7 @@ function renderLobbyWaitUi() {
     arOpts.innerHTML = `
       <div class="lw-arena-carousel">
         <button type="button" class="lw-carousel-btn" id="lwArenaPrev" aria-label="Arena sebelumnya">‹</button>
-        <div class="lw-carousel-card ar-${cur.id}">
+        <div class="lw-carousel-card ar-${cur.id}" style="background-image:linear-gradient(90deg,rgba(15,23,42,0.82),rgba(15,23,42,0.38)),url('/assets/arenas/${cur.id}.png');background-size:cover;background-position:center;">
           <span class="lw-carousel-icon">${icon}</span>
           <div class="lw-carousel-meta">
             <div class="lw-carousel-title">${name} <span class="lw-carousel-count">${idx + 1}/${ARENA_THEMES.length}</span></div>
