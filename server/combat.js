@@ -74,6 +74,7 @@ function getActiveStatusList(u, gs) {
     (gs.frenzyTimer[u.team] > 0) ||
     (u.hp > 0 && u.hp <= u.maxHp * 0.35 && (u.rangeType === 'melee' || u.isLegendary));
   if (isBerserk) list.push('berserk');
+  if (u.hasteTimer > 0) list.push('haste');
   return list;
 }
 

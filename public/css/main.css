@@ -4485,3 +4485,27 @@
   object-fit: contain;
   pointer-events: none;
 }
+
+
+/* Haste Golden Aura (GPU-friendly radial gradient) + 3x3 Heal/Haste Cell VFX */
+.unit.st-haste .unit-visual {
+  position: relative;
+}
+.unit.st-haste .unit-visual::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.72) 0%, rgba(245, 158, 11, 0.30) 52%, transparent 74%);
+  animation: hasteAuraPulse 0.7s ease-in-out infinite alternate;
+}
+@keyframes hasteAuraPulse {
+  from { transform: scale(0.92); opacity: 0.78; }
+  to   { transform: scale(1.14); opacity: 1; }
+}
+.vfx-cell-3x3 {
+  width: 68px !important;
+  height: 68px !important;
+}

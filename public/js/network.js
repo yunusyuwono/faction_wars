@@ -83,15 +83,30 @@
       if (!ev) return;
       if (typeof showBanner === 'function') showBanner(ev.label || 'Item digunakan!', 'gold', 2200);
       const stripMap = {
-        heal: '/assets/items/fx_heal_strip.webp',
+        heal: '/assets/items/fx_heal_strip.webp?v=2',
         barrier: '/assets/items/fx_barrier_strip.webp',
-        haste: '/assets/items/fx_haste_strip.webp',
+        haste: '/assets/items/fx_haste_strip.webp?v=2',
         frost: '/assets/items/fx_frost_strip.webp',
       };
       const stripUrl = stripMap[ev.item];
       if (stripUrl && typeof spawnStrip4 === 'function') {
-        const size = ev.item === 'barrier' ? 92 : 168;
-        spawnStrip4(ev.row, ev.col, stripUrl, 'boss-vfx', false, 0, size === 92 ? 420 : 620);
+        if (ev.item === 'heal' || ev.item === 'haste') {
+          // Play across all valid cells in the 3x3 target area!
+          let idx = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const rr = ev.row + dr;
+              const cc = ev.col + dc;
+              if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) continue;
+              const isCenter = dr === 0 && dc === 0;
+              spawnStrip4(rr, cc, stripUrl, isCenter ? 'boss-vfx' : 'vfx-cell-3x3', false, idx * 35, 620);
+              idx++;
+            }
+          }
+        } else {
+          const size = ev.item === 'barrier' ? 92 : 168;
+          spawnStrip4(ev.row, ev.col, stripUrl, 'boss-vfx', false, 0, size === 92 ? 420 : 620);
+        }
       } else if (typeof spawnRichBurst === 'function') {
         spawnRichBurst(ev.row, ev.col, ev.item === 'heal' ? 'heal' : ev.item === 'frost' ? 'electric' : 'gold');
       }
@@ -596,7 +611,7 @@
 
       // Diff units smoothly using cached DOM refs & dirty checks (huge speedup at 20-50+ mobs!)
       const aliveIds = new Set();
-      const statusIcons = { stun: '💫', poison: '☠️', slow: '🐌', frozen: '❄️', burn: '🔥', berserk: '😡' };
+      const statusIcons = { stun: '💫', poison: '☠️', slow: '🐌', frozen: '❄️', burn: '🔥', berserk: '😡', haste: '⚡' };
       for (const u of state.units) {
         aliveIds.add(u.id);
         let el = unitElements.get(u.id);
@@ -639,7 +654,7 @@
         const stList = Array.isArray(u.statuses) ? u.statuses : [];
         const stKey = stList.join(',');
         if (!cache || cache.lastStatusKey !== stKey) {
-          for (const sk of ['stun', 'poison', 'slow', 'frozen', 'burn', 'berserk']) {
+          for (const sk of ['stun', 'poison', 'slow', 'frozen', 'burn', 'berserk', 'haste']) {
             el.classList.toggle(`st-${sk}`, stList.includes(sk));
           }
           const stEl = cache?.stEl || el.querySelector('.unit-statuses');
