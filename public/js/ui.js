@@ -1094,7 +1094,7 @@
         list.style.display = 'none';
         if (comboWrap) {
           comboWrap.style.display = 'flex';
-          const guideUrl = `/assets/guides/combo_${dexActiveFaction}.webp?v=20261229i`;
+          const guideUrl = `/assets/guides/combo_${dexActiveFaction}.webp?v=20261229j`;
           comboWrap.innerHTML = `
             <img src="${guideUrl}" alt="Panduan Kombinasi ${dexActiveFaction}" class="dex-combo-guide-img" onclick="window.open('${guideUrl}','_blank')" onerror="this.style.display='none';this.nextElementSibling.textContent='Panduan kombinasi visual belum tersedia untuk faksi ini.'" />
             <div class="dex-combo-hint">Ketuk gambar untuk memperbesar • T = Tower (Kol 1–4), W = Walker (Maju)</div>

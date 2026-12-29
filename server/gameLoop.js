@@ -546,10 +546,29 @@ function tickRoom(io, room) {
       const isBerserk = u.hp > 0 && u.hp <= u.maxHp * 0.35 && (u.rangeType === 'melee' || u.isLegendary);
       const berserkMult = isBerserk ? 1.2 : 1.0;
       const comboDmgMult = 1 + (u.comboDmgBonus || 0);
-      const finalDamage = rollDamageVariance(u.damage * tagMult * berserkMult * comboDmgMult * (isCrit ? u.critMultiplier : 1.0));
+      if (!isCrit && u.comboCritBonus > 0 && Math.random() < u.comboCritBonus) {
+        isCrit = true;
+      }
+      const shieldMult = target.comboShieldPct > 0 ? Math.max(0.75, 1 - target.comboShieldPct) : 1.0;
+      const finalDamage = rollDamageVariance(u.damage * tagMult * berserkMult * comboDmgMult * shieldMult * (isCrit ? u.critMultiplier : 1.0));
       target.hp -= finalDamage;
+      if (u.comboLifeStealPct > 0 && u.hp > 0 && u.hp < u.maxHp) {
+        u.hp = Math.min(u.maxHp, u.hp + Math.round(finalDamage * u.comboLifeStealPct));
+      }
+      if (target.comboThornsPct > 0 && u.hp > 0) {
+        u.hp = Math.max(1, u.hp - Math.round(finalDamage * target.comboThornsPct));
+      }
       if (u.comboSlowChance > 0 && target.statuses && Math.random() < u.comboSlowChance) {
         target.statuses.slow = Math.max(target.statuses.slow, 2.0);
+      }
+      if (u.comboPoisonChance > 0 && target.statuses && Math.random() < u.comboPoisonChance) {
+        target.statuses.poison = Math.max(target.statuses.poison, 3.0);
+      }
+      if (u.comboBurnChance > 0 && target.statuses && Math.random() < u.comboBurnChance) {
+        target.statuses.burn = Math.max(target.statuses.burn, 3.0);
+      }
+      if (u.comboStunChance > 0 && target.statuses && Math.random() < u.comboStunChance) {
+        target.statuses.stun = Math.max(target.statuses.stun, 0.9);
       }
       // Colossal Raid Boss DUAL ATTACKS (attack1 = 3-lane cleave, attack2 = deep multi-lane/column sweep!)
       let attackVariant = 1;

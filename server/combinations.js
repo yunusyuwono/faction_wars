@@ -12,12 +12,18 @@ const universalCombinations = Array.isArray(rawData) ? [] : (rawData.universal |
 const MAX_COMBO_DMG_BONUS = 0.25;
 const MAX_COMBO_ATK_SPEED_BONUS = 0.15;
 const MAX_COMBO_MOVE_SPEED_BONUS = 0.15;
+const MAX_COMBO_SHIELD_PCT = 0.25;
+const MAX_COMBO_CRIT_BONUS = 0.18;
+const MAX_COMBO_LIFESTEAL_PCT = 0.20;
+const MAX_COMBO_THORNS_PCT = 0.20;
 
 function areAdjacent(a, b, pattern) {
   const dr = Math.abs(a.row - b.row);
   const dc = Math.abs(Math.round(a.col) - Math.round(b.col));
   if (pattern === 'vertical') return dc === 0 && dr === 1;
   if (pattern === 'horizontal') return dr === 0 && dc === 1;
+  if (pattern === 'diagonal') return dr === 1 && dc === 1;
+  if (pattern === 'gap2') return dr === 0 && dc >= 2 && dc <= 3;
   return dr + dc <= 2;
 }
 
@@ -40,10 +46,30 @@ function findMatchingTowersForRecipe(towers, recipe) {
     if (groups.some((g) => g.length === 0)) return null;
     for (const u0 of groups[0]) {
       for (const u1 of groups[1]) {
-        if (u1.id === u0.id || !areAdjacent(u0, u1, 'any')) continue;
+        if (u1.id === u0.id) continue;
         for (const u2 of groups[2]) {
           if (u2.id === u0.id || u2.id === u1.id) continue;
-          if (areAdjacent(u1, u2, 'any') || areAdjacent(u0, u2, 'any')) {
+          const pts = [u0, u1, u2].map((u) => ({ r: u.row, c: Math.round(u.col) }));
+          if (recipe.pattern === 'line3') {
+            const sameRow = pts[0].r === pts[1].r && pts[1].r === pts[2].r;
+            const sameCol = pts[0].c === pts[1].c && pts[1].c === pts[2].c;
+            if (sameRow || sameCol) {
+              const vals = (sameRow ? pts.map((p) => p.c) : pts.map((p) => p.r)).sort((x, y) => x - y);
+              if (vals[1] - vals[0] === 1 && vals[2] - vals[1] === 1) return [u0, u1, u2];
+            }
+            continue;
+          }
+          if (recipe.pattern === 'l_shape') {
+            const rs = new Set(pts.map((p) => p.r));
+            const cs = new Set(pts.map((p) => p.c));
+            const orthoCount =
+              (Math.abs(pts[0].r - pts[1].r) + Math.abs(pts[0].c - pts[1].c) === 1 ? 1 : 0) +
+              (Math.abs(pts[1].r - pts[2].r) + Math.abs(pts[1].c - pts[2].c) === 1 ? 1 : 0) +
+              (Math.abs(pts[0].r - pts[2].r) + Math.abs(pts[0].c - pts[2].c) === 1 ? 1 : 0);
+            if (rs.size === 2 && cs.size === 2 && orthoCount === 2) return [u0, u1, u2];
+            continue;
+          }
+          if (areAdjacent(u0, u1, 'any') && (areAdjacent(u1, u2, 'any') || areAdjacent(u0, u2, 'any'))) {
             return [u0, u1, u2];
           }
         }
@@ -54,12 +80,21 @@ function findMatchingTowersForRecipe(towers, recipe) {
   return null;
 }
 
-function applyBuffCapped(u, dmg = 0, regen = 0, slow = 0, atkSpd = 0, moveSpd = 0) {
+function applyBuffCapped(u, dmg = 0, regen = 0, slow = 0, atkSpd = 0, moveSpd = 0, extra = null) {
   if (dmg > 0) u.comboDmgBonus = Math.min(MAX_COMBO_DMG_BONUS, (u.comboDmgBonus || 0) + dmg);
   if (regen > 0) u.comboRegenPerSec = (u.comboRegenPerSec || 0) + regen;
   if (slow > 0) u.comboSlowChance = Math.max(u.comboSlowChance || 0, slow);
   if (atkSpd > 0) u.comboAtkSpeedBonus = Math.min(MAX_COMBO_ATK_SPEED_BONUS, (u.comboAtkSpeedBonus || 0) + atkSpd);
   if (moveSpd > 0) u.comboMoveSpeedBonus = Math.min(MAX_COMBO_MOVE_SPEED_BONUS, (u.comboMoveSpeedBonus || 0) + moveSpd);
+  if (extra) {
+    if (extra.shieldPct > 0) u.comboShieldPct = Math.min(MAX_COMBO_SHIELD_PCT, (u.comboShieldPct || 0) + extra.shieldPct);
+    if (extra.critBonus > 0) u.comboCritBonus = Math.min(MAX_COMBO_CRIT_BONUS, (u.comboCritBonus || 0) + extra.critBonus);
+    if (extra.lifeStealPct > 0) u.comboLifeStealPct = Math.min(MAX_COMBO_LIFESTEAL_PCT, (u.comboLifeStealPct || 0) + extra.lifeStealPct);
+    if (extra.thornsPct > 0) u.comboThornsPct = Math.min(MAX_COMBO_THORNS_PCT, (u.comboThornsPct || 0) + extra.thornsPct);
+    if (extra.poisonChance > 0) u.comboPoisonChance = Math.max(u.comboPoisonChance || 0, extra.poisonChance);
+    if (extra.burnChance > 0) u.comboBurnChance = Math.max(u.comboBurnChance || 0, extra.burnChance);
+    if (extra.stunChance > 0) u.comboStunChance = Math.max(u.comboStunChance || 0, extra.stunChance);
+  }
 }
 
 function evaluateTowerCombinations(room, roomEmit) {
@@ -74,6 +109,13 @@ function evaluateTowerCombinations(room, roomEmit) {
     u.comboSlowChance = 0;
     u.comboAtkSpeedBonus = 0;
     u.comboMoveSpeedBonus = 0;
+    u.comboShieldPct = 0;
+    u.comboCritBonus = 0;
+    u.comboLifeStealPct = 0;
+    u.comboThornsPct = 0;
+    u.comboPoisonChance = 0;
+    u.comboBurnChance = 0;
+    u.comboStunChance = 0;
 
     // Re-apply active timed hybrid buff if still alive
     if (u.hybridBuff && u.hybridBuff.until > now) {
@@ -98,7 +140,7 @@ function evaluateTowerCombinations(room, roomEmit) {
       const matched = findMatchingTowersForRecipe(towers, recipe);
       if (!matched) continue;
       for (const u of matched) {
-        applyBuffCapped(u, recipe.dmgBonus, recipe.regenPerSec, recipe.slowChance, recipe.atkSpeedBonus, 0);
+        applyBuffCapped(u, recipe.dmgBonus, recipe.regenPerSec, recipe.slowChance, recipe.atkSpeedBonus, 0, recipe);
       }
       nextLinks.push({
         team,
@@ -121,8 +163,8 @@ function evaluateTowerCombinations(room, roomEmit) {
         for (const b of walkers) {
           if (a.id === b.id || b.mobId !== idB) continue;
           if (a.row === b.row && Math.abs(a.col - b.col) <= 1.6) {
-            applyBuffCapped(a, recipe.dmgBonus, 0, recipe.slowChance, recipe.atkSpeedBonus, recipe.moveSpeedBonus);
-            applyBuffCapped(b, recipe.dmgBonus, 0, recipe.slowChance, recipe.atkSpeedBonus, recipe.moveSpeedBonus);
+            applyBuffCapped(a, recipe.dmgBonus, 0, recipe.slowChance, recipe.atkSpeedBonus, recipe.moveSpeedBonus, recipe);
+            applyBuffCapped(b, recipe.dmgBonus, 0, recipe.slowChance, recipe.atkSpeedBonus, recipe.moveSpeedBonus, recipe);
             if (!matchedPair) matchedPair = [a, b];
           }
         }
