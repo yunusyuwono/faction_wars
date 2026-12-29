@@ -4154,3 +4154,51 @@
 }
 .dex-perk-legend { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; }
 .dex-perk-row { font-size: 11.5px; color: #cbd5e1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+
+/* Yufalab Pre-Game Splash & Footer Copyright */
+.splash-yufa-logo {
+  max-width: min(260px, 60vw);
+  max-height: 150px;
+  object-fit: contain;
+  animation: yufaLogoPop 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards, yufaLogoGlow 2.2s ease-in-out infinite;
+}
+.splash-byline {
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #cbd5e1;
+  margin-top: 6px;
+  opacity: 0;
+  animation: yufaBylineIn 0.8s ease 0.35s forwards;
+}
+.splash-byline b {
+  color: var(--gold);
+  font-weight: 800;
+}
+@keyframes yufaLogoPop {
+  0% { opacity: 0; transform: scale(0.76) translateY(10px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes yufaLogoGlow {
+  0%, 100% { filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.25)); }
+  50% { filter: drop-shadow(0 0 28px rgba(250, 204, 21, 0.55)); }
+}
+@keyframes yufaBylineIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ts-copyright {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: rgba(226, 232, 240, 0.72);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+  z-index: 3;
+  white-space: nowrap;
+}
