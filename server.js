@@ -299,7 +299,11 @@ setInterval(() => {
       rooms.delete(code);
       continue;
     }
-    tickRoom(io, room);
+    try {
+      tickRoom(io, room);
+    } catch (err) {
+      console.error(`[TICK ERROR] Room ${code}:`, err.message);
+    }
   }
 }, 1000 / TICK_RATE);
 

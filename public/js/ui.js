@@ -381,6 +381,8 @@
     }
 
     function rematchSameSettings() {
+      const goOv = document.getElementById('gameOverOverlay');
+      if (goOv) goOv.classList.remove('show');
       const payload = {
         ...draftSettings,
         gameMode,

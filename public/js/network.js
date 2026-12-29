@@ -727,99 +727,108 @@
         hideAfkCheckinBar();
       }
       if (state.status === 'ended') {
-        const won =
-          state.winner === 'raid_win' ||
-          state.winner === myTeam;
-        const myReward = state.rewards && myTeam ? state.rewards[myTeam] : null;
-        if (lastGameStatus !== 'ended') {
-          if (myReward?.rankedUp && typeof playRankUpSfx === 'function') {
-            playRankUpSfx();
-          } else {
-            playGameOverSfx(won);
+        if (overlay) {
+          overlay.style.display = '';
+          overlay.classList.add('show');
+        }
+        try {
+          const won =
+            state.winner === 'raid_win' ||
+            state.winner === myTeam;
+          const myReward = state.rewards && myTeam ? state.rewards[myTeam] : null;
+          if (lastGameStatus !== 'ended') {
+            if (myReward?.rankedUp && typeof playRankUpSfx === 'function') {
+              playRankUpSfx();
+            } else if (typeof playGameOverSfx === 'function') {
+              playGameOverSfx(won);
+            }
+            if (typeof setBgmTrack === 'function') setBgmTrack('idle');
+            if (typeof refreshPlayerProfileUi === 'function') refreshPlayerProfileUi();
           }
-          if (typeof setBgmTrack === 'function') setBgmTrack('idle');
-          if (typeof refreshPlayerProfileUi === 'function') refreshPlayerProfileUi();
-        }
-        overlay.classList.add('show');
-        renderScorecard(state.stats);
-        const btnRetSet = document.getElementById('btnReturnMatchSettings');
-        if (btnRetSet) {
-          const isMultiplayer = gameMode === 'raid' || !draftSettings?.aiLevel;
-          btnRetSet.textContent = isMultiplayer ? `⚙️ Pengaturan Room (${currentRoomCode})` : '⚙️ Pengaturan Match';
-        }
-        // Victory Faction Emblem Showcase ("<FACTION> WIN!")
-        const winEmbEl = document.getElementById('winnerEmblemShowcase');
-        if (winEmbEl) {
-          const winTeam = state.winner === 1 || state.winner === 2 ? state.winner : (state.winner === 'raid_win' ? (myTeam || 1) : null);
-          const winFaction = winTeam ? (teamFactions[winTeam] || 'human') : null;
-          if (winFaction) {
-            const fObj = (factionsMaster || []).find((x) => x.id === winFaction);
-            const labelMap = { plant: 'PLANT', zombie: 'ZOMBIE', human: 'HUMAN', robot: 'ROBOT', worm: 'GIANT WORM' };
-            const winLabel = (fObj?.name || labelMap[winFaction] || winFaction).toUpperCase();
-            winEmbEl.style.display = 'flex';
-            winEmbEl.className = `winner-emblem-showcase fac-${winFaction}`;
-            winEmbEl.innerHTML = `
-              <div class="wes-halo"></div>
-              <div class="wes-emblem">${typeof factionEmblemHtml === 'function' ? factionEmblemHtml(winFaction, 'xl') : `<span class="faction-emblem-sprite fac-${winFaction} fs-emblem-xl"></span>`}</div>
-              <div class="wes-label">${winLabel} WIN!</div>
-            `;
-          } else {
-            winEmbEl.style.display = 'none';
+          if (typeof renderScorecard === 'function') renderScorecard(state.stats);
+          const btnRetSet = document.getElementById('btnReturnMatchSettings');
+          if (btnRetSet) {
+            const isMultiplayer = gameMode === 'raid' || !draftSettings?.aiLevel;
+            btnRetSet.textContent = isMultiplayer ? `⚙️ Pengaturan Room (${currentRoomCode})` : '⚙️ Pengaturan Match';
           }
-        }
-        const rewardBox = document.getElementById('matchRewardBox');
-        if (rewardBox) {
-          if (myReward) {
-            const rpTxt = myReward.rpDelta >= 0 ? `+${myReward.rpDelta} RP` : `${myReward.rpDelta} RP`;
-            const rpCls = myReward.rpDelta >= 0 ? 'pos' : 'neg';
-            const confettiHtml = myReward.rankedUp
-              ? `<div class="ru-confetti">${'<span></span>'.repeat(14)}</div>`
-              : '';
-            const upHeader = myReward.rankedUp
-              ? `<div class="ru-banner">🎉 ${myReward.tierUp ? 'RANK TIER UP!' : myReward.placementCompleted ? 'PLACEMENT SELESAI!' : 'NAIK DIVISI!'} 🎉</div>`
-              : '';
-            rewardBox.className = `match-reward-box${myReward.rankedUp ? ' ranked-up' : ''}`;
-            rewardBox.innerHTML = `
-              ${confettiHtml}
-              ${upHeader}
-              <div class="mr-main">
-                <div class="rank-badge-sprite tier-${myReward.afterTier || myReward.tier || 'recruit'} ${myReward.rankedUp ? 'mr-badge-up' : 'mr-badge'}"></div>
-                <div class="mr-info">
-                  <div class="mr-rank">${myReward.afterRank || myReward.rank} <span class="mr-rp-total">(${myReward.rp} RP)</span></div>
-                  <div class="mr-pills">
-                    <span class="mr-pill ${rpCls}">${rpTxt}</span>
-                    <span class="mr-pill coin">+${myReward.coinsDelta || 0} 💰</span>
-                    <span class="mr-pill pt">+${myReward.ptsDelta || 0} Pt S1</span>
+          // Victory Faction Emblem Showcase ("<FACTION> WIN!")
+          const winEmbEl = document.getElementById('winnerEmblemShowcase');
+          if (winEmbEl) {
+            const winTeam = state.winner === 1 || state.winner === 2 ? state.winner : (state.winner === 'raid_win' ? (myTeam || 1) : null);
+            const winFaction = winTeam ? (teamFactions[winTeam] || 'human') : null;
+            if (winFaction) {
+              const fObj = (factionsMaster || []).find((x) => x.id === winFaction);
+              const labelMap = { plant: 'PLANT', zombie: 'ZOMBIE', human: 'HUMAN', robot: 'ROBOT', worm: 'GIANT WORM', military: 'MILITARY', shinobi: 'SHINOBI' };
+              const winLabel = (fObj?.name || labelMap[winFaction] || winFaction).toUpperCase();
+              winEmbEl.style.display = 'flex';
+              winEmbEl.className = `winner-emblem-showcase fac-${winFaction}`;
+              winEmbEl.innerHTML = `
+                <div class="wes-halo"></div>
+                <div class="wes-emblem">${typeof factionEmblemHtml === 'function' ? factionEmblemHtml(winFaction, 'xl') : `<span class="faction-emblem-sprite fac-${winFaction} fs-emblem-xl"></span>`}</div>
+                <div class="wes-label">${winLabel} WIN!</div>
+              `;
+            } else {
+              winEmbEl.style.display = 'none';
+            }
+          }
+          const rewardBox = document.getElementById('matchRewardBox');
+          if (rewardBox) {
+            if (myReward) {
+              const rpTxt = myReward.rpDelta >= 0 ? `+${myReward.rpDelta} RP` : `${myReward.rpDelta} RP`;
+              const rpCls = myReward.rpDelta >= 0 ? 'pos' : 'neg';
+              const confettiHtml = myReward.rankedUp
+                ? `<div class="ru-confetti">${'<span></span>'.repeat(14)}</div>`
+                : '';
+              const upHeader = myReward.rankedUp
+                ? `<div class="ru-banner">🎉 ${myReward.tierUp ? 'RANK TIER UP!' : 'NAIK DIVISI!'} 🎉</div>`
+                : '';
+              rewardBox.className = `match-reward-box${myReward.rankedUp ? ' ranked-up' : ''}`;
+              rewardBox.innerHTML = `
+                ${confettiHtml}
+                ${upHeader}
+                <div class="mr-main">
+                  <div class="rank-badge-sprite tier-${myReward.afterTier || myReward.tier || 'recruit'} ${myReward.rankedUp ? 'mr-badge-up' : 'mr-badge'}"></div>
+                  <div class="mr-info">
+                    <div class="mr-rank">${myReward.afterRank || myReward.rank} <span class="mr-rp-total">(${myReward.rp} RP)</span></div>
+                    <div class="mr-pills">
+                      <span class="mr-pill ${rpCls}">${rpTxt}</span>
+                      <span class="mr-pill coin">+${myReward.coinsDelta || 0} 💰</span>
+                      <span class="mr-pill pt">+${myReward.ptsDelta || 0} Pt S1</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            `;
-          } else {
-            rewardBox.className = 'match-reward-box';
-            rewardBox.innerHTML = `<div style="font-size:11px; color:var(--muted);">Isi Nama atau Login Google di Beranda untuk mendapat RP &amp; Koin Trials.</div>`;
+              `;
+            } else {
+              rewardBox.className = 'match-reward-box';
+              rewardBox.innerHTML = `<div style="font-size:11px; color:var(--muted);">Isi Nama atau Login Google di Beranda untuk mendapat RP &amp; Koin Trials.</div>`;
+            }
           }
+          const winnerText = document.getElementById('winnerText');
+          const winnerSub = document.getElementById('winnerSub');
+          if (winnerText && winnerSub) {
+            if (state.winner === 'raid_win') {
+              winnerText.textContent = '🏆 RAID VICTORY!';
+              winnerSub.textContent = 'Semua Boss berhasil dikalahkan bersama!';
+            } else if (state.winner === 'raid_lose') {
+              winnerText.textContent = '💀 Markas Hancur!';
+              winnerSub.textContent = 'Pasukan Boss berhasil menembus pertahanan. Coba lagi!';
+            } else if (state.winner === 'draw') {
+              winnerText.textContent = 'Seri!';
+              winnerSub.textContent = 'Kedua markas hancur bersamaan.';
+            } else {
+              winnerText.textContent = `Pemain ${state.winner} Menang!`;
+              winnerSub.textContent =
+                myTeam === state.winner
+                  ? 'Selamat! Kamu berhasil menghancurkan markas lawan.'
+                  : myTeam
+                    ? 'Jangan menyerah, ayo coba ronde berikutnya!'
+                    : `Pemain ${state.winner} memenangkan pertandingan.`;
+            }
+          }
+        } catch (err) {
+          console.error('[GAME OVER UI]', err);
         }
-        const winnerText = document.getElementById('winnerText');
-        const winnerSub = document.getElementById('winnerSub');
-        if (state.winner === 'raid_win') {
-          winnerText.textContent = '🏆 RAID VICTORY!';
-          winnerSub.textContent = 'Semua Boss berhasil dikalahkan bersama!';
-        } else if (state.winner === 'raid_lose') {
-          winnerText.textContent = '💀 Markas Hancur!';
-          winnerSub.textContent = 'Pasukan Boss berhasil menembus pertahanan. Coba lagi!';
-        } else if (state.winner === 'draw') {
-          winnerText.textContent = 'Seri!';
-          winnerSub.textContent = 'Kedua markas hancur bersamaan.';
-        } else {
-          winnerText.textContent = `Pemain ${state.winner} Menang!`;
-          winnerSub.textContent =
-            myTeam === state.winner
-              ? 'Selamat! Kamu berhasil menghancurkan markas lawan.'
-              : myTeam
-                ? 'Jangan menyerah, ayo coba ronde berikutnya!'
-                : `Pemain ${state.winner} memenangkan pertandingan.`;
-        }
-      } else {
+      } else if (overlay) {
         overlay.classList.remove('show');
       }
       lastGameStatus = state.status;
