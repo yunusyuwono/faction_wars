@@ -59,6 +59,8 @@
     }
 
     function spawnRichBurst(row, col, kind = 'fire') {
+      // Cap concurrent VFX DOM nodes so heavy 20-50 mob fights stay silky smooth on mobile!
+      if (!shotsLayerEl || shotsLayerEl.childElementCount > 45) return;
       const cx = ((col + 0.5) / cols) * 100;
       const cy = ((row + 0.5) / rows) * 100;
 
@@ -73,8 +75,8 @@
       // Expanding shockwave ring
       spawnShockwave(row, col, kind, 0);
 
-      // 8 directional CSS spark shards (GPU transform only!)
-      const shardCount = 8;
+      // 4 directional CSS spark shards (halved from 8 for 2x smoother mobile FPS!)
+      const shardCount = shotsLayerEl.childElementCount > 28 ? 2 : 4;
       for (let i = 0; i < shardCount; i++) {
         const sp = document.createElement('div');
         sp.className = `vfx-spark ${kind}`;

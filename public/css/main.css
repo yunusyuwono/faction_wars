@@ -4361,3 +4361,21 @@
 @media (max-width: 560px) {
   .lw-bundle-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Performance: lighten heavy per-unit GPU blur/shadow filters during 20-50+ mob fights */
+.unit {
+  contain: layout style;
+}
+.unit.st-frozen .unit-visual img,
+.unit.st-burn .unit-visual img,
+.unit.st-poison .unit-visual img,
+.unit.st-stun .unit-visual img,
+.unit.st-berserk .unit-visual img {
+  filter: none !important;
+}
+.unit.st-frozen .unit-visual { outline: 1.5px solid rgba(56, 189, 248, 0.75); border-radius: 6px; }
+.unit.st-burn .unit-visual   { outline: 1.5px solid rgba(255, 107, 43, 0.75); border-radius: 6px; }
+.unit.st-poison .unit-visual { outline: 1.5px solid rgba(132, 204, 22, 0.75); border-radius: 6px; }
+.unit.st-stun .unit-visual   { outline: 1.5px solid rgba(250, 204, 21, 0.75); border-radius: 6px; }
+.unit.st-berserk .unit-visual{ outline: 1.5px solid rgba(248, 113, 113, 0.85); border-radius: 6px; }

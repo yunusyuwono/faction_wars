@@ -543,41 +543,79 @@
       if (myTeam) {
         lastCooldowns = state.cooldowns[myTeam] || {};
       }
-      updateDeck();
+      // Throttle deck DOM updates to ~5 Hz (every 4th tick) instead of 20 Hz to prevent lag!
+      if (!window._lastDeckTick || state.tick - window._lastDeckTick >= 4 || state.tick < window._lastDeckTick) {
+        window._lastDeckTick = state.tick;
+        updateDeck();
+      }
 
-      // Diff units smoothly without recreating DOM nodes
+      // Diff units smoothly using cached DOM refs & dirty checks (huge speedup at 20-50+ mobs!)
       const aliveIds = new Set();
+      const statusIcons = { stun: '💫', poison: '☠️', slow: '🐌', frozen: '❄️', burn: '🔥', berserk: '😡' };
       for (const u of state.units) {
         aliveIds.add(u.id);
         let el = unitElements.get(u.id);
         if (!el) {
           el = createUnitElement(u);
         }
-        el.style.left = `${((u.col + 0.5) / cols) * 100}%`;
-        el.style.top = `${((u.row + 0.5) / rows) * 100}%`;
-        el.classList.toggle('top-row', u.row === 0);
-        // 2.5D painter's algorithm depth sort: lower lane units stand in front of upper lanes
-        el.style.zIndex = String(10 + Math.round(u.row * 4) + (u.isBoss ? 8 : u.isLegendary ? 2 : 0));
+        const cache = unitStateCache.get(u.id);
+        const leftVal = `${((u.col + 0.5) / cols) * 100}%`;
+        const topVal = `${((u.row + 0.5) / rows) * 100}%`;
+        if (!cache || cache.lastLeft !== leftVal) {
+          el.style.left = leftVal;
+          if (cache) cache.lastLeft = leftVal;
+        }
+        if (!cache || cache.lastTop !== topVal) {
+          el.style.top = topVal;
+          if (cache) cache.lastTop = topVal;
+        }
+        const isTopRow = u.row === 0;
+        if (!cache || cache.lastTopRow !== isTopRow) {
+          el.classList.toggle('top-row', isTopRow);
+          if (cache) cache.lastTopRow = isTopRow;
+        }
+        // 2.5D painter's algorithm depth sort
+        const zVal = String(10 + Math.round(u.row * 4) + (u.isBoss ? 8 : u.isLegendary ? 2 : 0));
+        if (!cache || cache.lastZ !== zVal) {
+          el.style.zIndex = zVal;
+          if (cache) cache.lastZ = zVal;
+        }
         const inSpawnZone = u.team === 1 ? Math.round(u.col) <= 3 : Math.round(u.col) >= 16;
         const canSellThis = selectedMode === 'sell' && u.team === myTeam && (u.mode === 'tower' || (u.mode === 'walker' && inSpawnZone));
-        el.classList.toggle('sellable-unit', canSellThis);
+        if (!cache || cache.lastCanSell !== canSellThis) {
+          el.classList.toggle('sellable-unit', canSellThis);
+          if (cache) cache.lastCanSell = canSellThis;
+        }
+        const isFrenzy = Boolean(state.ultStatus?.[u.team]?.frenzy > 0);
+        if (!cache || cache.lastFrenzy !== isFrenzy) {
+          el.classList.toggle('frenzy-active', isFrenzy);
+          if (cache) cache.lastFrenzy = isFrenzy;
+        }
         const stList = Array.isArray(u.statuses) ? u.statuses : [];
-        el.classList.toggle('frenzy-active', Boolean(state.ultStatus?.[u.team]?.frenzy > 0));
-        for (const sk of ['stun', 'poison', 'slow', 'frozen', 'burn', 'berserk']) {
-          el.classList.toggle(`st-${sk}`, stList.includes(sk));
+        const stKey = stList.join(',');
+        if (!cache || cache.lastStatusKey !== stKey) {
+          for (const sk of ['stun', 'poison', 'slow', 'frozen', 'burn', 'berserk']) {
+            el.classList.toggle(`st-${sk}`, stList.includes(sk));
+          }
+          const stEl = cache?.stEl || el.querySelector('.unit-statuses');
+          if (stEl) {
+            const text = stList.map((k) => statusIcons[k] || '').join('');
+            if (stEl.textContent !== text) stEl.textContent = text;
+          }
+          if (cache) cache.lastStatusKey = stKey;
         }
-        const stEl = el.querySelector('.unit-statuses');
-        if (stEl) {
-          const icons = { stun: '💫', poison: '☠️', slow: '🐌', frozen: '❄️', burn: '🔥', berserk: '😡' };
-          const text = stList.map((k) => icons[k] || '').join('');
-          if (stEl.textContent !== text) stEl.textContent = text;
-        }
-        const cache = unitStateCache.get(u.id);
         if (cache) cache.lastUnit = u;
-        applyUnitAppearance(el, u, resolveUnitVisualState(u));
-        const hpPct = Math.max(0, (u.hp / u.maxHp) * 100);
-        const fill = el.querySelector('.unit-hp-fill');
-        if (fill) fill.style.width = `${hpPct}%`;
+        const desiredState = resolveUnitVisualState(u);
+        if (!cache || cache.lastDesiredState !== desiredState) {
+          applyUnitAppearance(el, u, desiredState);
+          if (cache) cache.lastDesiredState = desiredState;
+        }
+        const hpPct = Math.round(Math.max(0, (u.hp / u.maxHp) * 100));
+        if (!cache || cache.lastHpPct !== hpPct) {
+          const fill = cache?.hpFill || el.querySelector('.unit-hp-fill');
+          if (fill) fill.style.width = `${hpPct}%`;
+          if (cache) cache.lastHpPct = hpPct;
+        }
       }
 
       for (const [id, el] of unitElements.entries()) {
