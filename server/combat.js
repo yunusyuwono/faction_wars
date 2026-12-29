@@ -81,25 +81,31 @@ function applyOnHitStatuses(room, attacker, target, isCrit, emitFn = null) {
   if (!target.statuses) return null;
   const id = attacker.mobId;
   let newStatus = null;
-  if (id === 'zombie_spitter' || id === 'zombie_plague_mage') {
+  // Poison sources (Zombie, Worm, Shinobi)
+  if (id === 'zombie_spitter' || id === 'zombie_plague_mage' || id === 'worm_spore_burrower' || id === 'worm_acid_spitter' || (id === 'shinobi_seal_acolyte' && (isCrit || Math.random() < 0.24))) {
     target.statuses.poison = Math.max(target.statuses.poison, 4.0);
     newStatus = 'poison';
   }
-  if (id === 'plant_vine_whip' || id === 'plant_druid_sage') {
+  // Slow sources (Plant, Robot, Military)
+  if (id === 'plant_vine_whip' || id === 'plant_druid_sage' || ((id === 'robot_drone' || id === 'military_sentry_operator') && Math.random() < 0.20)) {
     target.statuses.slow = Math.max(target.statuses.slow, 3.0);
     newStatus = 'slow';
   }
-  if (id === 'zombie_soul_archer') {
+  // Frozen sources (Zombie, Human)
+  if (id === 'zombie_soul_archer' || (id === 'human_star_sniper' && (isCrit || Math.random() < 0.22))) {
     target.statuses.frozen = Math.max(target.statuses.frozen, 2.5);
     newStatus = 'frozen';
   }
-  if (id === 'human_pyro_captain' || id === 'human_mortar') {
+  // Burn sources (Human, Worm, Military, Shinobi)
+  if (id === 'human_pyro_captain' || id === 'human_mortar' || id === 'worm_magma_broodling' || id === 'worm_hive_skimmer' || id === 'military_grenadier' || id === 'military_mortar_trooper' || (id === 'shinobi_bomb_shinobi' && Math.random() < 0.30)) {
     target.statuses.burn = Math.max(target.statuses.burn, 3.5);
     newStatus = 'burn';
   }
+  // Stun sources (Robot, Plant, Military)
   if (
-    (id === 'robot_crusher' || id === 'robot_tesla_lord' || id === 'robot_omega' || id === 'robot_spark_bot') &&
-    (isCrit || Math.random() < (id === 'robot_spark_bot' ? 0.14 : 0.22))
+    ((id === 'robot_crusher' || id === 'robot_tesla_lord' || id === 'robot_omega' || id === 'robot_spark_bot') &&
+      (isCrit || Math.random() < (id === 'robot_spark_bot' ? 0.14 : 0.22))) ||
+    ((id === 'plant_elder_titan' || id === 'military_pulse_gunner') && (isCrit || Math.random() < 0.18))
   ) {
     target.statuses.stun = Math.max(target.statuses.stun, 1.2);
     newStatus = 'stun';
