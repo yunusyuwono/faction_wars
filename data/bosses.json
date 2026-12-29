@@ -203,7 +203,6 @@
     "range": 4,
     "speed": 0.36,
     "earlyMobs": [
-      "shinobi_shadow_runner",
       "shinobi_decoy_ninja",
       "shinobi_twin_blade_genin"
     ],
