@@ -118,8 +118,15 @@
         el.classList.remove('sprite-mode', 'sheet25d-mode');
         el.style.background = '';
         el.style.borderColor = '';
-        if (!visualEl.querySelector('.iron-barrier-wall')) {
-          visualEl.innerHTML = `<div class="iron-barrier-wall" title="Iron Barrier (HP 1000)">🛡️</div>`;
+        const pct = u.maxHp > 0 ? u.hp / u.maxHp : 1;
+        const stage = pct >= 0.65 ? 'full' : pct >= 0.30 ? 'mid' : 'low';
+        const src = `/assets/items/barrier_${stage}.webp`;
+        let img = visualEl.querySelector('.iron-barrier-img');
+        if (!img) {
+          visualEl.innerHTML = `<img class="iron-barrier-img" src="${src}" alt="Iron Barrier" />`;
+        } else if (img.dataset.stage !== stage) {
+          img.dataset.stage = stage;
+          img.src = src;
         }
         return;
       }

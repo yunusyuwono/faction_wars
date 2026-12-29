@@ -82,9 +82,18 @@
     socket.on('raid_item_fx', (ev) => {
       if (!ev) return;
       if (typeof showBanner === 'function') showBanner(ev.label || 'Item digunakan!', 'gold', 2200);
-      if (typeof spawnRichBurst === 'function') {
-        const kind = ev.item === 'heal' ? 'heal' : ev.item === 'frost' ? 'electric' : 'gold';
-        spawnRichBurst(ev.row, ev.col, kind);
+      const stripMap = {
+        heal: '/assets/items/fx_heal_strip.webp',
+        barrier: '/assets/items/fx_barrier_strip.webp',
+        haste: '/assets/items/fx_haste_strip.webp',
+        frost: '/assets/items/fx_frost_strip.webp',
+      };
+      const stripUrl = stripMap[ev.item];
+      if (stripUrl && typeof spawnStrip4 === 'function') {
+        const size = ev.item === 'barrier' ? 92 : 168;
+        spawnStrip4(ev.row, ev.col, stripUrl, 'boss-vfx', false, 0, size === 92 ? 420 : 620);
+      } else if (typeof spawnRichBurst === 'function') {
+        spawnRichBurst(ev.row, ev.col, ev.item === 'heal' ? 'heal' : ev.item === 'frost' ? 'electric' : 'gold');
       }
     });
 
@@ -557,16 +566,20 @@
         if (showRi && state.raidItemStatus?.[myTeam]) {
           const ic = state.raidItemStatus[myTeam];
           const defs = [
-            ['riHeal', '🧪', ic.heal, 'heal'],
-            ['riBarrier', '🛡️', ic.barrier, 'barrier'],
-            ['riHaste', '⚡', ic.haste, 'haste'],
-            ['riFrost', '🧊', ic.frost, 'frost'],
+            ['riHeal', '/assets/items/icon_heal.webp', ic.heal, 'heal'],
+            ['riBarrier', '/assets/items/icon_barrier.webp', ic.barrier, 'barrier'],
+            ['riHaste', '/assets/items/icon_haste.webp', ic.haste, 'haste'],
+            ['riFrost', '/assets/items/icon_frost.webp', ic.frost, 'frost'],
           ];
-          for (const [id, icon, cdVal, key] of defs) {
+          for (const [id, iconSrc, cdVal, key] of defs) {
             const btn = document.getElementById(id);
             if (!btn) continue;
             btn.disabled = cdVal > 0;
-            btn.textContent = cdVal > 0 ? `${Math.ceil(cdVal)}s` : icon;
+            const want = cdVal > 0 ? `${Math.ceil(cdVal)}s` : '';
+            if (btn.dataset.cdTxt !== want) {
+              btn.dataset.cdTxt = want;
+              btn.innerHTML = want ? want : `<img src="${iconSrc}" alt="${key}" />`;
+            }
             btn.classList.toggle('active', selectedMode === 'raid_item' && window._activeRaidItem === key);
           }
         }

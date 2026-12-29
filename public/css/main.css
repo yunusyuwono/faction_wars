@@ -4471,3 +4471,17 @@
 .faction-picker-bar {
   display: none !important;
 }
+
+
+.raid-item-btn img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.iron-barrier-img {
+  width: 96%;
+  height: 96%;
+  object-fit: contain;
+  pointer-events: none;
+}
