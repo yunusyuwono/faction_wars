@@ -413,29 +413,29 @@ function renderLobbyWaitUi() {
     }
   }
 
-  const stOpts = document.getElementById('lwStarterOpts');
-  if (stOpts) {
-    stOpts.innerHTML = '';
-    for (const val of starterOptions) {
+  const resOpts = document.getElementById('lwResourceOpts');
+  if (resOpts) {
+    const BUNDLES = [
+      { id: 'hard', title: '⚡ Veteran', coins: 350, hp: 1000, loot: '1.4× Loot', cls: 'b-hard' },
+      { id: 'std',  title: '⚖️ Standar', coins: 700, hp: 1500, loot: '1.0× Loot', cls: 'b-std' },
+      { id: 'safe', title: '🛡️ Santai',  coins: 1200, hp: 2500, loot: '0.7× Loot', cls: 'b-safe' },
+    ];
+    resOpts.innerHTML = '';
+    for (const bd of BUNDLES) {
+      const active = Number(draftSettings.starterPoints) === bd.coins;
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'opt-btn' + (draftSettings.starterPoints === val ? ' active' : '');
-      b.textContent = `💰${val}`;
-      b.onclick = () => { draftSettings.starterPoints = val; renderLobbyWaitUi(); };
-      stOpts.appendChild(b);
-    }
-  }
-
-  const hpOpts = document.getElementById('lwHpOpts');
-  if (hpOpts) {
-    hpOpts.innerHTML = '';
-    for (const val of baseHpOptions) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'opt-btn' + (draftSettings.baseMaxHp === val ? ' active' : '');
-      b.textContent = `❤️${val}`;
-      b.onclick = () => { draftSettings.baseMaxHp = val; renderLobbyWaitUi(); };
-      hpOpts.appendChild(b);
+      b.className = `lw-bundle-card ${bd.cls}` + (active ? ' active' : '');
+      b.innerHTML = `
+        <div class="lwb-top"><b>${bd.title}</b><span class="lwb-loot">${bd.loot}</span></div>
+        <div class="lwb-stats">💰${bd.coins} • ❤️${bd.hp}</div>
+      `;
+      b.onclick = () => {
+        draftSettings.starterPoints = bd.coins;
+        draftSettings.baseMaxHp = bd.hp;
+        renderLobbyWaitUi();
+      };
+      resOpts.appendChild(b);
     }
   }
 
@@ -536,7 +536,7 @@ function renderLobbyWaitUi() {
   }
 
   const isHost = myTeam !== 2;
-  for (const id of ['lwModeOpts', 'lwAiOpts', 'lwBossOpts', 'lwStarterOpts', 'lwHpOpts', 'lwDeckOpts', 'lwArenaOpts']) {
+  for (const id of ['lwModeOpts', 'lwAiOpts', 'lwBossOpts', 'lwResourceOpts', 'lwDeckOpts', 'lwArenaOpts']) {
     const el = document.getElementById(id);
     if (!el) continue;
     el.querySelectorAll('button').forEach((btn) => { btn.disabled = !isHost; });

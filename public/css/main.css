@@ -4329,3 +4329,35 @@
 @media (max-width: 640px) {
   .lw-top-split { grid-template-columns: 1fr; }
 }
+
+
+/* Resource Awal 3-Bundle Cards */
+.lw-bundle-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.lw-bundle-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s;
+}
+.lw-bundle-card:hover:not(:disabled) { transform: translateY(-1px); border-color: rgba(250, 204, 21, 0.55); }
+.lw-bundle-card:disabled { opacity: 0.5; cursor: not-allowed; }
+.lw-bundle-card.active.b-hard { border-color: #f97316; background: linear-gradient(180deg, rgba(194, 65, 12, 0.48), rgba(15, 23, 42, 0.94)); box-shadow: 0 0 12px rgba(249, 115, 22, 0.35); }
+.lw-bundle-card.active.b-std  { border-color: #60a5fa; background: linear-gradient(180deg, rgba(29, 78, 216, 0.48), rgba(15, 23, 42, 0.94)); box-shadow: 0 0 12px rgba(96, 165, 250, 0.35); }
+.lw-bundle-card.active.b-safe { border-color: #4ade80; background: linear-gradient(180deg, rgba(21, 128, 61, 0.48), rgba(15, 23, 42, 0.94)); box-shadow: 0 0 12px rgba(74, 222, 128, 0.35); }
+.lwb-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; }
+.lwb-loot { font-size: 10px; font-weight: 800; color: #fde68a; background: rgba(0, 0, 0, 0.42); padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
+.lwb-stats { font-size: 11px; color: #cbd5e1; font-weight: 700; }
+@media (max-width: 560px) {
+  .lw-bundle-grid { grid-template-columns: 1fr; }
+}

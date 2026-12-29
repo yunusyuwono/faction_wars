@@ -267,7 +267,7 @@ function countPair24h(a, b, nowMs = Date.now()) {
   return count;
 }
 
-function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, forfeit = false, disconnect = false, mode = 'ranked', aiLevel = 'normal', durationSec = 120, nowMs = Date.now() }) {
+function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, forfeit = false, disconnect = false, mode = 'ranked', aiLevel = 'normal', durationSec = 120, lootMult = 1.0, nowMs = Date.now() }) {
   const p = ensureProfile(userKey, displayName);
   if (!p) return null;
 
@@ -306,6 +306,10 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
     rpDelta = rpDelta > 0 ? Math.max(8, Math.round(rpDelta * mult)) : Math.min(-4, Math.round(rpDelta * 0.6));
   }
 
+  const safeLootMult = Math.max(0.5, Math.min(2.0, Number(lootMult || 1.0)));
+  if (rpDelta > 0) {
+    rpDelta = Math.max(1, Math.round(rpDelta * safeLootMult));
+  }
   if (rpDelta < 0 && p.shieldMatches > 0) {
     p.shieldMatches -= 1;
   } else {
@@ -329,7 +333,7 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
   p.seasonMatches += 1;
 
   const pairCount24h = opp ? countPair24h(p.userId, opp.userId, nowMs) + 1 : 1;
-  const ptsDelta = computeSeasonPoints({
+  const rawPts = computeSeasonPoints({
     won,
     forfeit,
     underdogDelta: oppMmr - p.mmr,
@@ -339,17 +343,18 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
     pairCount24h,
     durationSec,
   });
+  const ptsDelta = rawPts > 0 ? Math.max(1, Math.round(rawPts * safeLootMult)) : rawPts;
   p.seasonPoints = Math.max(0, p.seasonPoints + ptsDelta);
 
-  // Trials Coin rewards: First Win (+25) + participation (+10/+20)
+  // Trials Coin rewards scaled by Resource Awal loot multiplier (less starting resource = bigger loot!)
   if (won) {
-    p.trialsCoins += 20;
+    p.trialsCoins += Math.round(20 * safeLootMult);
     if (p.firstWinDate !== today) {
       p.firstWinDate = today;
       p.trialsCoins += 25;
     }
   } else if (!forfeit && !disconnect) {
-    p.trialsCoins += 10;
+    p.trialsCoins += Math.max(5, Math.round(10 * safeLootMult));
   }
 
   if (matchId) {
@@ -397,16 +402,17 @@ function recordRankedMatch({ matchId, userKey, displayName, opponentKey, won, fo
   };
 }
 
-function awardRaidCoins(userKey, displayName, won, contributionShare = 1.0) {
+function awardRaidCoins(userKey, displayName, won, contributionShare = 1.0, lootMult = 1.0) {
   const p = ensureProfile(userKey, displayName);
   if (!p) return null;
   const share = Math.max(0.2, Math.min(1.0, Number(contributionShare || 1.0)));
+  const safeLootMult = Math.max(0.5, Math.min(2.0, Number(lootMult || 1.0)));
   const beforeInfo = getTierInfo(p.rp);
   const beforeRankLabel = beforeInfo.display;
-  // Co-op Raid Boss total win pool = 30 RP / 30 Pt / 60 Coins (2.5x old flat reward), split by damage contribution!
-  const coinsDelta = won ? Math.max(10, Math.round(60 * share)) : Math.max(6, Math.round(20 * share));
-  const ptsDelta = won ? Math.max(6, Math.round(30 * share)) : Math.max(3, Math.round(10 * share));
-  const rpDelta = won ? Math.max(6, Math.round(30 * share)) : 0;
+  // Co-op Raid Boss total win pool = 30 RP / 30 Pt / 60 Coins (2.5x old flat reward), split by damage contribution & scaled by Resource Awal loot!
+  const coinsDelta = won ? Math.max(10, Math.round(60 * share * safeLootMult)) : Math.max(5, Math.round(20 * share * safeLootMult));
+  const ptsDelta = won ? Math.max(6, Math.round(30 * share * safeLootMult)) : Math.max(2, Math.round(10 * share * safeLootMult));
+  const rpDelta = won ? Math.max(6, Math.round(30 * share * safeLootMult)) : 0;
 
   p.trialsCoins += coinsDelta;
   p.seasonPoints = Math.max(0, p.seasonPoints + ptsDelta);
