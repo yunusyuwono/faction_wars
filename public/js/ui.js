@@ -1130,8 +1130,8 @@
               <div class="dex-perk-row"><span class="dex-perk-badge perk-ls">🩸 Lifesteal</span> Pulih HP sesuai % damage yang diberikan (cap total 25%).</div>
               <div class="dex-perk-row"><span class="dex-perk-badge perk-pr">➶ Piercing</span> Proyektil menembus 1 target tambahan di belakang (lane sama, 60% DMG).</div>
               <div class="dex-perk-row"><span class="dex-perk-badge perk-kb">💨 Knockback</span> Dorong musuh non-boss mundur (cooldown 2s per target, +25% di Arena Es).</div>
-              <div class="dex-perk-row"><span class="dex-perk-badge perk-pr">🌀 Dodge</span> Menghindari serangan biasa (0 DMG). <i>Counter:</i> CRIT &amp; Piercing selalu kena! Bonus +5% untuk Tower Shinobi.</div>
-              <div class="dex-perk-row"><span class="dex-perk-badge perk-bk">🛡️ Block</span> Menangkis serangan sehingga damage berkurang <b>-45%</b>.</div>
+              <div class="dex-perk-row"><span class="dex-perk-badge perk-pr">🌀 Dodge</span> Dasar <b>4%</b> semua mob (lebih tinggi pada mob lincah). Menghindari serangan biasa (0 DMG). <i>Counter:</i> CRIT &amp; Piercing! Tower Shinobi +5%.</div>
+              <div class="dex-perk-row"><span class="dex-perk-badge perk-bk">🛡️ Block</span> Dasar <b>5%</b> semua mob (lebih tinggi pada tank/shield). Mengurangi damage <b>-45%</b>.</div>
             </div>
           `;
         }
