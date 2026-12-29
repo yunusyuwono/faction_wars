@@ -2711,7 +2711,7 @@
 /* Gaming Mini Portrait Cards for Co-op Raid Bosses */
 #lwBossOpts {
   display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
   gap: 6px;
 }
 .lw-boss-card {
@@ -4028,7 +4028,7 @@
 }
 .lw-carousel-btn {
   width: 38px;
-  height: 50px;
+  height: 64px;
   border-radius: 10px;
   border: 1px solid rgba(148, 163, 184, 0.35);
   background: rgba(15, 23, 42, 0.85);
@@ -4051,7 +4051,7 @@
 .lw-carousel-card {
   flex: 1;
   min-width: 0;
-  height: 50px;
+  height: 64px;
   padding: 0 14px;
   border-radius: 12px;
   border: 1.5px solid rgba(250, 204, 21, 0.55);
