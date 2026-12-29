@@ -457,50 +457,75 @@ function renderLobbyWaitUi() {
 
   const arOpts = document.getElementById('lwArenaOpts');
   if (arOpts && typeof ARENA_THEMES !== 'undefined' && ARENA_THEMES.length) {
-    const idx = Math.max(0, ARENA_THEMES.findIndex((t) => t.id === currentArenaTheme));
+    const isRaid = draftSettings.gameMode === 'raid';
+    const BOSS_ARENA_BY_ID = {
+      boss_human_king_arthur: 'human',
+      boss_plant_worldtree_wyrm: 'plant',
+      boss_zombie_grave_behemoth: 'zombie',
+      boss_robot_clockwork_leviathan: 'robot',
+      boss_worm_obsidian_magma_wyrm: 'volcano',
+      boss_military_titan_dreadnought: 'labyrinth',
+      boss_shinobi_kage_phantom: 'ice_peaks',
+    };
+    const effectiveId = isRaid ? (BOSS_ARENA_BY_ID[draftSettings.raidBossId] || currentArenaTheme) : currentArenaTheme;
+    const idx = Math.max(0, ARENA_THEMES.findIndex((t) => t.id === effectiveId));
     const cur = ARENA_THEMES[idx];
     const parts = String(cur.label || cur.id).split(' ');
     const icon = parts[0] || '⚔️';
     const name = parts.slice(1).join(' ') || cur.id;
-    const isRaid = draftSettings.gameMode === 'raid';
-    const dots = ARENA_THEMES.map((t, i) => `<span class="lw-ar-dot${i === idx ? ' active' : ''}" data-idx="${i}"></span>`).join('');
     arOpts.className = 'lw-arena-carousel-wrap';
-    arOpts.innerHTML = `
-      <div class="lw-arena-carousel">
-        <button type="button" class="lw-carousel-btn" id="lwArenaPrev" aria-label="Arena sebelumnya">‹</button>
-        <div class="lw-carousel-card ar-${cur.id}" style="background-image:linear-gradient(90deg,rgba(15,23,42,0.82),rgba(15,23,42,0.38)),url('/assets/arenas/${cur.id}.png');background-size:cover;background-position:center;">
-          <span class="lw-carousel-icon">${icon}</span>
-          <div class="lw-carousel-meta">
-            <div class="lw-carousel-title">${name} <span class="lw-carousel-count">${idx + 1}/${ARENA_THEMES.length}</span></div>
-            <div class="lw-ar-dots">${dots}</div>
+    if (isRaid) {
+      arOpts.innerHTML = `
+        <div class="lw-arena-static ar-${cur.id}" style="background-image:linear-gradient(180deg,rgba(15,23,42,0.16) 0%,rgba(15,23,42,0.82) 100%),url('/assets/arenas/${cur.id}.png');">
+          <div class="dex-arena-hero-top">
+            <span class="dex-arena-hero-badge">${icon} ${name}</span>
+            <span class="lw-raid-auto-pill">🔒 Otomatis sesuai Boss Raid</span>
           </div>
         </div>
-        <button type="button" class="lw-carousel-btn" id="lwArenaNext" aria-label="Arena berikutnya">›</button>
-      </div>
-      <div class="lw-carousel-effect">
-        <span>✨ ${cur.effect || 'Netral'}</span>
-        ${isRaid ? '<span class="lw-carousel-auto">• Otomatis sesuai Boss Raid</span>' : ''}
-      </div>
-    `;
-    const stepArena = (delta) => {
-      const nextIdx = (idx + delta + ARENA_THEMES.length) % ARENA_THEMES.length;
-      if (typeof applyArenaTheme === 'function') applyArenaTheme(ARENA_THEMES[nextIdx].id, true);
-      renderLobbyWaitUi();
-    };
-    const prevBtn = document.getElementById('lwArenaPrev');
-    const nextBtn = document.getElementById('lwArenaNext');
-    if (prevBtn) prevBtn.onclick = () => stepArena(-1);
-    if (nextBtn) nextBtn.onclick = () => stepArena(1);
-    arOpts.querySelectorAll('.lw-ar-dot').forEach((d) => {
-      d.onclick = () => {
-        if (myTeam === 2) return;
-        const ti = Number(d.dataset.idx);
-        if (ARENA_THEMES[ti] && typeof applyArenaTheme === 'function') {
-          applyArenaTheme(ARENA_THEMES[ti].id, true);
-          renderLobbyWaitUi();
-        }
+        <div class="lw-carousel-effect">
+          <span>✨ ${cur.effect || 'Netral'}</span>
+        </div>
+      `;
+    } else {
+      const dots = ARENA_THEMES.map((t, i) => `<span class="lw-ar-dot${i === idx ? ' active' : ''}" data-idx="${i}"></span>`).join('');
+      arOpts.innerHTML = `
+        <div class="lw-arena-carousel">
+          <button type="button" class="lw-carousel-btn" id="lwArenaPrev" aria-label="Arena sebelumnya">‹</button>
+          <div class="lw-carousel-card ar-${cur.id}" style="background-image:linear-gradient(180deg,rgba(15,23,42,0.16) 0%,rgba(15,23,42,0.80) 100%),url('/assets/arenas/${cur.id}.png');background-size:cover;background-position:center;">
+            <div class="dex-arena-hero-top" style="width:100%;">
+              <span class="dex-arena-hero-badge">${icon} ${name}</span>
+              <span class="dex-arena-hero-count">${idx + 1}/${ARENA_THEMES.length}</span>
+            </div>
+            <div class="dex-arena-hero-bottom" style="width:100%;">
+              <div class="lw-ar-dots">${dots}</div>
+            </div>
+          </div>
+          <button type="button" class="lw-carousel-btn" id="lwArenaNext" aria-label="Arena berikutnya">›</button>
+        </div>
+        <div class="lw-carousel-effect">
+          <span>✨ ${cur.effect || 'Netral'}</span>
+        </div>
+      `;
+      const stepArena = (delta) => {
+        const nextIdx = (idx + delta + ARENA_THEMES.length) % ARENA_THEMES.length;
+        if (typeof applyArenaTheme === 'function') applyArenaTheme(ARENA_THEMES[nextIdx].id, true);
+        renderLobbyWaitUi();
       };
-    });
+      const prevBtn = document.getElementById('lwArenaPrev');
+      const nextBtn = document.getElementById('lwArenaNext');
+      if (prevBtn) prevBtn.onclick = () => stepArena(-1);
+      if (nextBtn) nextBtn.onclick = () => stepArena(1);
+      arOpts.querySelectorAll('.lw-ar-dot').forEach((d) => {
+        d.onclick = () => {
+          if (myTeam === 2) return;
+          const ti = Number(d.dataset.idx);
+          if (ARENA_THEMES[ti] && typeof applyArenaTheme === 'function') {
+            applyArenaTheme(ARENA_THEMES[ti].id, true);
+            renderLobbyWaitUi();
+          }
+        };
+      });
+    }
   }
 
   const isHost = myTeam !== 2;
