@@ -32,7 +32,7 @@ function scanSprites() {
     if (files.length === 0) continue;
 
     const states = {};
-    const SPRITE_VER = '20261230i';
+    const SPRITE_VER = '20261230j';
     for (const st of SPRITE_STATES) {
       const match =
         files.find((f) => f.toLowerCase() === `${st}.png`) ||
