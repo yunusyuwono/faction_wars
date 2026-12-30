@@ -289,15 +289,19 @@ app.post('/api/shop/qris-intent', async (req, res) => {
       idempotencyKey: intent.orderId,
       metadata: { userId: userKey, itemId: intent.itemId, itemName: intent.itemName },
     });
-    const d = gw.data || gw;
+    const d = gw.payment_link || gw.data || gw;
     const rawQrImg = d.qr_image || d.qr_image_url || d.qr_url || d.qris_image || null;
     const rawQrStr = d.qris_string || d.qris || d.qr_string || d.qris_payload || null;
-    order.paymentUrl = d.payment_url || d.checkout_url || d.url || null;
+    const rawPayUrl = d.url || d.payment_url || d.checkout_url || null;
+    order.paymentUrl = rawPayUrl
+      ? (String(rawPayUrl).startsWith('http') ? rawPayUrl : `https://temanqris.com${rawPayUrl.startsWith('/') ? '' : '/'}${rawPayUrl}`)
+      : null;
     order.qrImageUrl = rawQrImg || (rawQrStr ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(rawQrStr)}` : null);
     order.qrString = rawQrStr;
-    order.totalAmount = Number(d.total_amount ?? d.amount ?? intent.amountIdr);
-    order.uniqueCode = d.unique_code ?? null;
-    order.expiresAt = d.expires_at || null;
+    order.totalAmount = Number(d.totalAmount ?? d.total_amount ?? d.amount ?? intent.amountIdr);
+    order.uniqueCode = d.uniqueCode ?? d.unique_code ?? null;
+    order.expiresAt = d.expiresAt || d.expires_at || d.payable_until || null;
+    order.paymentAttemptId = gw.payment_attempt_id || null;
     return res.json({
       ...intent,
       amountIdr: order.totalAmount,
