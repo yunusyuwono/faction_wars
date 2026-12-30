@@ -290,16 +290,27 @@ app.post('/api/shop/qris-intent', async (req, res) => {
       metadata: { userId: userKey, itemId: intent.itemId, itemName: intent.itemName },
     });
     const d = gw.data || gw;
+    const rawQrImg = d.qr_image || d.qr_image_url || d.qr_url || d.qris_image || null;
+    const rawQrStr = d.qris_string || d.qris || d.qr_string || d.qris_payload || null;
     order.paymentUrl = d.payment_url || d.checkout_url || d.url || null;
-    order.qrImageUrl = d.qr_image_url || d.qr_url || d.qris_image || null;
-    order.qrString = d.qr_string || d.qris_payload || null;
+    order.qrImageUrl = rawQrImg || (rawQrStr ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(rawQrStr)}` : null);
+    order.qrString = rawQrStr;
+    order.totalAmount = Number(d.total_amount ?? d.amount ?? intent.amountIdr);
+    order.uniqueCode = d.unique_code ?? null;
+    order.expiresAt = d.expires_at || null;
     return res.json({
       ...intent,
+      amountIdr: order.totalAmount,
+      baseAmountIdr: intent.amountIdr,
+      uniqueCode: order.uniqueCode,
+      expiresAt: order.expiresAt,
       status: 'awaiting_payment',
       paymentUrl: order.paymentUrl,
       qrImageUrl: order.qrImageUrl,
       qrString: order.qrString,
-      note: 'Scan QRIS atau klik tombol Bayar di bawah. Item otomatis terbuka setelah pembayaran dikonfirmasi.',
+      note: order.uniqueCode
+        ? `Transfer tepat sesuai total (termasuk kode unik +${order.uniqueCode}). Item otomatis terbuka setelah terkonfirmasi.`
+        : 'Scan atau Download QRIS untuk membayar. Item otomatis terbuka setelah pembayaran dikonfirmasi.',
     });
   } catch (err) {
     console.error('[TEMANQRIS CHECKOUT ERROR]', err.message);

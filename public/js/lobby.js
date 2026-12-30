@@ -857,6 +857,17 @@ function setShopSearch(val) {
   }
 }
 
+function downloadQrisImage(orderId, src) {
+  if (!src) return;
+  const filename = `QRIS_${orderId || 'PocketLegions'}.png`;
+  const a = document.createElement('a');
+  a.href = src;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 let _qrisPollTimer = null;
 async function checkQrisPaymentStatus(orderId) {
   if (!orderId) return;
@@ -997,10 +1008,12 @@ function renderShopModalContent() {
     const qrisBox = lastQrisIntent && lastQrisIntent.itemId === previewItem.id
       ? `<div class="qris-checkout-box">
           <div><b>Order QRIS:</b> <code>${lastQrisIntent.orderId}</code> • <b>${formatRupiah(lastQrisIntent.amountIdr)}</b> ${lastQrisIntent.status === 'paid' ? '<span style="color:#4ade80;font-weight:800;">✅ LUNAS</span>' : ''}</div>
-          ${lastQrisIntent.qrImageUrl ? `<div style="text-align:center;margin:8px 0;"><img src="${lastQrisIntent.qrImageUrl}" alt="QRIS" style="max-width:190px;border-radius:10px;background:#fff;padding:6px;" /></div>` : ''}
+          ${lastQrisIntent.uniqueCode ? `<div style="font-size:10.5px;color:#fde68a;margin-top:2px;">⚠️ Bayar tepat <b>${formatRupiah(lastQrisIntent.amountIdr)}</b> (termasuk kode unik +${lastQrisIntent.uniqueCode})</div>` : ''}
+          ${lastQrisIntent.qrImageUrl ? `<div style="text-align:center;margin:8px 0;"><img src="${lastQrisIntent.qrImageUrl}" alt="QRIS ${lastQrisIntent.orderId}" style="width:210px;max-width:80%;border-radius:12px;background:#fff;padding:8px;box-shadow:0 6px 18px rgba(0,0,0,0.45);" /></div>` : ''}
           <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0;">
-            ${lastQrisIntent.paymentUrl ? `<a class="qris-btn" href="${lastQrisIntent.paymentUrl}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">🔗 Buka Halaman Bayar TemanQRIS</a>` : ''}
-            ${lastQrisIntent.status !== 'paid' ? `<button type="button" class="secondary-btn" style="font-size:11px;padding:5px 10px;" onclick="checkQrisPaymentStatus('${lastQrisIntent.orderId}')">🔄 Cek Status</button>` : ''}
+            ${lastQrisIntent.qrImageUrl ? `<button type="button" class="primary-btn" style="font-size:11.5px;padding:6px 12px;" onclick="downloadQrisImage('${lastQrisIntent.orderId}', lastQrisIntent.qrImageUrl)">⬇️ Download QRIS</button>` : ''}
+            ${lastQrisIntent.paymentUrl ? `<a class="qris-btn" href="${lastQrisIntent.paymentUrl}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">🔗 Buka Halaman Bayar</a>` : ''}
+            ${lastQrisIntent.status !== 'paid' ? `<button type="button" class="secondary-btn" style="font-size:11.5px;padding:6px 12px;" onclick="checkQrisPaymentStatus('${lastQrisIntent.orderId}')">🔄 Cek Status</button>` : ''}
           </div>
           <div style="font-size:10px; color:var(--muted);">${lastQrisIntent.note}</div>
         </div>`
