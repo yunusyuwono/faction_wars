@@ -11,3 +11,5 @@ exports/
 public/assets/mobs25D/
 public/assets/mobs/*/idle_*.png
 public/assets/mobs/*/*.zip
+
+data/app_settings.json

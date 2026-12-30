@@ -95,3 +95,9 @@ CREATE TABLE IF NOT EXISTS payment_webhooks (
   payload_json JSONB NOT NULL DEFAULT '{}'::jsonb,
   processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  setting_key   TEXT PRIMARY KEY,
+  setting_value TEXT NOT NULL,
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

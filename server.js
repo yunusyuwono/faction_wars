@@ -92,9 +92,41 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+const { recordWebhookEvent } = require('./server/db');
+const { verifyTemanQrisSignature, getTemanQrisConfig } = require('./server/temanqris');
+
 app.use((req, res, next) => {
-  if (req.path === '/api/admin/upload-asset') return next();
+  if (req.path === '/api/admin/upload-asset' || req.path === '/webhooks/temanqris') return next();
   express.json()(req, res, next);
+});
+
+// TemanQRIS Payment Gateway Webhook (raw body required for HMAC-SHA256 signature verification)
+app.post('/webhooks/temanqris', express.raw({ type: 'application/json' }), async (req, res) => {
+  try {
+    const { webhookSecret } = await getTemanQrisConfig();
+    const sigHeader = req.get('X-TemanQRIS-Signature');
+    if (!verifyTemanQrisSignature(req.body, sigHeader, webhookSecret)) {
+      return res.status(401).json({ error: 'invalid signature' });
+    }
+    const event = JSON.parse(req.body.toString('utf8'));
+    if (event.event !== 'payment.confirmed') {
+      return res.sendStatus(204);
+    }
+    const idemKey = event.idempotency_key || event.data?.order_id;
+    const { isNew } = await recordWebhookEvent({
+      eventId: String(idemKey),
+      provider: 'temanqris',
+      userId: event.data?.metadata?.userId || null,
+      status: 'confirmed',
+      payload: event,
+    });
+    if (!isNew) return res.status(200).json({ ok: true, duplicate: true });
+    console.log('[TEMANQRIS WEBHOOK] confirmed:', event.data?.order_id, 'amount:', event.data?.total_amount, 'mode:', event.data?.mode);
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    console.error('[TEMANQRIS WEBHOOK ERROR]', err.message);
+    return res.status(500).json({ error: 'webhook error' });
+  }
 });
 app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders(res, filePath) {

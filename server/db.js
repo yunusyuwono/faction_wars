@@ -372,6 +372,105 @@ async function deletePlayerFromDb(userId) {
   }
 }
 
+const SETTINGS_FALLBACK_PATH = path.join(ROOT_DIR, 'data', 'app_settings.json');
+
+function readSettingsFallback() {
+  try {
+    if (!fs.existsSync(SETTINGS_FALLBACK_PATH)) return {};
+    return JSON.parse(fs.readFileSync(SETTINGS_FALLBACK_PATH, 'utf8')) || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeSettingsFallback(obj) {
+  try {
+    fs.mkdirSync(path.dirname(SETTINGS_FALLBACK_PATH), { recursive: true });
+    fs.writeFileSync(SETTINGS_FALLBACK_PATH, JSON.stringify(obj, null, 2) + '\n', 'utf8');
+  } catch (err) {
+    console.error('[DB] fallback app_settings write error:', err.message);
+  }
+}
+
+async function getAppSetting(key) {
+  if (!key) return null;
+  if (isPgEnabled()) {
+    try {
+      if (dbMode === 'mysql' && mysqlPool) {
+        const [rows] = await mysqlPool.execute('SELECT setting_value FROM app_settings WHERE setting_key = ? LIMIT 1', [key]);
+        if (rows && rows[0]) return rows[0].setting_value;
+      } else if (dbMode === 'postgresql' && pgPool) {
+        const res = await pgPool.query('SELECT setting_value FROM app_settings WHERE setting_key = $1 LIMIT 1', [key]);
+        if (res.rows && res.rows[0]) return res.rows[0].setting_value;
+      }
+    } catch (err) {
+      console.error(`[DB:${dbMode}] getAppSetting error:`, err.message);
+    }
+  }
+  const fb = readSettingsFallback();
+  return fb[key] !== undefined ? fb[key] : null;
+}
+
+async function setAppSetting(key, value) {
+  if (!key) return false;
+  const strVal = String(value ?? '');
+  if (isPgEnabled()) {
+    try {
+      if (dbMode === 'mysql' && mysqlPool) {
+        await mysqlPool.execute(
+          `INSERT INTO app_settings (setting_key, setting_value) VALUES (?, ?)
+           ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)`,
+          [key, strVal]
+        );
+        return true;
+      }
+      if (dbMode === 'postgresql' && pgPool) {
+        await pgPool.query(
+          `INSERT INTO app_settings (setting_key, setting_value, updated_at) VALUES ($1, $2, NOW())
+           ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = NOW()`,
+          [key, strVal]
+        );
+        return true;
+      }
+    } catch (err) {
+      console.error(`[DB:${dbMode}] setAppSetting error:`, err.message);
+    }
+  }
+  const fb = readSettingsFallback();
+  fb[key] = strVal;
+  writeSettingsFallback(fb);
+  return true;
+}
+
+async function recordWebhookEvent({ eventId, provider, userId = null, status = 'processed', payload = {} }) {
+  if (!eventId) return { isNew: false };
+  if (isPgEnabled()) {
+    try {
+      const jsonStr = JSON.stringify(payload || {});
+      if (dbMode === 'mysql' && mysqlPool) {
+        const [res] = await mysqlPool.execute(
+          `INSERT IGNORE INTO payment_webhooks (event_id, provider, user_id, status, payload_json)
+           VALUES (?, ?, ?, ?, ?)`,
+          [eventId, provider, userId, status, jsonStr]
+        );
+        return { isNew: Boolean(res && res.affectedRows > 0) };
+      }
+      if (dbMode === 'postgresql' && pgPool) {
+        const res = await pgPool.query(
+          `INSERT INTO payment_webhooks (event_id, provider, user_id, status, payload_json)
+           VALUES ($1, $2, $3, $4, $5::jsonb)
+           ON CONFLICT (event_id) DO NOTHING`,
+          [eventId, provider, userId, status, jsonStr]
+        );
+        return { isNew: Boolean(res && res.rowCount > 0) };
+      }
+    } catch (err) {
+      console.error(`[DB:${dbMode}] recordWebhookEvent error:`, err.message);
+    }
+  }
+  return { isNew: true };
+}
+
 async function closeDb() {
   if (mysqlPool) {
     await mysqlPool.end().catch(() => {});
@@ -393,5 +492,8 @@ module.exports = {
   saveMatchToPg,
   loadAllFromDb,
   deletePlayerFromDb,
+  getAppSetting,
+  setAppSetting,
+  recordWebhookEvent,
   closeDb,
 };
