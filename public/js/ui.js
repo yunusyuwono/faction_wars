@@ -464,7 +464,19 @@
       const grid = document.getElementById('factionSelectGrid');
       if (grid) {
         grid.querySelectorAll('.faction-select-card').forEach((card) => {
-          card.classList.toggle('active', card.dataset.faction === preMatchFactionDraft);
+          const fid = card.dataset.faction;
+          const isLocked = typeof isClientFactionUnlocked === 'function' && !isClientFactionUnlocked(fid);
+          card.classList.toggle('active', fid === preMatchFactionDraft);
+          card.classList.toggle('locked', isLocked);
+          let lockTag = card.querySelector('.fsc-lock-badge');
+          if (isLocked && !lockTag) {
+            lockTag = document.createElement('span');
+            lockTag.className = 'fsc-lock-badge';
+            lockTag.textContent = '🔒';
+            card.appendChild(lockTag);
+          } else if (!isLocked && lockTag) {
+            lockTag.remove();
+          }
         });
       }
       renderFactionPreviewPanel(preMatchFactionDraft || 'human');
@@ -523,11 +535,26 @@
     }
 
     function pickPreMatchFaction(faction) {
+      if (typeof isClientFactionUnlocked === 'function' && !isClientFactionUnlocked(faction)) {
+        renderFactionPreviewPanel(faction);
+        if (typeof showGameAlert === 'function') {
+          const priceLabel = faction === 'worm' ? '💰3.000 Koin' : faction === 'shinobi' ? '💳 Rp10.000 (QRIS)' : '💳 Rp12.000 (QRIS)';
+          showGameAlert({
+            variant: 'pending',
+            icon: '🔒',
+            title: `Faksi ${String(faction).toUpperCase()} Terkunci`,
+            itemName: `Buka permanen: ${priceLabel}`,
+            message: 'Kamu tetap bisa melihat daftar mob di bawah. Buka faksi ini di menu Toko untuk memakainya di arena!',
+            btnLabel: 'Mengerti',
+          });
+        }
+        return;
+      }
       preMatchFactionDraft = faction;
       if (myTeam) {
         teamFactions[myTeam] = faction;
         if (lastGameStatus !== 'playing') {
-          socket.emit('set_faction', { faction });
+          socket.emit('set_faction', { faction, userId: typeof googleUserId !== 'undefined' ? googleUserId : '' });
         }
       } else {
         teamFactions[1] = faction;
@@ -543,7 +570,7 @@
       const chosen = preMatchFactionDraft || 'human';
       if (myTeam) {
         teamFactions[myTeam] = chosen;
-        socket.emit('set_faction', { faction: chosen });
+        socket.emit('set_faction', { faction: chosen, userId: typeof googleUserId !== 'undefined' ? googleUserId : '' });
       } else {
         teamFactions[1] = chosen;
       }
@@ -897,7 +924,10 @@
         updateDeck();
         return showErr('Ambil slot P1/P2 dulu untuk mengunci faksi.');
       }
-      socket.emit('set_faction', { faction });
+      if (typeof isClientFactionUnlocked === 'function' && !isClientFactionUnlocked(faction)) {
+        return showErr(`🔒 Faksi ${String(faction).toUpperCase()} masih terkunci — buka dulu di Toko!`);
+      }
+      socket.emit('set_faction', { faction, userId: typeof googleUserId !== 'undefined' ? googleUserId : '' });
     }
 
     function setDeckModeDraft(mode) {

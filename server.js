@@ -57,6 +57,7 @@ const {
   setAccountUsername,
   purchaseCosmetic,
   grantCosmeticItem,
+  isFactionUnlocked,
   createQrisIntent,
   equipCosmetic,
   getSeasonLeaderboard,
@@ -707,6 +708,10 @@ io.on('connection', (socket) => {
       return socket.emit('error_msg', 'Faksi terkunci selama pertandingan berlangsung! Ubah sebelum mulai atau saat Restart.');
     }
     if (!FACTIONS.includes(payload.faction)) return;
+    const userKey = payload.userId || socket.data.playerName || room.playerNames[team] || '';
+    if (!isFactionUnlocked(userKey, payload.faction, socket.data.playerName || '')) {
+      return socket.emit('error_msg', `🔒 Faksi ${String(payload.faction).toUpperCase()} masih terkunci! Buka dulu di menu Toko.`);
+    }
     room.factions[team] = payload.faction;
     roomEmit(room, 'factions_updated', { factions: room.factions });
     broadcastRoomState(io, room, []);

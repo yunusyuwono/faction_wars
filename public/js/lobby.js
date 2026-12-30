@@ -766,10 +766,36 @@ let selectedShopPreviewId = null;
 let cachedShopCatalog = [];
 let cachedShopProfile = null;
 let shopSearchQuery = '';
-let shopCurrencyFilter = 'all'; // 'all' | 'coin' | 'idr' | 'rank'
+let shopCurrencyFilter = 'all'; // 'all' | 'faction' | 'coin' | 'idr' | 'rank'
 let shopFactionFilter = 'all';  // 'all' | 'plant' | 'zombie' | 'human' | 'robot' | 'worm'
 let shopSortBy = 'popular';     // 'popular' | 'price_asc' | 'price_desc'
+let shopActiveTab = 'store';    // 'store' | 'collection'
 let lastQrisIntent = null;
+
+const FREE_FACTIONS_CLIENT = ['human', 'plant', 'zombie', 'robot'];
+function isClientFactionUnlocked(factionId) {
+  const fid = String(factionId || '').trim().toLowerCase();
+  if (!fid || FREE_FACTIONS_CLIENT.includes(fid)) return true;
+  const list = cachedShopProfile?.unlockedFactions || FREE_FACTIONS_CLIENT;
+  if (list.includes(fid)) return true;
+  // If no unlock item exists in catalog for this custom faction, leave it open
+  const hasGate = (cachedShopCatalog || []).some((c) => c.unlockFaction === fid);
+  if (!hasGate && ['worm', 'shinobi', 'military'].includes(fid)) return false;
+  return !hasGate;
+}
+function setShopActiveTab(tab) {
+  shopActiveTab = tab === 'collection' ? 'collection' : 'store';
+  selectedShopPreviewId = null;
+  lastQrisIntent = null;
+  renderShopModalContent();
+}
+async function openShopToFaction(factionId) {
+  shopActiveTab = 'store';
+  shopCurrencyFilter = 'faction';
+  shopFactionFilter = 'all';
+  selectedShopPreviewId = `faction_${factionId}`;
+  await openShopModal();
+}
 
 const TIER_ORDER_LIST = ['recruit', 'scout', 'vanguard', 'commander', 'warlord', 'sovereign'];
 function isShopTierUnlocked(playerTier, reqTier) {
@@ -795,6 +821,22 @@ function buildCosmeticPreviewMarkup(item, prof) {
   if (item.id === 'frame_stone' || item.id === 'rank_vanguard_bulwark') {
     const showTier = item.requiredTier || tier;
     return `<div class="sp-avatar-frame frame-stone"><div class="rank-badge-sprite tier-${showTier}" style="width:52px;height:52px;"></div></div><div class="sp-cap">${playerName} • ${item.name}</div>`;
+  }
+  if (item.category === 'faction') {
+    const fId = item.unlockFaction || item.faction;
+    const emblem = typeof factionEmblemHtml === 'function'
+      ? factionEmblemHtml(fId, 'lg')
+      : `<span class="faction-emblem-sprite fac-${fId} fs-emblem-lg"></span>`;
+    const sampleMob = {
+      worm: '/assets/mobs/worm_dread_tunneler/idle.png',
+      shinobi: '/assets/mobs/shinobi_shadow_ronin/idle.png',
+      military: '/assets/mobs/military_aegis_sniper/idle.png',
+      human: '/assets/mobs/human_knight/idle.png',
+      plant: '/assets/mobs/plant_elder_titan/idle.png',
+      robot: '/assets/mobs/robot_omega/idle.png',
+      zombie: '/assets/mobs/zombie_dread_lord/idle.png',
+    }[fId] || '';
+    return `<div class="sp-banner banner-${fId}">${emblem}${sampleMob ? `<img src="${sampleMob}" alt="${item.name}" />` : ''}<div><b>${item.name}</b><span>Buka permanen semua mob, ulti &amp; kombinasi faksi ini!</span></div></div>`;
   }
   if (item.faction === 'worm' || item.id === 'banner_worm') {
     return `<div class="sp-banner banner-worm"><span class="faction-emblem-sprite fac-worm fs-emblem-lg"></span><img src="/assets/mobs/worm_dread_tunneler/idle.png" alt="Worm" /><div><b>${playerName}</b><span>${item.name}</span></div></div>`;
@@ -1011,7 +1053,12 @@ async function startQrisCheckout(itemId) {
 
 function getFilteredShopItems() {
   const q = shopSearchQuery.trim().toLowerCase();
+  const owned = new Set(cachedShopProfile?.ownedCosmetics || []);
   const list = (cachedShopCatalog || []).filter((c) => {
+    const isOwned = owned.has(c.id);
+    if (shopActiveTab === 'collection' && !isOwned) return false;
+    if (shopActiveTab === 'store' && isOwned) return false;
+    if (shopCurrencyFilter === 'faction' && c.category !== 'faction') return false;
     if (shopCurrencyFilter === 'coin' && c.currency !== 'coin') return false;
     if (shopCurrencyFilter === 'idr' && c.currency !== 'idr') return false;
     if (shopCurrencyFilter === 'rank' && !c.requiredTier) return false;
@@ -1057,7 +1104,29 @@ function renderShopModalContent() {
       <div class="tier-showcase-row">${tierStrip}</div>`
     : `<div class="shop-summary">Isi <b>Nama Kamu</b> di Beranda dulu untuk melihat Rank, RP, dan membeli kosmetik.</div><div class="tier-showcase-row">${tierStrip}</div>`;
 
+  const ownedCount = (cachedShopCatalog || []).filter((c) => owned.has(c.id)).length;
+  const totalCount = (cachedShopCatalog || []).length;
+  const unlockedFacs = prof?.unlockedFactions || FREE_FACTIONS_CLIENT;
+
+  const tabBarHtml = `
+    <div class="shop-main-tabs">
+      <button type="button" class="shop-main-tab${shopActiveTab === 'store' ? ' active' : ''}" onclick="setShopActiveTab('store')">🛒 Toko <span class="smt-count">${Math.max(0, totalCount - ownedCount)}</span></button>
+      <button type="button" class="shop-main-tab${shopActiveTab === 'collection' ? ' active' : ''}" onclick="setShopActiveTab('collection')">🎒 Koleksi <span class="smt-count">${ownedCount}/${totalCount}</span></button>
+    </div>
+  `;
+
+  const unlockedFactionStrip = shopActiveTab === 'collection'
+    ? `<div class="col-factions-box">
+        <div class="col-factions-head">🎭 Faksi Terbuka (${unlockedFacs.length})</div>
+        <div class="col-factions-row">
+          ${unlockedFacs.map((fid) => `<span class="col-fac-chip">${typeof factionEmblemHtml === 'function' ? factionEmblemHtml(fid, 'sm') : ''}<b>${fid.toUpperCase()}</b></span>`).join('')}
+        </div>
+      </div>`
+    : '';
+
   const filterBarHtml = `
+    ${tabBarHtml}
+    ${unlockedFactionStrip}
     <div class="shop-toolbar">
       <input id="shopSearchInput" class="shop-search" type="text" placeholder="🔍 Cari item, faksi, rank..." value="${shopSearchQuery.replace(/"/g, '&quot;')}" oninput="setShopSearch(this.value)" />
       <select class="shop-sort" onchange="setShopSort(this.value)">
@@ -1069,6 +1138,7 @@ function renderShopModalContent() {
     <div class="shop-filter-row">
       ${[
         ['all', 'Semua'],
+        ['faction', '🎭 Faksi'],
         ['coin', '💰 Koin'],
         ['idr', '💳 QRIS (Rp)'],
         ['rank', '🔒 Rank'],
@@ -1097,15 +1167,17 @@ function renderShopModalContent() {
     const unlocked = isShopTierUnlocked(playerTier, previewItem.requiredTier);
     const actionBtn = !name
       ? `<button type="button" class="secondary-btn" disabled style="font-size:12px; padding:6px 12px;">Isi Nama / Login Dulu</button>`
-      : isEq
-        ? `<button type="button" class="secondary-btn" disabled style="font-size:12px; padding:6px 12px; border-color:var(--gold); color:var(--gold);">✓ Sedang Dipakai</button>`
-        : isOwned
-          ? `<button type="button" class="primary-btn" style="font-size:12px; padding:6px 14px;" onclick="equipShopItem('${previewItem.id}')">Pakai Sekarang</button>`
-          : !unlocked
-            ? `<button type="button" class="secondary-btn" disabled style="font-size:12px; padding:6px 12px; border-color:#f59e0b; color:#fde68a;">🔒 Butuh Rank ${previewItem.requiredTier.toUpperCase()} (Hanya Preview)</button>`
-            : previewItem.currency === 'idr'
-              ? `<button type="button" class="qris-btn" onclick="startQrisCheckout('${previewItem.id}')">💳 Bayar QRIS ${formatRupiah(previewItem.price)}</button>`
-              : `<button type="button" class="primary-btn" style="font-size:12px; padding:6px 14px;" onclick="buyShopItem('${previewItem.id}')">Beli 💰${previewItem.price}</button>`;
+      : (isOwned && previewItem.category === 'faction')
+        ? `<button type="button" class="secondary-btn" disabled style="font-size:12px; padding:6px 12px; border-color:#4ade80; color:#4ade80;">✅ Faksi Sudah Terbuka</button>`
+        : isEq
+          ? `<button type="button" class="secondary-btn" disabled style="font-size:12px; padding:6px 12px; border-color:var(--gold); color:var(--gold);">✓ Sedang Dipakai</button>`
+          : isOwned
+            ? `<button type="button" class="primary-btn" style="font-size:12px; padding:6px 14px;" onclick="equipShopItem('${previewItem.id}')">Pakai Sekarang</button>`
+            : !unlocked
+              ? `<button type="button" class="secondary-btn" disabled style="font-size:12px; padding:6px 12px; border-color:#f59e0b; color:#fde68a;">🔒 Butuh Rank ${previewItem.requiredTier.toUpperCase()} (Hanya Preview)</button>`
+              : previewItem.currency === 'idr'
+                ? `<button type="button" class="qris-btn" onclick="startQrisCheckout('${previewItem.id}')">💳 Bayar QRIS ${formatRupiah(previewItem.price)}</button>`
+                : `<button type="button" class="primary-btn" style="font-size:12px; padding:6px 14px;" onclick="buyShopItem('${previewItem.id}')">Beli 💰${previewItem.price}</button>`;
 
     const qrisBox = lastQrisIntent && lastQrisIntent.itemId === previewItem.id
       ? `<div class="qris-checkout-box">
@@ -1194,8 +1266,22 @@ async function buyShopItem(itemId) {
       body: JSON.stringify({ userId: googleUserId || '', name, itemId }),
     });
     const data = await res.json();
-    if (!data.ok && typeof showErr === 'function') showErr(data.error || 'Gagal membeli item.');
-    openShopModal();
+    if (!data.ok) {
+      if (typeof showErr === 'function') showErr(data.error || 'Gagal membeli item.');
+    } else if (data.item) {
+      showGameAlert({
+        variant: 'success',
+        icon: data.item.category === 'faction' ? '🎭' : '🎉',
+        title: data.item.category === 'faction' ? 'Faksi Terbuka!' : 'Item Terbeli!',
+        itemName: data.item.name,
+        message: data.item.category === 'faction'
+          ? 'Faksi baru sudah permanen terbuka! Pilih langsung saat masuk Lobby.'
+          : 'Item sudah masuk ke tab 🎒 Koleksi dan siap dipasang.',
+        btnLabel: '⚔️ Mantap!',
+      });
+    }
+    await openShopModal();
+    if (typeof renderPreMatchFactionCards === 'function') renderPreMatchFactionCards();
   } catch {}
 }
 

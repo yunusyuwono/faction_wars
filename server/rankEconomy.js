@@ -14,7 +14,17 @@ const RANK_TIERS = [
   { id: 'sovereign', label: 'Sovereign', min: 3000, max: Infinity, hasDivisions: false, anchor: 2800, lossCap: 32, rewardCoins: 2200, frame: 'Gilded Crest', title: 'Pocket Overlord' },
 ];
 
+const FREE_FACTIONS = ['human', 'plant', 'zombie', 'robot'];
+const PAID_FACTION_ITEMS = [
+  { id: 'faction_worm', category: 'faction', unlockFaction: 'worm', name: 'Faksi Worm', currency: 'coin', price: 3000, faction: 'worm', requiredTier: null, popularity: 96 },
+  { id: 'faction_shinobi', category: 'faction', unlockFaction: 'shinobi', name: 'Faksi Shinobi', currency: 'idr', price: 10000, faction: 'shinobi', requiredTier: null, popularity: 99 },
+  { id: 'faction_military', category: 'faction', unlockFaction: 'military', name: 'Faksi Military', currency: 'idr', price: 12000, faction: 'military', requiredTier: null, popularity: 98 },
+];
+
 const COSMETIC_CATALOG = [
+  // Unlock Faksi (4 starter gratis: human, plant, zombie, robot)
+  ...PAID_FACTION_ITEMS,
+
   // Koin Trials (Evergreen, non-P2W)
   { id: 'emote_wave', category: 'emote', name: 'Salam Grid', currency: 'coin', price: 250, faction: 'all', requiredTier: null, popularity: 92 },
   { id: 'emote_shock', category: 'emote', name: 'Kaget Chibi', currency: 'coin', price: 320, faction: 'all', requiredTier: null, popularity: 78 },
@@ -61,6 +71,39 @@ let seasonLedger = loadJsonSafe(getPaths().ledgerPath, []);
 const persistedShop = loadJsonSafe(getPaths().shopPath, null);
 if (Array.isArray(persistedShop) && persistedShop.length > 0) {
   COSMETIC_CATALOG.splice(0, COSMETIC_CATALOG.length, ...persistedShop);
+}
+// Ensure core faction unlock items are always present in catalog even with an older persisted shop_catalog.json
+for (const fi of PAID_FACTION_ITEMS) {
+  if (!COSMETIC_CATALOG.some((c) => c.id === fi.id)) {
+    COSMETIC_CATALOG.unshift(fi);
+  }
+}
+
+function getUnlockedFactions(profile) {
+  const set = new Set(FREE_FACTIONS);
+  if (profile) {
+    if (Array.isArray(profile.unlockedFactions)) {
+      for (const f of profile.unlockedFactions) if (f) set.add(String(f));
+    }
+    if (Array.isArray(profile.ownedCosmetics)) {
+      for (const id of profile.ownedCosmetics) {
+        const it = COSMETIC_CATALOG.find((c) => c.id === id);
+        if (it?.unlockFaction) set.add(String(it.unlockFaction));
+      }
+    }
+  }
+  return Array.from(set);
+}
+
+function isFactionUnlocked(userKey, factionId, displayName = '') {
+  const fid = String(factionId || '').trim().toLowerCase();
+  if (!fid || FREE_FACTIONS.includes(fid)) return true;
+  // Only gate factions that have a paid unlock item in the catalog
+  const hasPaidGate = COSMETIC_CATALOG.some((c) => c.unlockFaction === fid);
+  if (!hasPaidGate) return true;
+  const p = userKey ? ensureProfile(userKey, displayName) : null;
+  if (!p) return false;
+  return getUnlockedFactions(p).includes(fid);
 }
 
 function saveAll() {
@@ -137,6 +180,7 @@ function ensureProfile(userKey, displayName = '') {
       adCount: 0,
       trialsCoins: 150,
       ownedCosmetics: ['frame_wood'],
+      unlockedFactions: [...FREE_FACTIONS],
       equipped: { frame: 'frame_wood', title: 'Grid Cadet', banner: null },
     };
     if (isPgEnabled()) upsertProfileToPg(profiles[key]);
@@ -194,6 +238,7 @@ function getProfileById(userId) {
     winStreak: p.winStreak,
     trialsCoins: p.trialsCoins,
     ownedCosmetics: p.ownedCosmetics,
+    unlockedFactions: getUnlockedFactions(p),
     equipped: p.equipped,
   };
 }
@@ -473,6 +518,10 @@ function purchaseCosmetic(userKey, itemId) {
   }
   p.trialsCoins -= item.price;
   p.ownedCosmetics.push(itemId);
+  if (item.unlockFaction) {
+    if (!Array.isArray(p.unlockedFactions)) p.unlockedFactions = [...FREE_FACTIONS];
+    if (!p.unlockedFactions.includes(item.unlockFaction)) p.unlockedFactions.push(item.unlockFaction);
+  }
   saveAll();
   if (isPgEnabled()) upsertProfileToPg(p);
   return { ok: true, profile: getProfileSummary(p.userId), item };
@@ -511,6 +560,10 @@ function grantCosmeticItem(userKey, itemId) {
   if (!item) return { ok: false, error: 'Item tidak ditemukan.' };
   if (!p.ownedCosmetics.includes(itemId)) {
     p.ownedCosmetics.push(itemId);
+    if (item.unlockFaction) {
+      if (!Array.isArray(p.unlockedFactions)) p.unlockedFactions = [...FREE_FACTIONS];
+      if (!p.unlockedFactions.includes(item.unlockFaction)) p.unlockedFactions.push(item.unlockFaction);
+    }
     saveAll();
     if (isPgEnabled()) upsertProfileToPg(p);
   }
@@ -523,6 +576,9 @@ function equipCosmetic(userKey, itemId) {
   const item = COSMETIC_CATALOG.find((c) => c.id === itemId);
   if (!item || !p.ownedCosmetics.includes(itemId)) {
     return { ok: false, error: 'Item belum dimiliki.' };
+  }
+  if (item.category === 'faction') {
+    return { ok: true, profile: getProfileSummary(p.userId) };
   }
   p.equipped[item.category] = item.id;
   saveAll();
@@ -710,6 +766,9 @@ module.exports = {
   CURRENT_SEASON_ID,
   RANK_TIERS,
   COSMETIC_CATALOG,
+  FREE_FACTIONS,
+  getUnlockedFactions,
+  isFactionUnlocked,
   getTierInfo,
   ensureProfile,
   getProfileById,
