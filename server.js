@@ -56,6 +56,7 @@ const {
   validateUsername,
   setAccountUsername,
   purchaseCosmetic,
+  grantCosmeticItem,
   createQrisIntent,
   equipCosmetic,
   getSeasonLeaderboard,
@@ -93,7 +94,10 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 const { recordWebhookEvent } = require('./server/db');
-const { verifyTemanQrisSignature, getTemanQrisConfig } = require('./server/temanqris');
+const { verifyTemanQrisSignature, getTemanQrisConfig, createGatewayPayment } = require('./server/temanqris');
+
+// Pending QRIS orders map (orderId -> { userId, itemId, amountIdr, status, paymentUrl, createdAt })
+const pendingQrisOrders = new Map();
 
 app.use((req, res, next) => {
   if (req.path === '/api/admin/upload-asset' || req.path === '/webhooks/temanqris') return next();
@@ -112,16 +116,31 @@ app.post('/webhooks/temanqris', express.raw({ type: 'application/json' }), async
     if (event.event !== 'payment.confirmed') {
       return res.sendStatus(204);
     }
-    const idemKey = event.idempotency_key || event.data?.order_id;
+    const orderId = String(event.data?.order_id || '');
+    const idemKey = String(event.idempotency_key || orderId);
+    const meta = event.data?.metadata || {};
+    const order = pendingQrisOrders.get(orderId) || (meta.userId && meta.itemId ? { userId: meta.userId, itemId: meta.itemId, amountIdr: Number(event.data?.total_amount || 0), status: 'pending' } : null);
     const { isNew } = await recordWebhookEvent({
-      eventId: String(idemKey),
+      eventId: idemKey,
       provider: 'temanqris',
-      userId: event.data?.metadata?.userId || null,
+      userId: order?.userId || meta.userId || null,
       status: 'confirmed',
       payload: event,
     });
     if (!isNew) return res.status(200).json({ ok: true, duplicate: true });
-    console.log('[TEMANQRIS WEBHOOK] confirmed:', event.data?.order_id, 'amount:', event.data?.total_amount, 'mode:', event.data?.mode);
+    if (order && order.userId && order.itemId) {
+      const paidAmount = Number(event.data?.total_amount ?? order.amountIdr ?? 0);
+      if (!order.amountIdr || paidAmount >= order.amountIdr) {
+        const granted = grantCosmeticItem(order.userId, order.itemId);
+        if (granted.ok) {
+          order.status = 'paid';
+          pendingQrisOrders.set(orderId, order);
+          console.log('[TEMANQRIS] Unlocked item:', order.itemId, 'for:', order.userId, 'order:', orderId);
+        }
+      } else {
+        console.warn('[TEMANQRIS] Amount mismatch:', orderId, 'expected:', order.amountIdr, 'got:', paidAmount);
+      }
+    }
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error('[TEMANQRIS WEBHOOK ERROR]', err.message);
@@ -243,9 +262,60 @@ app.post('/api/shop/buy', (req, res) => {
   res.json(purchaseCosmetic(userId || name, itemId));
 });
 
-app.post('/api/shop/qris-intent', (req, res) => {
+app.post('/api/shop/qris-intent', async (req, res) => {
   const { userId, name, itemId } = req.body || {};
-  res.json(createQrisIntent(userId || name, itemId));
+  const userKey = userId || name;
+  const intent = createQrisIntent(userKey, itemId);
+  if (!intent.ok) return res.json(intent);
+
+  const order = {
+    orderId: intent.orderId,
+    userId: userKey,
+    itemId: intent.itemId,
+    itemName: intent.itemName,
+    amountIdr: intent.amountIdr,
+    status: 'pending',
+    paymentUrl: null,
+    qrImageUrl: null,
+    qrString: null,
+    createdAt: Date.now(),
+  };
+  pendingQrisOrders.set(intent.orderId, order);
+
+  try {
+    const gw = await createGatewayPayment({
+      orderId: intent.orderId,
+      amount: intent.amountIdr,
+      idempotencyKey: intent.orderId,
+      metadata: { userId: userKey, itemId: intent.itemId, itemName: intent.itemName },
+    });
+    const d = gw.data || gw;
+    order.paymentUrl = d.payment_url || d.checkout_url || d.url || null;
+    order.qrImageUrl = d.qr_image_url || d.qr_url || d.qris_image || null;
+    order.qrString = d.qr_string || d.qris_payload || null;
+    return res.json({
+      ...intent,
+      status: 'awaiting_payment',
+      paymentUrl: order.paymentUrl,
+      qrImageUrl: order.qrImageUrl,
+      qrString: order.qrString,
+      note: 'Scan QRIS atau klik tombol Bayar di bawah. Item otomatis terbuka setelah pembayaran dikonfirmasi.',
+    });
+  } catch (err) {
+    console.error('[TEMANQRIS CHECKOUT ERROR]', err.message);
+    return res.json({
+      ...intent,
+      status: 'gateway_error',
+      note: `Order tersimpan (${intent.orderId}), tapi gateway belum merespons: ${err.message}`,
+    });
+  }
+});
+
+app.get('/api/shop/qris-status', (req, res) => {
+  const orderId = String(req.query.orderId || '');
+  const order = pendingQrisOrders.get(orderId);
+  if (!order) return res.json({ ok: false, status: 'not_found' });
+  return res.json({ ok: true, orderId: order.orderId, itemId: order.itemId, status: order.status });
 });
 
 app.post('/api/shop/equip', (req, res) => {

@@ -857,6 +857,22 @@ function setShopSearch(val) {
   }
 }
 
+let _qrisPollTimer = null;
+async function checkQrisPaymentStatus(orderId) {
+  if (!orderId) return;
+  try {
+    const res = await fetch(`/api/shop/qris-status?orderId=${encodeURIComponent(orderId)}`);
+    const data = await res.json();
+    if (data.status === 'paid') {
+      if (_qrisPollTimer) { clearInterval(_qrisPollTimer); _qrisPollTimer = null; }
+      lastQrisIntent = { ...(lastQrisIntent || {}), status: 'paid' };
+      if (typeof showErr === 'function') showErr('✅ Pembayaran QRIS berhasil! Item terbuka.');
+      await refreshPlayerProfileUi();
+      renderShopModalContent();
+    }
+  } catch {}
+}
+
 async function startQrisCheckout(itemId) {
   const name = getPlayerName();
   if (!googleUserId && !name) return;
@@ -873,6 +889,10 @@ async function startQrisCheckout(itemId) {
     }
     lastQrisIntent = data;
     renderShopModalContent();
+    if (data.orderId && data.status === 'awaiting_payment') {
+      if (_qrisPollTimer) clearInterval(_qrisPollTimer);
+      _qrisPollTimer = setInterval(() => checkQrisPaymentStatus(data.orderId), 4000);
+    }
   } catch {}
 }
 
@@ -976,7 +996,12 @@ function renderShopModalContent() {
 
     const qrisBox = lastQrisIntent && lastQrisIntent.itemId === previewItem.id
       ? `<div class="qris-checkout-box">
-          <div><b>Order QRIS:</b> <code>${lastQrisIntent.orderId}</code> • <b>${formatRupiah(lastQrisIntent.amountIdr)}</b></div>
+          <div><b>Order QRIS:</b> <code>${lastQrisIntent.orderId}</code> • <b>${formatRupiah(lastQrisIntent.amountIdr)}</b> ${lastQrisIntent.status === 'paid' ? '<span style="color:#4ade80;font-weight:800;">✅ LUNAS</span>' : ''}</div>
+          ${lastQrisIntent.qrImageUrl ? `<div style="text-align:center;margin:8px 0;"><img src="${lastQrisIntent.qrImageUrl}" alt="QRIS" style="max-width:190px;border-radius:10px;background:#fff;padding:6px;" /></div>` : ''}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0;">
+            ${lastQrisIntent.paymentUrl ? `<a class="qris-btn" href="${lastQrisIntent.paymentUrl}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">🔗 Buka Halaman Bayar TemanQRIS</a>` : ''}
+            ${lastQrisIntent.status !== 'paid' ? `<button type="button" class="secondary-btn" style="font-size:11px;padding:5px 10px;" onclick="checkQrisPaymentStatus('${lastQrisIntent.orderId}')">🔄 Cek Status</button>` : ''}
+          </div>
           <div style="font-size:10px; color:var(--muted);">${lastQrisIntent.note}</div>
         </div>`
       : '';

@@ -504,6 +504,19 @@ function createQrisIntent(userKey, itemId) {
   };
 }
 
+function grantCosmeticItem(userKey, itemId) {
+  const p = ensureProfile(userKey);
+  if (!p) return { ok: false, error: 'Akun tidak ditemukan.' };
+  const item = COSMETIC_CATALOG.find((c) => c.id === itemId);
+  if (!item) return { ok: false, error: 'Item tidak ditemukan.' };
+  if (!p.ownedCosmetics.includes(itemId)) {
+    p.ownedCosmetics.push(itemId);
+    saveAll();
+    if (isPgEnabled()) upsertProfileToPg(p);
+  }
+  return { ok: true, profile: getProfileSummary(p.userId), item };
+}
+
 function equipCosmetic(userKey, itemId) {
   const p = ensureProfile(userKey);
   if (!p) return { ok: false, error: 'Isi nama pemain dulu.' };
@@ -710,6 +723,7 @@ module.exports = {
   recordRankedMatch,
   awardRaidCoins,
   purchaseCosmetic,
+  grantCosmeticItem,
   createQrisIntent,
   equipCosmetic,
   getSeasonLeaderboard,
