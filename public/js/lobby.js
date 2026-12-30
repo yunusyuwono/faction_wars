@@ -868,6 +868,37 @@ function downloadQrisImage(orderId, src) {
   a.remove();
 }
 
+function showGameAlert({ variant = 'success', icon = '🏆', title = 'Berhasil!', itemName = '', orderId = '', message = '', btnLabel = 'OKE' } = {}) {
+  const prev = document.getElementById('plGameAlert');
+  if (prev) prev.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'plGameAlert';
+  wrap.className = 'pl-game-alert-backdrop';
+  const itemBlock = (itemName || orderId)
+    ? `<div class="pl-ga-item">
+        ${itemName ? `<div class="pl-ga-item-name">✨ ${itemName}</div>` : ''}
+        ${orderId ? `<div class="pl-ga-order">${orderId}</div>` : ''}
+      </div>`
+    : '';
+  wrap.innerHTML = `
+    <div class="pl-game-alert-card ${variant}" role="dialog" aria-modal="true">
+      <div class="pl-ga-aura"></div>
+      <div class="pl-ga-badge">${icon}</div>
+      <h3 class="pl-ga-title">${title}</h3>
+      ${itemBlock}
+      <p class="pl-ga-msg">${message}</p>
+      <button type="button" class="pl-ga-btn" id="plGameAlertClose">${btnLabel}</button>
+    </div>
+  `;
+  const close = () => wrap.remove();
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+  document.body.appendChild(wrap);
+  document.getElementById('plGameAlertClose')?.addEventListener('click', close);
+  if (variant === 'success' && typeof playSfx === 'function') {
+    try { playSfx('win'); } catch {}
+  }
+}
+
 let _qrisPollTimer = null;
 async function checkQrisPaymentStatus(orderId, manual = false) {
   if (!orderId) return;
@@ -876,7 +907,7 @@ async function checkQrisPaymentStatus(orderId, manual = false) {
     const data = await res.json();
     if (data.status === 'paid') {
       if (_qrisPollTimer) { clearInterval(_qrisPollTimer); _qrisPollTimer = null; }
-      const itemLabel = data.itemName || lastQrisIntent?.itemName || 'item';
+      const itemLabel = data.itemName || lastQrisIntent?.itemName || 'Item Eksklusif';
       lastQrisIntent = {
         ...(lastQrisIntent || {}),
         status: 'paid',
@@ -885,7 +916,15 @@ async function checkQrisPaymentStatus(orderId, manual = false) {
       if (typeof showErr === 'function') showErr(`✅ Pembayaran QRIS berhasil! ${itemLabel} terbuka.`);
       await refreshPlayerProfileUi();
       renderShopModalContent();
-      alert(`✅ Pembayaran Berhasil!\n\nOrder: ${orderId}\nItem: ${itemLabel}\n\nItem sudah otomatis terbuka dan siap dipasang di Toko.`);
+      showGameAlert({
+        variant: 'success',
+        icon: '🎉',
+        title: 'Item Terbuka!',
+        itemName: itemLabel,
+        orderId,
+        message: 'Pembayaran QRIS berhasil dikonfirmasi! Item sudah aktif di akunmu dan siap langsung dipasang di Toko.',
+        btnLabel: '⚔️ Mantap, Tutup',
+      });
       return;
     }
     if (data.status === 'expired') {
@@ -896,23 +935,54 @@ async function checkQrisPaymentStatus(orderId, manual = false) {
         note: '⏰ QRIS sudah kedaluwarsa. Silakan buat order baru.',
       };
       renderShopModalContent();
-      if (manual) alert('⏰ QRIS sudah kedaluwarsa. Silakan klik tombol Bayar QRIS untuk membuat order baru.');
+      if (manual) {
+        showGameAlert({
+          variant: 'error',
+          icon: '⏰',
+          title: 'QRIS Kedaluwarsa',
+          orderId,
+          message: 'Waktu pembayaran sudah habis. Klik tombol Bayar QRIS untuk membuat kode QR baru.',
+          btnLabel: 'Mengerti',
+        });
+      }
       return;
     }
     if (manual) {
       if (data.status === 'not_found') {
-        alert(`Order ${orderId} belum ditemukan di server. Jika sudah membayar, hubungi admin dengan menyertakan kode order ini.`);
+        showGameAlert({
+          variant: 'error',
+          icon: '⚠️',
+          title: 'Order Tidak Ditemukan',
+          orderId,
+          message: 'Order ini belum tercatat di server. Jika sudah transfer, hubungi admin dengan menyertakan kode order di atas.',
+          btnLabel: 'Tutup',
+        });
       } else {
         lastQrisIntent = {
           ...(lastQrisIntent || {}),
           note: '⏳ Pembayaran belum terkonfirmasi di TemanQRIS. Jika baru saja transfer, tunggu beberapa detik lalu cek lagi.',
         };
         renderShopModalContent();
-        alert('⏳ Pembayaran belum terkonfirmasi.\nPastikan nominal transfer tepat sesuai total + kode unik, lalu coba cek lagi dalam beberapa detik.');
+        showGameAlert({
+          variant: 'pending',
+          icon: '⏳',
+          title: 'Menunggu Konfirmasi',
+          orderId,
+          message: 'Pembayaran belum terdeteksi. Pastikan nominal transfer tepat sesuai total + kode unik, lalu tunggu beberapa detik.',
+          btnLabel: 'Cek Nanti',
+        });
       }
     }
   } catch (err) {
-    if (manual) alert('Gagal mengecek status pembayaran. Coba lagi sebentar.');
+    if (manual) {
+      showGameAlert({
+        variant: 'error',
+        icon: '📡',
+        title: 'Koneksi Terganggu',
+        message: 'Gagal mengecek status pembayaran ke server. Coba lagi sebentar.',
+        btnLabel: 'Tutup',
+      });
+    }
   }
 }
 
