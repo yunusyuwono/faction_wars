@@ -320,7 +320,18 @@ app.get('/api/lan-info', (_req, res) => {
 });
 
 initDb()
-  .then((ok) => (ok ? hydrateFromDb() : false))
+  .then(async (ok) => {
+    if (ok) {
+      await hydrateFromDb();
+      if (process.env.TEMANQRIS_API_KEY || process.env.TEMANQRIS_WEBHOOK_SECRET) {
+        const { saveTemanQrisConfig } = require('./server/temanqris');
+        await saveTemanQrisConfig({
+          apiKey: process.env.TEMANQRIS_API_KEY,
+          webhookSecret: process.env.TEMANQRIS_WEBHOOK_SECRET,
+        });
+      }
+    }
+  })
   .catch(() => {});
 
 // Global 20 Hz game loop across all active rooms
