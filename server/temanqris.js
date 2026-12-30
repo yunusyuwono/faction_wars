@@ -27,11 +27,19 @@ async function saveTemanQrisConfig({ apiKey, webhookSecret }) {
   if (webhookSecret) await setAppSetting(SETTING_WEBHOOK_SECRET, webhookSecret.trim());
 }
 
-async function createGatewayPayment({ orderId, amount, idempotencyKey, metadata = {} }) {
+async function createGatewayPayment({ orderId, amount, title, description, webhookUrl, idempotencyKey, metadata = {} }) {
   const { apiKey } = await getTemanQrisConfig();
   if (!apiKey) {
     throw new Error('TemanQRIS API key belum dikonfigurasi di database (app_settings).');
   }
+  const body = {
+    order_id: String(orderId),
+    amount: Math.round(Number(amount)),
+    metadata,
+  };
+  if (title) body.title = String(title).slice(0, 120);
+  if (description) body.description = String(description).slice(0, 240);
+  if (webhookUrl) body.webhook_url = String(webhookUrl);
   const resp = await fetch(`${TEMANQRIS_BASE_URL}/api/payment-gateway/payments`, {
     method: 'POST',
     headers: {
@@ -39,17 +47,25 @@ async function createGatewayPayment({ orderId, amount, idempotencyKey, metadata 
       'X-API-Key': apiKey,
       'Idempotency-Key': idempotencyKey || `${orderId}_${Date.now()}`,
     },
-    body: JSON.stringify({
-      order_id: String(orderId),
-      amount: Math.round(Number(amount)),
-      metadata,
-    }),
+    body: JSON.stringify(body),
   });
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {
     throw new Error(data.error || data.message || `TemanQRIS HTTP ${resp.status}`);
   }
   return data;
+}
+
+async function checkGatewayOrder(orderId) {
+  const { apiKey } = await getTemanQrisConfig();
+  if (!apiKey || !orderId) return null;
+  const resp = await fetch(`${TEMANQRIS_BASE_URL}/api/qris/orders/${encodeURIComponent(String(orderId))}`, {
+    method: 'GET',
+    headers: { 'X-API-Key': apiKey },
+  });
+  if (!resp.ok) return null;
+  const data = await resp.json().catch(() => null);
+  return data?.order || null;
 }
 
 module.exports = {
@@ -60,4 +76,5 @@ module.exports = {
   getTemanQrisConfig,
   saveTemanQrisConfig,
   createGatewayPayment,
+  checkGatewayOrder,
 };

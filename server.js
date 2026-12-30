@@ -94,7 +94,7 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 const { recordWebhookEvent } = require('./server/db');
-const { verifyTemanQrisSignature, getTemanQrisConfig, createGatewayPayment } = require('./server/temanqris');
+const { verifyTemanQrisSignature, getTemanQrisConfig, createGatewayPayment, checkGatewayOrder } = require('./server/temanqris');
 
 // Pending QRIS orders map (orderId -> { userId, itemId, amountIdr, status, paymentUrl, createdAt })
 const pendingQrisOrders = new Map();
@@ -283,9 +283,15 @@ app.post('/api/shop/qris-intent', async (req, res) => {
   pendingQrisOrders.set(intent.orderId, order);
 
   try {
+    const proto = req.get('x-forwarded-proto') || req.protocol || 'https';
+    const host = req.get('x-forwarded-host') || req.get('host') || 'pocketlegions.yufa.biz.id';
+    const webhookUrl = `${proto}://${host}/webhooks/temanqris`;
     const gw = await createGatewayPayment({
       orderId: intent.orderId,
       amount: intent.amountIdr,
+      title: `Pocket Legions - ${intent.itemName}`,
+      description: `Pembelian ${intent.itemName} (${intent.orderId})`,
+      webhookUrl,
       idempotencyKey: intent.orderId,
       metadata: { userId: userKey, itemId: intent.itemId, itemName: intent.itemName },
     });
@@ -326,9 +332,36 @@ app.post('/api/shop/qris-intent', async (req, res) => {
   }
 });
 
-app.get('/api/shop/qris-status', (req, res) => {
+app.get('/api/shop/qris-status', async (req, res) => {
   const orderId = String(req.query.orderId || '');
   const order = pendingQrisOrders.get(orderId);
+  if (order && order.status === 'paid') {
+    return res.json({ ok: true, orderId: order.orderId, itemId: order.itemId, itemName: order.itemName, status: 'paid' });
+  }
+  // Fallback active check to TemanQRIS (no quota!) in case webhook is delayed or not set
+  try {
+    const remote = await checkGatewayOrder(orderId);
+    if (remote) {
+      const isPaid = remote.is_paid === true || String(remote.status || '').toLowerCase() === 'paid';
+      const isExpired = remote.is_expired === true || String(remote.status || '').toLowerCase() === 'expired';
+      if (isPaid) {
+        if (order && order.userId && order.itemId) {
+          const granted = grantCosmeticItem(order.userId, order.itemId);
+          order.status = 'paid';
+          pendingQrisOrders.set(orderId, order);
+          if (granted.ok) console.log('[TEMANQRIS POLL] Unlocked item:', order.itemId, 'for:', order.userId, 'order:', orderId);
+        }
+        return res.json({ ok: true, orderId, itemId: order?.itemId, itemName: order?.itemName, status: 'paid', paidAt: remote.paid_at || null });
+      }
+      if (isExpired) {
+        if (order) order.status = 'expired';
+        return res.json({ ok: true, orderId, status: 'expired' });
+      }
+      return res.json({ ok: true, orderId, itemId: order?.itemId, status: 'awaiting_payment', remoteStatus: remote.status || 'pending' });
+    }
+  } catch (err) {
+    console.warn('[TEMANQRIS STATUS CHECK WARN]', err.message);
+  }
   if (!order) return res.json({ ok: false, status: 'not_found' });
   return res.json({ ok: true, orderId: order.orderId, itemId: order.itemId, status: order.status });
 });

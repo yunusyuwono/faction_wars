@@ -869,19 +869,51 @@ function downloadQrisImage(orderId, src) {
 }
 
 let _qrisPollTimer = null;
-async function checkQrisPaymentStatus(orderId) {
+async function checkQrisPaymentStatus(orderId, manual = false) {
   if (!orderId) return;
   try {
     const res = await fetch(`/api/shop/qris-status?orderId=${encodeURIComponent(orderId)}`);
     const data = await res.json();
     if (data.status === 'paid') {
       if (_qrisPollTimer) { clearInterval(_qrisPollTimer); _qrisPollTimer = null; }
-      lastQrisIntent = { ...(lastQrisIntent || {}), status: 'paid' };
-      if (typeof showErr === 'function') showErr('✅ Pembayaran QRIS berhasil! Item terbuka.');
+      const itemLabel = data.itemName || lastQrisIntent?.itemName || 'item';
+      lastQrisIntent = {
+        ...(lastQrisIntent || {}),
+        status: 'paid',
+        note: `✅ Pembayaran dikonfirmasi! ${itemLabel} sudah terbuka dan siap dipakai.`,
+      };
+      if (typeof showErr === 'function') showErr(`✅ Pembayaran QRIS berhasil! ${itemLabel} terbuka.`);
       await refreshPlayerProfileUi();
       renderShopModalContent();
+      alert(`✅ Pembayaran Berhasil!\n\nOrder: ${orderId}\nItem: ${itemLabel}\n\nItem sudah otomatis terbuka dan siap dipasang di Toko.`);
+      return;
     }
-  } catch {}
+    if (data.status === 'expired') {
+      if (_qrisPollTimer) { clearInterval(_qrisPollTimer); _qrisPollTimer = null; }
+      lastQrisIntent = {
+        ...(lastQrisIntent || {}),
+        status: 'expired',
+        note: '⏰ QRIS sudah kedaluwarsa. Silakan buat order baru.',
+      };
+      renderShopModalContent();
+      if (manual) alert('⏰ QRIS sudah kedaluwarsa. Silakan klik tombol Bayar QRIS untuk membuat order baru.');
+      return;
+    }
+    if (manual) {
+      if (data.status === 'not_found') {
+        alert(`Order ${orderId} belum ditemukan di server. Jika sudah membayar, hubungi admin dengan menyertakan kode order ini.`);
+      } else {
+        lastQrisIntent = {
+          ...(lastQrisIntent || {}),
+          note: '⏳ Pembayaran belum terkonfirmasi di TemanQRIS. Jika baru saja transfer, tunggu beberapa detik lalu cek lagi.',
+        };
+        renderShopModalContent();
+        alert('⏳ Pembayaran belum terkonfirmasi.\nPastikan nominal transfer tepat sesuai total + kode unik, lalu coba cek lagi dalam beberapa detik.');
+      }
+    }
+  } catch (err) {
+    if (manual) alert('Gagal mengecek status pembayaran. Coba lagi sebentar.');
+  }
 }
 
 async function startQrisCheckout(itemId) {
@@ -1013,7 +1045,7 @@ function renderShopModalContent() {
           <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0;">
             ${lastQrisIntent.qrImageUrl ? `<button type="button" class="primary-btn" style="font-size:11.5px;padding:6px 12px;" onclick="downloadQrisImage('${lastQrisIntent.orderId}', lastQrisIntent.qrImageUrl)">⬇️ Download QRIS</button>` : ''}
             ${lastQrisIntent.paymentUrl ? `<a class="qris-btn" href="${lastQrisIntent.paymentUrl}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">🔗 Buka Halaman Bayar</a>` : ''}
-            ${lastQrisIntent.status !== 'paid' ? `<button type="button" class="secondary-btn" style="font-size:11.5px;padding:6px 12px;" onclick="checkQrisPaymentStatus('${lastQrisIntent.orderId}')">🔄 Cek Status</button>` : ''}
+            ${lastQrisIntent.status !== 'paid' ? `<button type="button" class="secondary-btn" style="font-size:11.5px;padding:6px 12px;" onclick="checkQrisPaymentStatus('${lastQrisIntent.orderId}', true)">🔄 Cek Status</button>` : ''}
           </div>
           <div style="font-size:10px; color:var(--muted);">${lastQrisIntent.note}</div>
         </div>`
