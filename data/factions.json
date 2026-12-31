@@ -170,7 +170,7 @@
     "ultDuration": 1.4,
     "ultCooldown": 20,
     "emblemPos": "",
-    "emblemUrl": "/assets/brand/emblem_pirate.webp",
+    "emblemUrl": "/assets/brand/emblem_pirate.webp?v=2",
     "previewMobId": "pirate_dread_captain",
     "desc": "Armada bajak laut ahli meriam AoE, flintlock penembus, harpoon, dan jarahan koin.",
     "enabled": true
