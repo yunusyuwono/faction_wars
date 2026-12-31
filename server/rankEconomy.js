@@ -19,6 +19,7 @@ const PAID_FACTION_ITEMS = [
   { id: 'faction_worm', category: 'faction', unlockFaction: 'worm', name: 'Faksi Worm', currency: 'coin', price: 3000, faction: 'worm', requiredTier: null, popularity: 96 },
   { id: 'faction_shinobi', category: 'faction', unlockFaction: 'shinobi', name: 'Faksi Shinobi', currency: 'idr', price: 10000, faction: 'shinobi', requiredTier: null, popularity: 99 },
   { id: 'faction_military', category: 'faction', unlockFaction: 'military', name: 'Faksi Military', currency: 'idr', price: 12000, faction: 'military', requiredTier: null, popularity: 98 },
+  { id: 'faction_pirate', category: 'faction', unlockFaction: 'pirate', name: 'Faksi Pirate', currency: 'idr', price: 15000, faction: 'pirate', requiredTier: null, popularity: 100 },
 ];
 
 const COSMETIC_CATALOG = [

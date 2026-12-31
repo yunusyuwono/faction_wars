@@ -538,7 +538,13 @@
       if (typeof isClientFactionUnlocked === 'function' && !isClientFactionUnlocked(faction)) {
         renderFactionPreviewPanel(faction);
         if (typeof showGameAlert === 'function') {
-          const priceLabel = faction === 'worm' ? '💰3.000 Koin' : faction === 'shinobi' ? '💳 Rp10.000 (QRIS)' : '💳 Rp12.000 (QRIS)';
+          const priceLabel = faction === 'worm'
+            ? '💰3.000 Koin'
+            : faction === 'shinobi'
+              ? '💳 Rp10.000 (QRIS)'
+              : faction === 'pirate'
+                ? '💳 Rp15.000 (QRIS)'
+                : '💳 Rp12.000 (QRIS)';
           showGameAlert({
             variant: 'pending',
             icon: '🔒',

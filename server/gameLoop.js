@@ -660,6 +660,9 @@ function tickRoom(io, room) {
               } else if (u.mobId === 'boss_shinobi_kage_phantom') {
                 other.statuses.poison = Math.max(other.statuses.poison, 3.5);
                 other.statuses.slow = Math.max(other.statuses.slow, 2.0);
+              } else if (u.mobId === 'boss_pirate_revenant') {
+                other.statuses.poison = Math.max(other.statuses.poison, 3.0);
+                other.statuses.burn = Math.max(other.statuses.burn, 2.5);
               }
             }
           });
@@ -681,6 +684,7 @@ function tickRoom(io, room) {
               if (u.mobId === 'boss_worm_obsidian_magma_wyrm') other.statuses.burn = Math.max(other.statuses.burn, 3.0);
               if (u.mobId === 'boss_military_titan_dreadnought') other.statuses.stun = Math.max(other.statuses.stun, 0.6);
               if (u.mobId === 'boss_shinobi_kage_phantom') other.statuses.poison = Math.max(other.statuses.poison, 2.5);
+              if (u.mobId === 'boss_pirate_revenant') other.statuses.burn = Math.max(other.statuses.burn, 2.2);
             }
           });
         }

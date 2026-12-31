@@ -780,7 +780,7 @@ function isClientFactionUnlocked(factionId) {
   if (list.includes(fid)) return true;
   // If no unlock item exists in catalog for this custom faction, leave it open
   const hasGate = (cachedShopCatalog || []).some((c) => c.unlockFaction === fid);
-  if (!hasGate && ['worm', 'shinobi', 'military'].includes(fid)) return false;
+  if (!hasGate && ['worm', 'shinobi', 'military', 'pirate'].includes(fid)) return false;
   return !hasGate;
 }
 function setShopActiveTab(tab) {
@@ -831,6 +831,7 @@ function buildCosmeticPreviewMarkup(item, prof) {
       worm: '/assets/mobs/worm_dread_tunneler/idle.png',
       shinobi: '/assets/mobs/shinobi_shadow_ronin/idle.png',
       military: '/assets/mobs/military_aegis_sniper/idle.png',
+      pirate: '/assets/mobs/pirate_dread_captain/idle.png',
       human: '/assets/mobs/human_knight/idle.png',
       plant: '/assets/mobs/plant_elder_titan/idle.png',
       robot: '/assets/mobs/robot_omega/idle.png',

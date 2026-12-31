@@ -19,6 +19,7 @@ const AI_FACTION_PROFILES = {
   worm:     { towerChance: 0.36, maxTowers: 5, comboChance: 0.48, legBonus: 0.04, preferOuter: 0.46 },
   military: { towerChance: 0.56, maxTowers: 7, comboChance: 0.55, legBonus: 0.04, preferOuter: 0.34 },
   shinobi:  { towerChance: 0.44, maxTowers: 6, comboChance: 0.52, legBonus: 0.05, preferOuter: 0.48 },
+  pirate:   { towerChance: 0.50, maxTowers: 6, comboChance: 0.55, legBonus: 0.06, preferOuter: 0.38 },
 };
 
 function getCounterFactionFor(targetFaction) {

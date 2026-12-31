@@ -152,5 +152,27 @@
     "previewMobId": "shinobi_shadow_ronin",
     "desc": "Klan bayangan berkecepatan tinggi dengan tipu daya klon, kunai penembus, dan pedang sabit.",
     "enabled": true
+  },
+  {
+    "id": "pirate",
+    "name": "Pirate",
+    "icon": "🏴‍☠️",
+    "color": "#f59e0b",
+    "bgTint": "rgba(120, 53, 15, 0.34)",
+    "borderTint": "rgba(245, 158, 11, 0.62)",
+    "traits": ["swarm", "heavy", "shielded"],
+    "counters": ["swarm", "heavy", "regen"],
+    "ultTitle": "Broadside Volley (3+ unit)",
+    "ultDesc": "Salvo meriam kapal 100 dmg + Stun 1.4s di area 3×5 + bonus koin • CD 20s.",
+    "ultType": "area_stun",
+    "ultDamage": 100,
+    "ultHeal": 0,
+    "ultDuration": 1.4,
+    "ultCooldown": 20,
+    "emblemPos": "",
+    "emblemUrl": "/assets/brand/emblem_pirate.webp",
+    "previewMobId": "pirate_dread_captain",
+    "desc": "Armada bajak laut ahli meriam AoE, flintlock penembus, harpoon, dan jarahan koin.",
+    "enabled": true
   }
 ]

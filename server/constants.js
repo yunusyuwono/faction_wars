@@ -142,6 +142,7 @@ const BOSS_FACTION_ARENA = {
   worm: 'volcano',
   military: 'labyrinth',
   shinobi: 'ice_peaks',
+  pirate: 'labyrinth',
 };
 
 function getBossArena(bossId) {

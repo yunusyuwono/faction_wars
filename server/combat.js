@@ -97,16 +97,16 @@ function applyOnHitStatuses(room, attacker, target, isCrit, emitFn = null) {
     target.statuses.frozen = Math.max(target.statuses.frozen, 2.5);
     newStatus = 'frozen';
   }
-  // Burn sources (Human, Worm, Military, Shinobi)
-  if (id === 'human_pyro_captain' || id === 'human_mortar' || id === 'worm_magma_broodling' || id === 'worm_hive_skimmer' || id === 'military_grenadier' || id === 'military_mortar_trooper' || (id === 'shinobi_bomb_shinobi' && Math.random() < 0.30)) {
+  // Burn sources (Human, Worm, Military, Shinobi, Pirate)
+  if (id === 'human_pyro_captain' || id === 'human_mortar' || id === 'worm_magma_broodling' || id === 'worm_hive_skimmer' || id === 'military_grenadier' || id === 'military_mortar_trooper' || (id === 'shinobi_bomb_shinobi' && Math.random() < 0.30) || (id === 'pirate_powder_keg' && Math.random() < 0.40) || (id === 'pirate_heavy_cannon' && (isCrit || Math.random() < 0.25))) {
     target.statuses.burn = Math.max(target.statuses.burn, 3.5);
     newStatus = 'burn';
   }
-  // Stun sources (Robot, Plant, Military)
+  // Stun sources (Robot, Plant, Military, Pirate)
   if (
     ((id === 'robot_crusher' || id === 'robot_tesla_lord' || id === 'robot_omega' || id === 'robot_spark_bot') &&
       (isCrit || Math.random() < (id === 'robot_spark_bot' ? 0.14 : 0.22))) ||
-    ((id === 'plant_elder_titan' || id === 'military_pulse_gunner') && (isCrit || Math.random() < 0.18))
+    ((id === 'plant_elder_titan' || id === 'military_pulse_gunner' || id === 'pirate_heavy_cannon') && (isCrit || Math.random() < 0.18))
   ) {
     target.statuses.stun = Math.max(target.statuses.stun, 1.2);
     newStatus = 'stun';

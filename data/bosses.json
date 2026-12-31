@@ -223,5 +223,38 @@
     ],
     "difficultyTier": 2,
     "rewardMult": 1.2
+  },
+  "boss_pirate_revenant": {
+    "id": "boss_pirate_revenant",
+    "faction": "pirate",
+    "fallbackMobId": "pirate_dread_captain",
+    "name": "Galleon Revenant",
+    "label": "🏴‍☠️ Galleon Revenant (Pirate)",
+    "maxHp": 15200,
+    "damage": 182,
+    "range": 5,
+    "speed": 0.31,
+    "earlyMobs": [
+      "pirate_deckhand_swab",
+      "pirate_flintlock_corsair",
+      "pirate_powder_keg"
+    ],
+    "midMobs": [
+      "pirate_buccaneer_duelist",
+      "pirate_swivel_gunner",
+      "pirate_harpooner"
+    ],
+    "lateMobs": [
+      "pirate_swivel_gunner",
+      "pirate_harpooner",
+      "pirate_buccaneer_duelist"
+    ],
+    "miniBosses": [
+      "pirate_quartermaster",
+      "pirate_heavy_cannon",
+      "pirate_dread_captain"
+    ],
+    "difficultyTier": 3,
+    "rewardMult": 1.4
   }
 }

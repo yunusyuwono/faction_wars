@@ -33,7 +33,12 @@
     { "id": "shinobi_smoke_line",      "faction": "shinobi",  "name": "Smoke Trap",        "pattern": "diagonal",   "units": ["shinobi_decoy_ninja", "shinobi_kunoichi_hopper"],                   "critBonus": 0.14, "slowChance": 0.28, "color": "#e11d48" },
     { "id": "shinobi_kunai_crossfire", "faction": "shinobi",  "name": "Kunai Crossfire",   "pattern": "horizontal", "units": ["shinobi_shadow_runner", "shinobi_kunai_marksman"],                  "critBonus": 0.15, "atkSpeedBonus": 0.12, "color": "#f43f5e" },
     { "id": "shinobi_seal_ward",       "faction": "shinobi",  "name": "Seal Ward",         "pattern": "vertical",   "units": ["shinobi_seal_acolyte", "shinobi_mirror_shrine_maiden"],             "poisonChance": 0.26, "shieldPct": 0.12, "color": "#be123c" },
-    { "id": "shinobi_phantom_array",   "faction": "shinobi",  "name": "Phantom Array",     "pattern": "l_shape",    "units": ["shinobi_kunai_marksman", "shinobi_decoy_ninja", "shinobi_seal_acolyte"], "critBonus": 0.16, "poisonChance": 0.25, "atkSpeedBonus": 0.12, "color": "#a855f7" }
+    { "id": "shinobi_phantom_array",   "faction": "shinobi",  "name": "Phantom Array",     "pattern": "l_shape",    "units": ["shinobi_kunai_marksman", "shinobi_decoy_ninja", "shinobi_seal_acolyte"], "critBonus": 0.16, "poisonChance": 0.25, "atkSpeedBonus": 0.12, "color": "#a855f7" },
+
+    { "id": "pirate_powder_line",      "faction": "pirate",   "name": "Powder Line",       "pattern": "vertical",   "units": ["pirate_powder_keg", "pirate_powder_keg"],                           "burnChance": 0.26, "shieldPct": 0.14, "color": "#f59e0b" },
+    { "id": "pirate_broadside",        "faction": "pirate",   "name": "Broadside Deck",    "pattern": "horizontal", "units": ["pirate_powder_keg", "pirate_swivel_gunner"],                        "critBonus": 0.14, "dmgBonus": 0.13, "color": "#fbbf24" },
+    { "id": "pirate_harpoon_deck",     "faction": "pirate",   "name": "Harpoon Deck",      "pattern": "gap2",       "units": ["pirate_flintlock_corsair", "pirate_harpooner"],                     "dmgBonus": 0.16, "slowChance": 0.24, "color": "#d97706" },
+    { "id": "pirate_armada_bastion",   "faction": "pirate",   "name": "Armada Bastion",    "pattern": "l_shape",    "units": ["pirate_swivel_gunner", "pirate_powder_keg", "pirate_heavy_cannon"], "burnChance": 0.28, "dmgBonus": 0.18, "atkSpeedBonus": 0.12, "color": "#f59e0b" }
   ],
   "walker": [
     { "id": "human_vanguard_charge",   "faction": "human",    "name": "Vanguard Charge",   "units": ["human_riot", "human_knight"],                         "shieldPct": 0.10, "moveSpeedBonus": 0.15, "color": "#60a5fa" },
@@ -55,7 +60,10 @@
     { "id": "military_armor_push",     "faction": "military", "name": "Armor Push",        "units": ["military_shielded_scout", "military_siege_mech"],     "shieldPct": 0.14, "dmgBonus": 0.12,    "color": "#fb923c" },
 
     { "id": "shinobi_shadow_pack",     "faction": "shinobi",  "name": "Shadow Pack",       "units": ["shinobi_shadow_runner", "shinobi_twin_blade_genin"],  "critBonus": 0.12, "moveSpeedBonus": 0.15, "color": "#e11d48" },
-    { "id": "shinobi_crimson_strike",  "faction": "shinobi",  "name": "Crimson Strike",    "units": ["shinobi_kunoichi_hopper", "shinobi_shadow_ronin"],    "critBonus": 0.14, "poisonChance": 0.22,  "color": "#f43f5e" }
+    { "id": "shinobi_crimson_strike",  "faction": "shinobi",  "name": "Crimson Strike",    "units": ["shinobi_kunoichi_hopper", "shinobi_shadow_ronin"],    "critBonus": 0.14, "poisonChance": 0.22,  "color": "#f43f5e" },
+
+    { "id": "pirate_boarding_crew",    "faction": "pirate",   "name": "Boarding Crew",     "units": ["pirate_deckhand_swab", "pirate_buccaneer_duelist"],   "moveSpeedBonus": 0.16, "critBonus": 0.12, "color": "#f59e0b" },
+    { "id": "pirate_plunder_march",    "faction": "pirate",   "name": "Plunder March",     "units": ["pirate_buccaneer_duelist", "pirate_dread_captain"],   "lifeStealPct": 0.12, "dmgBonus": 0.14, "color": "#fbbf24" }
   ],
   "hybrid": [
     { "id": "human_rally_point",       "faction": "human",    "name": "Rally Point",       "tower": "human_riot",                 "walker": "human_knight",          "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.12, "color": "#60a5fa" },
@@ -77,7 +85,10 @@
     { "id": "military_heavy_resupply", "faction": "military", "name": "Heavy Resupply",    "tower": "military_mortar_trooper",    "walker": "military_siege_mech",   "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.12, "color": "#fb923c" },
 
     { "id": "shinobi_shadow_relay",    "faction": "shinobi",  "name": "Shadow Relay",      "tower": "shinobi_kunai_marksman",     "walker": "shinobi_shadow_runner", "duration": 4.0, "cooldown": 8.0, "healPct": 0,    "dmgBonus": 0.14, "moveSpeedBonus": 0.14, "color": "#e11d48" },
-    { "id": "shinobi_mirror_guard",    "faction": "shinobi",  "name": "Mirror Guard",      "tower": "shinobi_mirror_shrine_maiden","walker": "shinobi_shadow_ronin", "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.12, "color": "#a855f7" }
+    { "id": "shinobi_mirror_guard",    "faction": "shinobi",  "name": "Mirror Guard",      "tower": "shinobi_mirror_shrine_maiden","walker": "shinobi_shadow_ronin", "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "dmgBonus": 0.12, "color": "#a855f7" },
+
+    { "id": "pirate_cannon_escort",    "faction": "pirate",   "name": "Cannon Escort",     "tower": "pirate_swivel_gunner",       "walker": "pirate_deckhand_swab", "duration": 4.5, "cooldown": 8.0, "healPct": 0,    "dmgBonus": 0.14, "moveSpeedBonus": 0.14, "color": "#f59e0b" },
+    { "id": "pirate_captains_orders",  "faction": "pirate",   "name": "Captain's Orders",  "tower": "pirate_quartermaster",       "walker": "pirate_dread_captain", "duration": 5.0, "cooldown": 8.0, "healPct": 0.08, "atkSpeedBonus": 0.15, "dmgBonus": 0.12, "color": "#fbbf24" }
   ],
   "universal": [
     { "id": "swarm_solidarity",        "name": "Swarm Solidarity", "tag": "swarm", "minCount": 3, "moveSpeedBonus": 0.15, "color": "#f59e0b" },

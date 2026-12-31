@@ -369,6 +369,46 @@
     "shinobi_shadow_ronin": {
       "scale": 1.26,
       "offset_y": 0
+    },
+    "pirate_deckhand_swab": {
+      "scale": 1.08,
+      "offset_y": 0
+    },
+    "pirate_flintlock_corsair": {
+      "scale": 1.12,
+      "offset_y": 0
+    },
+    "pirate_powder_keg": {
+      "scale": 1.1,
+      "offset_y": 0
+    },
+    "pirate_buccaneer_duelist": {
+      "scale": 1.14,
+      "offset_y": 0
+    },
+    "pirate_swivel_gunner": {
+      "scale": 1.2,
+      "offset_y": 0
+    },
+    "pirate_harpooner": {
+      "scale": 1.16,
+      "offset_y": 0
+    },
+    "pirate_heavy_cannon": {
+      "scale": 1.28,
+      "offset_y": 0
+    },
+    "pirate_quartermaster": {
+      "scale": 1.18,
+      "offset_y": 0
+    },
+    "pirate_dread_captain": {
+      "scale": 1.24,
+      "offset_y": 0
+    },
+    "boss_pirate_revenant": {
+      "scale": 1.48,
+      "offset_y": 0
     }
   }
 }
